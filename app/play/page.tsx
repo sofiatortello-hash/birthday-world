@@ -18,7 +18,7 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
-  town: [[310, 160, 120, 110], [753, 318, 90, 75], [506, 315, 58, 36]],
+  town: [[208, 419, 100, 72], [380, 253, 112, 72], [510, 326, 38, 25], [219, 216, 105, 60], [475, 105, 110, 68], [850, 390, 100, 70]],
   home: [[285, 188, 125, 65], [686, 246, 145, 72]],
   bakery: [[480, 196, 345, 55], [712, 339, 97, 85]],
   forest: [[307, 358, 170, 64], [566, 285, 100, 56]],
@@ -500,7 +500,7 @@ export default function PlayPage() {
           this.cameras.main.setBounds(0, 0, mapWidth, mapHeight);
           this.cameras.main.setZoom(zoom);
           this.add.image(mapWidth / 2, mapHeight / 2, "map")
-            .setDisplaySize(mapWidth, mapHeight)
+            .setDisplaySize(mapWidth, mapHeight).setVisible(!expanded)
             .setInteractive()
             .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
               if (dialogueOpen.current) return;
@@ -511,6 +511,59 @@ export default function PlayPage() {
                 y: Phaser.Math.Clamp(point.y, 45, mapHeight - 45),
               };
             });
+
+          if (expanded) {
+            const ground = this.add.graphics();
+            ground.fillStyle(0x78916a).fillRect(0,0,mapWidth,mapHeight);
+            for(let y=0;y<mapHeight;y+=32) for(let x=0;x<mapWidth;x+=32) {
+              ground.fillStyle((x/32+y/32)%2===0?0x819970:0x78916a).fillRect(x,y,32,32);
+              if ((x*13+y*7)%11===0) ground.fillStyle(0xabc08a).fillRect(x+8,y+12,5,4);
+            }
+            const road = (x:number,y:number,w:number,h:number) => {
+              ground.fillStyle(0x9b8067).fillRect(x,y,w,h);
+              ground.fillStyle(0xc7b28b).fillRect(x+6,y+6,w-12,h-12);
+              for(let yy=y+10;yy<y+h-10;yy+=24) for(let xx=x+10;xx<x+w-10;xx+=32)
+                ground.fillStyle(0xb6a17e).fillRect(xx,yy,26,18);
+            };
+            road(80,690,1760,130); road(360,120,112,1000);
+            road(700,120,120,650); road(1320,110,128,1010);
+            road(360,920,1088,110); road(360,300,1088,110);
+            road(900,620,240,230);
+            const house=(x:number,y:number,w:number,h:number,roof:number)=>{
+              const g=this.add.graphics().setDepth(y+h/2);
+              g.fillStyle(0x4e5547,0.4).fillRect(x-w/2+12,y-h/2+18,w,h);
+              g.fillStyle(0x765646).fillRect(x-w/2,y-h/2,w,h);
+              g.fillStyle(0xe4c29b).fillRect(x-w/2+6,y-h/2+12,w-12,h-18);
+              g.fillStyle(roof).fillRect(x-w/2-8,y-h/2-20,w+16,h*0.48);
+              g.fillStyle(0x493849).fillRect(x-w/2-8,y-h/2+h*0.48-20,w+16,8);
+              for(let i=0;i<w;i+=20) g.fillStyle(0xffffff,0.09).fillRect(x-w/2+i,y-h/2-16,12,Math.floor(h*0.4));
+              g.fillStyle(0x674b49).fillRect(x-22,y+h/2-62,44,56);
+              g.fillStyle(0xd9ad83).fillRect(x+12,y+h/2-34,5,5);
+              for(const side of [-1,1]) {
+                g.fillStyle(0x775d59).fillRect(x+side*w*0.3-19,y+5,38,32);
+                g.fillStyle(0xf6db9e).fillRect(x+side*w*0.3-15,y+9,30,24);
+                g.fillStyle(0x775d59).fillRect(x+side*w*0.3-2,y+9,4,24);
+              }
+            };
+            house(416,838,200,144,0xa86a72);
+            house(760,506,224,144,0xb77954);
+            house(950,210,220,136,0x75658d);
+            house(1700,780,200,140,0x8a665e);
+            ground.fillStyle(0x4b777e).fillRoundedRect(333,372,210,120,24);
+            ground.fillStyle(0x78a5a5).fillRoundedRect(345,384,186,96,18);
+            ground.fillStyle(0xb68b61).fillRect(410,474,56,65);
+            const fountain=this.add.graphics().setDepth(677);
+            fountain.fillStyle(0x9d8d85).fillEllipse(1020,652,76,50);
+            fountain.fillStyle(0x6d9da5).fillEllipse(1020,648,62,35);
+            fountain.fillStyle(0xd6c5b0).fillRect(1014,625,12,25);
+            const hit=this.add.zone(mapWidth/2,mapHeight/2,mapWidth,mapHeight).setDepth(1).setInteractive();
+            hit.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
+              if(dialogueOpen.current)return;
+              const p=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+              this.destinationPlace=null;
+              this.destination={x:Phaser.Math.Clamp(p.x,35,mapWidth-35),y:Phaser.Math.Clamp(p.y,50,mapHeight-50)};
+            });
+          }
 
           if (world === "town" && room !== "town") {
             const forest = room === "forest";
