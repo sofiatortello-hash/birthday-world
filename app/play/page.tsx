@@ -406,6 +406,39 @@ export default function PlayPage() {
   const townReturn = useRef<Place | null>(null);
   const [room, setRoom] = useState<Room>("town");
   const [place, setPlace] = useState<Place | null>(null);
+  const [audioOn,setAudioOn]=useState(false);
+  const [volume,setVolume]=useState(35);
+  const audioRef=useRef<AudioContext|null>(null);
+  const gainRef=useRef<GainNode|null>(null);
+  const audioEnabled=useRef(false);
+  function tone(hz:number,length:number,level:number,type:OscillatorType="sine"){
+    const ctx=audioRef.current,master=gainRef.current;
+    if(!audioEnabled.current||!ctx||!master||ctx.state!=="running")return;
+    const osc=ctx.createOscillator(),env=ctx.createGain(),t=ctx.currentTime;
+    osc.type=type;osc.frequency.value=hz;env.gain.setValueAtTime(0.0001,t);
+    env.gain.exponentialRampToValueAtTime(level,t+0.015);
+    env.gain.exponentialRampToValueAtTime(0.0001,t+length);
+    osc.connect(env);env.connect(master);osc.start(t);osc.stop(t+length+0.02);
+    osc.onended=()=>{osc.disconnect();env.disconnect();};
+  }
+  async function toggleAudio(){
+    if(audioEnabled.current){audioEnabled.current=false;setAudioOn(false);if(gainRef.current&&audioRef.current)gainRef.current.gain.setTargetAtTime(0,audioRef.current.currentTime,.03);return;}
+    try{
+      if(!audioRef.current){const ctx=new AudioContext();audioRef.current=ctx;gainRef.current=ctx.createGain();gainRef.current.connect(ctx.destination);}
+      await audioRef.current.resume();
+      audioEnabled.current=true;setAudioOn(true);gainRef.current!.gain.setTargetAtTime(volume/100,audioRef.current.currentTime,.03);
+      tone(660,.18,.09,"triangle");
+    }catch{setAudioOn(false);audioEnabled.current=false;}
+  }
+  useEffect(()=>{if(audioRef.current&&gainRef.current)gainRef.current.gain.setTargetAtTime(audioOn?volume/100:0,audioRef.current.currentTime,.03);},[volume,audioOn]);
+  useEffect(()=>{
+    if(!audioOn)return;
+    const notes=[261.63,329.63,392,523.25,440,392,329.63,293.66,220,261.63,329.63,440,392,349.23,293.66,261.63];
+    let i=0;
+    const timer=window.setInterval(()=>{if(document.hidden)return;tone(notes[i%notes.length],.65,.055,"triangle");if(i%4===0)tone(notes[i%notes.length]/2,1.4,.035);i++;},650);
+    return()=>window.clearInterval(timer);
+  },[audioOn]);
+  useEffect(()=>()=>{audioEnabled.current=false;void audioRef.current?.close();audioRef.current=null;gainRef.current=null;},[]);
   const [dayMinute,setDayMinute]=useState(480);
   const night=dayMinute>=1200||dayMinute<360;
   const setNight=(value:boolean)=>setDayMinute(value?1260:480);
@@ -581,6 +614,7 @@ export default function PlayPage() {
         lastNearby = "";
         destination: { x: number; y: number } | null = null;
         destinationPlace: Place | null = null;
+        lastStepSound=0;
         windowLights?: Phaser.GameObjects.Graphics;
         lastStepSound=0;
         waterArt?: Phaser.GameObjects.Graphics;
@@ -868,6 +902,7 @@ export default function PlayPage() {
             this.destination = null;
             this.destinationPlace = null;
             dialogueOpen.current = true;
+            tone(740,.16,.06,"triangle");
             setPlace(marker);
           };
           places.forEach((marker) => {
@@ -1058,6 +1093,7 @@ export default function PlayPage() {
           }
           this.playerShadow.setPosition(this.player.x, this.player.y - 3).setDepth(this.player.y - 1);
           const walking=!!(dx||dy);
+          if(walking&&_time-this.lastStepSound>320){this.lastStepSound=_time;tone(95+Math.random()*35,.075,.035,"triangle");}
           if(walking&&_time-this.lastStepSound>280){this.lastStepSound=_time;tone(95+Math.random()*35,.075,.035,"triangle");}
           this.player.setAngle(walking ? Math.sin(_time / 85) * 2 : 0);
           const baseScale=(form==="cat"?55:72)/this.player.height;
@@ -1095,7 +1131,7 @@ export default function PlayPage() {
 
           const interacting = Phaser.Input.Keyboard.JustDown(this.keys.E);
           if(this.destinationNPC && Math.hypot(this.player.x-this.destinationNPC.x,this.player.y-this.destinationNPC.y)<=75){
-            const target=this.destinationNPC;this.destinationNPC=null;this.destinationPlace=null;this.destination=null;this.waypoints=[];dialogueOpen.current=true;setActiveNPC(target);setMessage("");return;
+            const target=this.destinationNPC;this.destinationNPC=null;this.destinationPlace=null;this.destination=null;this.waypoints=[];dialogueOpen.current=true;setActiveNPC(target);setMessage("");tone(660,.18,.07,"triangle");return;
           }
           if (nearbyPlace && (interacting || this.destinationPlace === nearbyPlace)) {
             this.destinationPlace = null;
@@ -1530,6 +1566,7 @@ export default function PlayPage() {
         </p>
 
         </header>
+        <div className="absolute left-3 top-24 z-20 flex items-center gap-2 rounded-lg bg-[#21192e]/90 px-2 py-1 text-xs sm:left-5 sm:top-28"><button onClick={()=>void toggleAudio()} aria-pressed={audioOn} className="rounded border border-[#d9ad83]/50 px-2 py-1">{audioOn?"Sound on":"Sound off"}</button><input aria-label="Sound volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))} className="w-16 accent-[#d9ad83]"/></div>
 
         {party && (
           <section className="absolute bottom-16 left-3 z-10 max-h-[50dvh] w-[calc(100%-1.5rem)] max-w-sm overflow-auto rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-3 text-sm shadow-lg">
