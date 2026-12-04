@@ -544,6 +544,7 @@ export default function PlayPage() {
   const [nearby, setNearby] = useState("");
   const [showInventory, setShowInventory] = useState(false);
   const [showAlbum, setShowAlbum] = useState(false);
+  const [showJournal,setShowJournal]=useState(false);
   const [transforming, setTransforming] = useState(false);
   const [partyOpen, setPartyOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
@@ -1750,6 +1751,7 @@ export default function PlayPage() {
           <button
             className={buttonClass}
             onClick={() => {
+              setShowJournal(false);
               setShowInventory(!showInventory);
               setShowAlbum(false);
             }}
@@ -1760,6 +1762,7 @@ export default function PlayPage() {
           <button
             className={buttonClass}
             onClick={() => {
+              setShowJournal(false);
               setShowAlbum(!showAlbum);
               setShowInventory(false);
             }}
@@ -1767,6 +1770,7 @@ export default function PlayPage() {
             Endings ({completedEndings.length}/{allEndings.length})
           </button>
 
+          <button className={buttonClass} onClick={()=>{setShowInventory(false);setShowAlbum(false);setShowJournal(v=>!v);}}>Journal</button>
           {fullscreenAvailable && <button type="button" className={buttonClass} onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
             {fullscreen ? "↙" : "⛶"}
           </button>}
@@ -1784,6 +1788,17 @@ export default function PlayPage() {
           </div>
         )}
 
+        {showJournal && <div className="absolute inset-x-3 top-28 bottom-16 z-20 mx-auto max-w-3xl overflow-auto rounded-xl border border-[#d9ad83]/60 bg-[#21192e]/95 p-4 shadow-2xl sm:p-6">
+          <div className="mb-4 flex items-center justify-between"><h2 className="font-serif text-2xl">Adventure Journal</h2><button className={buttonClass} onClick={()=>setShowJournal(false)}>Close</button></div>
+          {[
+            {title:"The Lantern Woods",hint:"Read the library archive and find the forest treasure.",count:progress.forestChestOpened?1:0,total:1,choice:progress.forestWish},
+            {title:"The Forgotten Invitation",hint:"Visit Secret Beach from Lake Dock.",count:progress.beachShells?.length??0,total:3,choice:progress.beachWish},
+            {title:"The Crystal Guardian",hint:"Follow the mountain trail from the forest sign.",count:progress.mountainCrystals?.length??0,total:2,choice:progress.mountainVow},
+            {title:"The Forgotten Fairy Ring",hint:"Follow the glowing mushroom trail.",count:progress.mushroomFinds?.length??0,total:2,choice:progress.mushroomChoice},
+            {title:"The Birthday That Never Happened",hint:"Complete the fairy ring to unlock the forgotten road.",count:progress.forgottenClues?.length??0,total:2,choice:progress.forgottenChoice}
+          ].map(q=><section key={q.title} className="mb-3 rounded-xl border border-[#d9ad83]/30 bg-[#40354c] p-3"><h3 className="font-bold">{q.title}</h3><p className="text-sm">{q.hint}</p><p>{q.choice?"Completed — "+q.choice:q.count===q.total?"Ready for your decision":q.count+" / "+q.total+" discoveries"}</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#a8d49b]" style={{width:(q.count/q.total*100)+"%"}}/></div></section>)}
+          <section className="rounded-xl bg-[#40354c] p-3"><h3 className="font-bold">Birthday Farm</h3><p>Produce: {progress.farmProduce??0} · {progress.farmPlantedAt?"Crop planted":"Plot available"}</p></section>
+          </div>}
         {showInventory && (
           <div className="absolute inset-x-3 top-28 bottom-16 z-20 mx-auto max-w-3xl overflow-auto rounded-xl border border-[#d9ad83]/60 bg-[#21192e]/95 p-4 shadow-2xl sm:inset-x-10 sm:p-6">
 
