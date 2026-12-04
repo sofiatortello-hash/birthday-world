@@ -608,7 +608,6 @@ export default function PlayPage() {
         destinationPlace: Place | null = null;
         lastStepSound=0;
         windowLights?: Phaser.GameObjects.Graphics;
-        lastStepSound=0;
         waterArt?: Phaser.GameObjects.Graphics;
         fountainWater?: Phaser.GameObjects.Graphics;
         destinationNPC: NPC | null = null;
@@ -1087,7 +1086,6 @@ export default function PlayPage() {
           this.playerShadow.setPosition(this.player.x, this.player.y - 3).setDepth(this.player.y - 1);
           const walking=!!(dx||dy);
           if(walking&&_time-this.lastStepSound>320){this.lastStepSound=_time;tone(95+Math.random()*35,.075,.035,"triangle");}
-          if(walking&&_time-this.lastStepSound>280){this.lastStepSound=_time;tone(95+Math.random()*35,.075,.035,"triangle");}
           this.player.setAngle(walking ? Math.sin(_time / 85) * 2 : 0);
           const baseScale=(form==="cat"?55:72)/this.player.height;
           this.player.setScale(baseScale*(walking?1+Math.sin(_time/85)*0.025:1),baseScale*(walking?1+Math.cos(_time/85)*0.035:1+Math.sin(_time/700)*0.012));
