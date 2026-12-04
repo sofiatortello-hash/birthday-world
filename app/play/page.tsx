@@ -318,6 +318,7 @@ type Progress = {
   relationships?: Record<string, number>;
   greeted?: string[];
   friendshipMemories?: string[];
+  bakingRewarded?: boolean;
   personalQuests?: Record<string, "started"|"found"|"complete">;
 };
 
@@ -389,6 +390,7 @@ export default function PlayPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const [baking, setBaking] = useState<{recipe:string[];step:number;phase:"memorize"|"play"|"won"|"lost"}|null>(null);
   const [progress, setProgress] =
     useState<Progress>(initialProgress);
 
@@ -954,6 +956,7 @@ export default function PlayPage() {
   }, [world, form, loaded, party, room]);
 
   function dismissPlace() {
+    setBaking(null);
     dialogueOpen.current = false;
     setPlace(null);
   }
@@ -1592,7 +1595,14 @@ export default function PlayPage() {
                 {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
                 {place.name === "Bed" && <><p>Rest to restore all your energy. Exploring and talking never require energy.</p><button className={optionClass} onClick={() => { setProgress(p=>({...p,energy:100})); setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button></>}
                 {place.name === "Square" && <p>The fountain marks the center of town. The bakery is northwest, the magic shop is north, and the forest trail is southeast.</p>}
-                {place.name === "Bakery Counter" && <p>There’s flour on the counter and a cake cooling by the window. Lily is out in the square preparing for the party.</p>}
+                {place.name === "Bakery Counter" && <><p>Prepare a birthday cake by remembering the ingredient sequence.</p><button className={optionClass} onClick={()=>setBaking({recipe:Array.from({length:4},()=>["Flour","Eggs","Milk","Sugar"][Math.floor(Math.random()*4)]),step:0,phase:"memorize"})}>Play Cake Memory</button>
+                {baking && <div className="my-3 rounded-xl border border-[#d9ad83] bg-[#40354c] p-3">
+                  {baking.phase==="memorize" && <><p>Memorize this recipe:</p><p className="my-3 font-bold">{baking.recipe.join(" → ")}</p><button className={optionClass} onClick={()=>setBaking({...baking,phase:"play"})}>I'm ready</button></>}
+                  {baking.phase==="play" && <><p>Ingredient {baking.step+1} of {baking.recipe.length}</p><div className="grid grid-cols-2 gap-2">{["Flour","Eggs","Milk","Sugar"].map(item=><button key={item} className={optionClass} onClick={()=>{if(item!==baking.recipe[baking.step]){setBaking({...baking,phase:"lost"});return;}if(baking.step+1===baking.recipe.length){setBaking({...baking,phase:"won"});setProgress(p=>p.bakingRewarded?p:{...p,bakingRewarded:true,coins:p.coins+60});}else setBaking({...baking,step:baking.step+1});}}>{item}</button>)}</div></>}
+                  {baking.phase==="won" && <p>Perfect cake! Your first successful recipe earns 60 BC. You can replay for fun.</p>}
+                  {baking.phase==="lost" && <p>Oops! The ingredients got mixed up. Start a new recipe to try again.</p>}
+                  <button className={optionClass} onClick={()=>setBaking(null)}>Close minigame</button>
+                </div>}</>}
                 {place.name === "Lake Dock" && (progress.lantern ? <p>{progress.lantern === "lit" ? "Your lantern flickers. Its light points toward the forest after dark." : "You already have the lantern. Theo might know how to light it."}</p> : (
                   <button className={optionClass} onClick={() => setProgress((previous) => ({ ...previous, lantern: previous.lantern ?? "found" }))}>Pick up the unlit lantern</button>
                 ))}
