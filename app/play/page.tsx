@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach";
+type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
@@ -17,6 +17,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  mountain:[{name:"Return to Forest",x:480,y:520},{name:"Blue Crystal",x:180,y:340},{name:"Violet Crystal",x:750,y:350},{name:"Mountain Shrine",x:480,y:150}],
   beach:[{name:"Return to Town",x:480,y:520},{name:"Pink Shell",x:180,y:340},{name:"Pearl Shell",x:730,y:300},{name:"Golden Shell",x:820,y:440},{name:"Message Bottle",x:480,y:270}],
   library: [{name:"Exit",x:480,y:520},{name:"Story Archive",x:480,y:240}],
   florist: [{name:"Exit",x:480,y:520},{name:"Flower Counter",x:480,y:240}],
@@ -28,6 +29,7 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410},{name:"Hidden Grove",x:820,y:100}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
+  mountain:[[180,190,180,100],[780,190,180,100]],
   beach:[[480,100,960,240]],
   library: [[480,170,380,70]],
   florist: [[480,170,300,70]],
@@ -310,6 +312,8 @@ const storyTasks: Record<string, [contact: string, action: string, result: strin
 type Progress = {
   archiveRead?: boolean;
   beachShells?: string[];
+  mountainCrystals?: string[];
+  mountainVow?: "protect"|"explore";
   beachWish?: "return"|"keep";
   forestWish?: "share" | "keep";
   coins: number;
@@ -847,6 +851,13 @@ export default function PlayPage() {
                   floor.fillRect(48 + column * 32, 61 + row * 32, 32, 32);
                 }
               }
+            }
+            if(room==="mountain"){
+              floor.fillStyle(0x777b83).fillRect(0,0,960,600);
+              floor.fillStyle(0x9c9386).fillRect(430,100,100,500).fillRect(150,315,660,80);
+              for(let i=0;i<70;i++)floor.fillStyle(0x565d68,.5).fillRect(20+(i*137)%920,30+(i*83)%540,12,6);
+              for(const [x,y,c] of [[180,340,0x8bd5e5],[750,350,0xb99be4]]){floor.fillStyle(c).fillTriangle(x-12,y,x,y-35,x+12,y);floor.fillStyle(0xf0e9fa,.7).fillTriangle(x-5,y-5,x,y-30,x+2,y-5);}
+              floor.fillStyle(0x4d4b60).fillRect(430,85,100,45);floor.fillStyle(0xe0c68d).fillRect(470,90,20,30);
             }
             if(room==="beach"){
               floor.fillStyle(0xe6ca97).fillRect(0,0,960,600);
@@ -1664,7 +1675,7 @@ export default function PlayPage() {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -2008,6 +2019,10 @@ export default function PlayPage() {
                 {place.name==="Trail Sign" && <div className="grid gap-2"><p>Forest treasure hunt: {(progress.forestTreasures??[]).length}/3</p>{forestTreasures.map(t=><p key={t.name}>{(progress.forestTreasures??[]).includes(t.name)?"Found: "+t.name:t.clue}</p>)}<p>Find all three relics and return to Lantern Hollow to unlock the treasure chest.</p></div>}
                 {forestTreasures.filter(t=>t.place===place.name).map(t=><div key={t.name} className="grid gap-2"><p>{(progress.forestTreasures??[]).includes(t.name)?"You already searched this spot.":"Something glimmers nearby."}</p><button className={optionClass} disabled={(progress.forestTreasures??[]).includes(t.name)} onClick={()=>setProgress(p=>(p.forestTreasures??[]).includes(t.name)?p:{...p,forestTreasures:[...(p.forestTreasures??[]),t.name],coins:p.coins+t.reward})}>{(progress.forestTreasures??[]).includes(t.name)?"Collected: "+t.name:"Search for treasure (+"+t.reward+" BC)"}</button></div>)}
                 {place.name==="Lantern Hollow" && <div className="grid gap-2"><p>Ancient treasure chest — {(progress.forestTreasures??[]).length}/3 relics</p><button className={optionClass} disabled={progress.forestChestOpened||!forestTreasures.every(t=>(progress.forestTreasures??[]).includes(t.name))} onClick={()=>setProgress(p=>p.forestChestOpened||!forestTreasures.every(t=>(p.forestTreasures??[]).includes(t.name))?p:{...p,forestChestOpened:true,coins:p.coins+100})}>{progress.forestChestOpened?"Chest opened":"Unlock treasure chest (+100 BC)"}</button></div>}
+                {place.name==="Trail Sign" && <button className={optionClass} onClick={()=>enterRoom("mountain")}>Follow the mountain trail</button>}
+                {place.name==="Return to Forest" && <button className={optionClass} onClick={()=>enterRoom("forest")}>Return to the Lantern Woods</button>}
+                {["Blue Crystal","Violet Crystal"].includes(place.name) && <button className={optionClass} disabled={progress.mountainCrystals?.includes(place.name)} onClick={()=>setProgress(p=>p.mountainCrystals?.includes(place.name)?p:{...p,mountainCrystals:[...(p.mountainCrystals??[]),place.name],coins:p.coins+25})}>{progress.mountainCrystals?.includes(place.name)?"Collected":"Collect crystal (+25 BC)"}</button>}
+                {place.name==="Mountain Shrine" && <>{(progress.mountainCrystals?.length??0)<2?<p>Two crystals are missing from the shrine.</p>:progress.mountainVow?<p>The shrine remembers your promise.</p>:<><p>Promise to protect the mountain or follow its call to adventure.</p><button className={optionClass} onClick={()=>setProgress(p=>p.mountainVow?p:{...p,mountainVow:"protect",coins:p.coins+60})}>Protect the mountain (+60 BC)</button><button className={optionClass} onClick={()=>setProgress(p=>p.mountainVow?p:{...p,mountainVow:"explore",coins:p.coins+40,energy:100})}>Seek adventure (+40 BC, restore energy)</button></>}</>}
                 {place.name === "Hidden Grove" && <div className="grid gap-3">
                   {!progress.archiveRead || !progress.forestChestOpened ? <p>Ancient letters cover the gate. Read the village archive and unlock the forest treasure chest to understand them.</p> : progress.forestWish ? <p>{progress.forestWish==="share"?"Your wish belongs to the whole village.":"You carry a private wish for your next adventure."}</p> : <>
                     <p>A glowing tree offers one birthday wish. Will you share its magic or keep it for yourself?</p>
