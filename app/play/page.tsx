@@ -15,7 +15,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
-  market: [{name:"Exit",x:480,y:520},{name:"Gift Counter",x:220,y:250},{name:"Flower Counter",x:740,y:250}],
+  market: [{name:"Exit",x:480,y:520},{name:"Gift Counter",x:220,y:250},{name:"Flower Counter",x:740,y:250},{name:"Cafe Corner",x:480,y:365}],
   magic: [{ name: "Exit", x: 480, y: 520 }, { name: "Cauldron", x: 480, y: 290 }],
   home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 248 }, { name: "Birthday Album", x: 685, y: 310 }, { name: "Writing Desk", x: 170, y: 405 }],
   bakery: [{ name: "Exit", x: 480, y: 520 }, { name: "Bakery Counter", x: 480, y: 260 }, { name: "Recipe Book", x: 710, y: 405 }],
@@ -306,6 +306,7 @@ type Progress = {
   storyDecisions?: Record<string, { endingId: string; prepared: boolean }>;
   birthdayClaimedYear?: number;
   lantern?: "found" | "lit";
+  cafeShiftDone?: boolean;
 };
 
 const initialProgress: Progress = {
@@ -612,6 +613,8 @@ export default function PlayPage() {
               for(let y=70;y<530;y+=24) floor.fillStyle(0x9b775e,0.35).fillRect(55,y,850,2);
               floor.fillStyle(0x8c647a).fillRect(390,290,180,170);
               floor.lineStyle(4,0xe5c29a).strokeRect(400,300,160,150);
+              floor.fillStyle(0x79513d).fillRoundedRect(432,310,96,40,8);
+              for(const x of [452,500]) { floor.fillStyle(0xf3e0bd).fillCircle(x,330,9); floor.fillStyle(0x80513d).fillCircle(x,330,5); }
               for(let i=0;i<5;i++){
                 const x=145+i*36;
                 floor.fillStyle([0xd69a9c,0x8baab0,0xe1bd75][i%3]).fillRect(x,110,28,32);
@@ -1507,6 +1510,7 @@ export default function PlayPage() {
                 {place.name === "The Enchanted Cauldron" && <><p>Four witches keep their curious remedies and secrets inside.</p><button className={optionClass} onClick={() => enterRoom("magic")}>Enter the magic shop</button></>}
                 {place.name === "Cauldron" && <p>A pale green potion bubbles quietly. Speak to the witches to discover their catalogue.</p>}
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={() => enterRoom("market")}>Enter the birthday market</button>}
+                {place.name === "Cafe Corner" && <><p>Welcome to the market café. Help prepare a birthday table and earn 80 BC once per adventure.</p><button className={optionClass} onClick={() => setProgress(p => p.cafeShiftDone ? p : {...p,coins:p.coins+80,cafeShiftDone:true})}>Help arrange the birthday table (+80 BC)</button><p>Returning to this activity cannot earn the reward twice.</p></>}
                 {place.name === "Gift Counter" && <><p>Choose a wrapped birthday gift. Price: 50 BC.</p><button className={optionClass} disabled={coins < 50 || inventory.includes("Wrapped Gift")} onClick={() => setProgress(p => p.coins < 50 || p.inventory.includes("Wrapped Gift") ? p : {...p,coins:p.coins-50,inventory:[...p.inventory,"Wrapped Gift"]})}>{inventory.includes("Wrapped Gift") ? "Gift purchased" : "Buy wrapped gift"}</button></>}
                 {place.name === "Flower Counter" && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
                 {place.name === "Home" && <button className={optionClass} onClick={() => enterRoom("home")}>Enter your home</button>}
