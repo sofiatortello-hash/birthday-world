@@ -247,7 +247,14 @@ const secretFinales = [
  {id:"nobody-forgotten",name:"Nobody Forgotten",description:"You and Luna delivered the forgotten invitations. The lakeside celebration welcomed everyone who had been left out.",host:"Luna",choice:"Invite the forgotten guests"},
  {id:"gentle-giants",name:"Gentle Giants",description:"You and Theo protected the mysterious creatures' trail. The town learned to celebrate alongside its prehistoric neighbors.",host:"Theo",choice:"Protect the creatures and their trail"}
 ];
-const allEndings = [...endings, ...townStories.flatMap((story) => story.endings), ...secretFinales];
+const regionalFinales = [
+{id:"ocean-promise",name:"The Ocean's Promise",description:"You returned the lost invitation and the village celebrated beside the sea."},
+{id:"mountain-guardian",name:"Guardian of the Mountain",description:"You pledged to protect the crystals and became the mountain's guardian."},
+{id:"fairy-queen",name:"The Fairy Queen",description:"Your kindness restored the fairy ring and the forest crowned you its honorary ruler."},
+{id:"forgotten-birthday",name:"The Forgotten Birthday",description:"You preserved the spirit's memories and the village celebrated again."},
+{id:"peaceful-farmer",name:"A Peaceful Farmer's Life",description:"Your harvests helped feed the village. You found happiness in a quiet life on the farm."}
+];
+const allEndings = [...endings, ...townStories.flatMap((story) => story.endings), ...secretFinales,...regionalFinales];
 
 type Ending = (typeof allEndings)[number];
 type TownStory = (typeof townStories)[number];
@@ -320,6 +327,7 @@ type Progress = {
   beachShells?: string[];
   farmPlantedAt?: number;
   farmProduce?: number;
+  farmSold?: number;
   farmFedAt?: number;
   forgottenClues?: string[];
   forgottenChoice?: "remember"|"release";
@@ -1353,6 +1361,13 @@ export default function PlayPage() {
     setMessage(item==="Flower Bouquet"&&npc.name==="Lily"?"Flowers! My favorite. Thank you so much!":"That's so thoughtful of you. Thank you!");
   }
 
+  function finishRegionalFinale(ending:typeof regionalFinales[number]){
+    setProgress(p=>p.completedEndings.includes(ending.id)?p:{...p,coins:p.coins+75,completedEndings:[...p.completedEndings,ending.id]});
+    dismissPlace();
+    setActiveEnding(ending);
+    dialogueOpen.current=true;
+  }
+
   function finishSecretFinale(ending: typeof secretFinales[number]) {
     if(progress.personalQuests?.[ending.host]!=="complete")return;
     setProgress(p=>p.personalQuests?.[ending.host]!=="complete"||p.completedEndings.includes(ending.id)?p:{...p,coins:p.coins+75,completedEndings:[...p.completedEndings,ending.id]});
@@ -2059,9 +2074,10 @@ export default function PlayPage() {
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={()=>enterRoom("farm")}>Visit Birthday Farm</button>}
                 {place.name==="Garden Plot" && <><p>Plant seeds for 5 BC. Crops mature after one minute.</p><button className={optionClass} disabled={!!progress.farmPlantedAt||progress.coins<5} onClick={()=>setProgress(p=>p.farmPlantedAt||p.coins<5?p:{...p,coins:p.coins-5,farmPlantedAt:Date.now()})}>Plant seeds (5 BC)</button><button className={optionClass} onClick={()=>setProgress(p=>p.farmPlantedAt&&Date.now()-p.farmPlantedAt>=60000?{...p,farmPlantedAt:undefined,farmProduce:(p.farmProduce??0)+3}:p)}>Harvest when ready</button><p>{progress.farmPlantedAt?"Seeds planted. Return after one minute.":"Plot ready for planting."}</p></>}
                 {place.name==="Chicken Coop" && <><p>Feed the chicken for 5 BC to collect an egg. Available once per minute.</p><button className={optionClass} onClick={()=>setProgress(p=>p.coins<5||Date.now()-(p.farmFedAt??0)<60000?p:{...p,coins:p.coins-5,farmFedAt:Date.now(),farmProduce:(p.farmProduce??0)+1})}>Feed chicken and collect egg (5 BC)</button></>}
-                {place.name==="Produce Stand" && <><p>Produce in basket: {progress.farmProduce??0}</p><button className={optionClass} disabled={!progress.farmProduce} onClick={()=>setProgress(p=>({...p,coins:p.coins+(p.farmProduce??0)*10,farmProduce:0}))}>Sell produce (10 BC each)</button></>}
+                {place.name==="Produce Stand" && <><p>Produce in basket: {progress.farmProduce??0}</p><button className={optionClass} disabled={!progress.farmProduce} onClick={()=>setProgress(p=>({...p,coins:p.coins+(p.farmProduce??0)*10,farmSold:(p.farmSold??0)+(p.farmProduce??0),farmProduce:0}))}>Sell produce (10 BC each)</button></>}
                 {place.name === "Lake Dock" && <button className={optionClass} onClick={()=>enterRoom("beach")}>Follow the coastal path to Secret Beach</button>}
                 {["Pink Shell","Pearl Shell","Golden Shell"].includes(place.name) && <button className={optionClass} disabled={progress.beachShells?.includes(place.name)} onClick={()=>setProgress(p=>p.beachShells?.includes(place.name)?p:{...p,beachShells:[...(p.beachShells??[]),place.name],coins:p.coins+15})}>{progress.beachShells?.includes(place.name)?"Collected":"Collect shell (+15 BC)"}</button>}
+                {regionalFinales.filter(e=>(e.id==="ocean-promise"&&place.name==="Message Bottle"&&progress.beachWish==="return")||(e.id==="mountain-guardian"&&place.name==="Mountain Shrine"&&progress.mountainVow==="protect")||(e.id==="fairy-queen"&&place.name==="Fairy Ring"&&progress.mushroomChoice==="restore")||(e.id==="forgotten-birthday"&&place.name==="Forgotten Spirit"&&progress.forgottenChoice==="remember")||(e.id==="peaceful-farmer"&&place.name==="Produce Stand"&&(progress.farmSold??0)>=15)).map(e=><button key={e.id} className={optionClass} onClick={()=>finishRegionalFinale(e)}>{progress.completedEndings.includes(e.id)?"Replay ending: ":"Unlock ending: "}{e.name}</button>)}
                 {place.name==="Message Bottle" && <>{(progress.beachShells?.length??0)<3?<p>Three shells are drawn on the bottle. Find them along the shore.</p>:progress.beachWish?<p>Your decision has been recorded.</p>:<><p>A forgotten birthday invitation lies inside. Return it to the village or keep it as a memory?</p><button className={optionClass} onClick={()=>setProgress(p=>p.beachWish?p:{...p,beachWish:"return",coins:p.coins+60})}>Return the invitation (+60 BC)</button><button className={optionClass} onClick={()=>setProgress(p=>p.beachWish?p:{...p,beachWish:"keep",coins:p.coins+40,energy:100})}>Keep the memory (+40 BC, restore energy)</button></>}</>}
                 {place.name === "Lake Dock" && <div className="my-3 rounded-xl border border-[#8db9bc] bg-[#284452] p-4">
                   <h3 className="font-bold">Birthday Fishing</h3>
