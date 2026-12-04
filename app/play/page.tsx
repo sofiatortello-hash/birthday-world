@@ -323,6 +323,8 @@ type Progress = {
   discoveredBrews?: string[];
   forestTreasures?: string[];
   forestChestOpened?: boolean;
+  partyDecor?: Record<string,string>;
+  partyDecorRewarded?: boolean;
   personalQuests?: Record<string, "started"|"found"|"complete">;
 };
 
@@ -350,6 +352,8 @@ const forestTreasures = [
  {place:"Mossy Stone",name:"Moonstone",clue:"Look for a moss-covered stone north of the path.",reward:35},
  {place:"Quiet Clearing",name:"Tiny Golden Key",clue:"Search the quiet clearing on the eastern side.",reward:45}
 ];
+const decorOptions:Record<string,string[]>={Theme:["Garden","Starlight","Jurassic"],Cake:["Strawberry","Chocolate","Vanilla"],Balloons:["Rose","Gold","Lavender"],Flowers:["Daisies","Roses","Wildflowers"],Lights:["Lanterns","Fairy lights","Candles"]};
+const decorColors:Record<string,string>={Garden:"#9ab88b",Starlight:"#7778ad",Jurassic:"#b7a36e",Strawberry:"#e7a1b5",Chocolate:"#94694f",Vanilla:"#f2d9a2",Rose:"#e69aaa",Gold:"#e6bf65",Lavender:"#b8a0db",Daisies:"#fff4c4",Roses:"#d97c93",Wildflowers:"#b6a0e2"};
 const brewIngredients=["Moon Petal","Forest Moss","Star Dust","Crystal Water"];
 const brewRecipes=[
  {ingredients:["Moon Petal","Crystal Water"],name:"Moonlight Tonic",hint:"A flower that blooms at night needs pure water.",effect:"Restore 30 energy"},
@@ -1632,7 +1636,25 @@ export default function PlayPage() {
                 {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Forest relics: {(progress.forestTreasures??[]).length}/3 · {progress.forestChestOpened?"Chest opened":"Chest locked"}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
                 {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
                 {place.name === "Bed" && <><p>Rest to restore all your energy. Exploring and talking never require energy.</p><button className={optionClass} onClick={() => { setProgress(p=>({...p,energy:100})); setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button></>}
-                {place.name === "Square" && <p>The fountain marks the center of town. The bakery is northwest, the magic shop is north, and the forest trail is southeast.</p>}
+                {place.name === "Square" && <div className="grid gap-3">
+                  <p>Design your birthday celebration. All decorations are free to customize.</p>
+                  <div className="overflow-hidden rounded-xl border border-[#d9ad83]">
+                    <svg viewBox="0 0 320 170" className="w-full" role="img" aria-label="Birthday party decoration preview">
+                      <rect width="320" height="170" fill={decorColors[progress.partyDecor?.Theme??"Garden"]}/>
+                      <rect y="132" width="320" height="38" fill="#88755d"/>
+                      {[35,65,255,285].map((x,i)=><g key={x}><path d={`M${x} 49L${x+5} 126`} stroke="#f5e6cf"/><ellipse cx={x} cy={35+(i%2)*14} rx="15" ry="20" fill={decorColors[progress.partyDecor?.Balloons??"Rose"]}/></g>)}
+                      <path d="M15 12Q160 65 305 12" fill="none" stroke="#f3d6a2" strokeWidth="2"/>
+                      {Array.from({length:9},(_,i)=><circle key={i} cx={30+i*32} cy={17+Math.sin(i*Math.PI/8)*24} r={progress.partyDecor?.Lights==="Lanterns"?6:progress.partyDecor?.Lights==="Candles"?3:4} fill="#fff1ad"/>)}
+                      <rect x="90" y="112" width="140" height="45" rx="4" fill="#e8d0ba"/>
+                      <rect x="123" y="81" width="74" height="32" rx="5" fill={decorColors[progress.partyDecor?.Cake??"Strawberry"]}/>
+                      <rect x="123" y="81" width="74" height="9" rx="4" fill="#fff0d9"/>
+                      {[140,160,180].map(x=><g key={x}><rect x={x} y="66" width="4" height="16" fill="#f4d8a1"/><ellipse cx={x+2} cy="63" rx="3" ry="5" fill="#f8c35e"/></g>)}
+                      {[103,217].map(x=><g key={x}><rect x={x-5} y="101" width="10" height="13" fill="#9b765e"/>{[-7,0,7].map(d=><circle key={d} cx={x+d} cy={96-Math.abs(d)/2} r="5" fill={decorColors[progress.partyDecor?.Flowers??"Daisies"]}/>)}</g>)}
+                    </svg>
+                  </div>
+                  {Object.entries(decorOptions).map(([category,options])=><div key={category}><p className="text-sm font-bold">{category}</p><div className="grid grid-cols-3 gap-1">{options.map(value=><button key={value} className={optionClass} aria-pressed={progress.partyDecor?.[category]===value} onClick={()=>setProgress(p=>({...p,partyDecor:{...p.partyDecor,[category]:value}}))}>{progress.partyDecor?.[category]===value?"✓ ":""}{value}</button>)}</div></div>)}
+                  <button className={optionClass} disabled={!Object.keys(decorOptions).every(k=>!!progress.partyDecor?.[k])||progress.partyDecorRewarded} onClick={()=>setProgress(p=>p.partyDecorRewarded||!Object.keys(decorOptions).every(k=>!!p.partyDecor?.[k])?p:{...p,partyDecorRewarded:true,coins:p.coins+75})}>{progress.partyDecorRewarded?"Party ready — reward collected":"Finish decorating (+75 BC)"}</button>
+                </div>}
                 {place.name === "Bakery Counter" && <><p>Prepare a birthday cake by remembering the ingredient sequence.</p><button className={optionClass} onClick={()=>setBaking({recipe:Array.from({length:4},()=>["Flour","Eggs","Milk","Sugar"][Math.floor(Math.random()*4)]),step:0,phase:"memorize"})}>Play Cake Memory</button>
                 {baking && <div className="my-3 rounded-xl border border-[#d9ad83] bg-[#40354c] p-3">
                   {baking.phase==="memorize" && <><p>Memorize this recipe:</p><p className="my-3 font-bold">{baking.recipe.join(" → ")}</p><button className={optionClass} onClick={()=>setBaking({...baking,phase:"play"})}>I'm ready</button></>}
