@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market";
+type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
@@ -17,6 +17,9 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  library: [{name:"Exit",x:480,y:520},{name:"Story Archive",x:480,y:240}],
+  florist: [{name:"Exit",x:480,y:520},{name:"Flower Counter",x:480,y:240}],
+  hall: [{name:"Exit",x:480,y:520},{name:"Celebration Board",x:480,y:240}],
   market: [{name:"Exit",x:480,y:520},{name:"Gift Counter",x:220,y:250},{name:"Flower Counter",x:740,y:250},{name:"Cafe Corner",x:480,y:365},{name:"Clothing Counter",x:780,y:420}],
   magic: [{ name: "Exit", x: 480, y: 520 }, { name: "Cauldron", x: 480, y: 290 }],
   home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 248 }, { name: "Birthday Album", x: 685, y: 310 }, { name: "Writing Desk", x: 170, y: 405 }],
@@ -24,6 +27,9 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
+  library: [[480,170,380,70]],
+  florist: [[480,170,300,70]],
+  hall: [[480,170,340,70]],
   town: [[208, 419, 100, 72], [380, 253, 112, 72], [510, 326, 38, 25], [219, 216, 105, 60], [475, 105, 110, 68], [850, 390, 100, 70]],
   market: [[220,190,210,65],[740,190,210,65]],
   magic: [[480, 230, 100, 65], [180, 120, 160, 70], [780, 120, 160, 70]],
@@ -300,6 +306,7 @@ const storyTasks: Record<string, [contact: string, action: string, result: strin
 };
 
 type Progress = {
+  archiveRead?: boolean;
   coins: number;
   inventory: string[];
   giftReceived: boolean;
@@ -864,7 +871,7 @@ export default function PlayPage() {
               floor.lineStyle(6, 0xc08c73);
               floor.strokeRect(384, 300, 192, 100);
             }
-            if (room === "home" || room === "bakery") {
+            if (room === "home" || room === "bakery" || room === "library" || room === "florist" || room === "hall") {
               for(let x=52;x<900;x+=48){
                 floor.fillStyle(0xb88769,0.18).fillRect(x,68,3,460);
               }
@@ -1584,7 +1591,7 @@ export default function PlayPage() {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -1840,13 +1847,16 @@ export default function PlayPage() {
                   {brewRecipes.map(r=><p key={r.name} className="text-sm">{(progress.discoveredBrews??[]).includes(r.name)?r.name+": "+r.ingredients.join(" + "):"Hint: "+r.hint}</p>)}
                   <p className="text-xs">Discovery rewards are granted once per adventure. Transformation potions remain in the witches' shop.</p>
                 </div>}
-                {place.name === "Library" && <><p>The village archive holds stories about mysterious potions and forgotten birthday wishes.</p><p>Ask the witches about potions, or follow Theo’s lantern toward the forest to discover hidden stories.</p></>}
-                {place.name === "Town Hall" && <><p>Welcome to Birthday World! Visit the fair, meet the residents and help prepare the celebration.</p><p>Completed endings: {progress.completedEndings.length}</p></>}
+                {place.name === "Library" && <button className={optionClass} onClick={()=>enterRoom("library")}>Enter the library</button>}
+                {place.name === "Flower Shop" && <button className={optionClass} onClick={()=>enterRoom("florist")}>Enter the flower shop</button>}
+                {place.name === "Town Hall" && <button className={optionClass} onClick={()=>enterRoom("hall")}>Enter town hall</button>}
+                {place.name === "Story Archive" && <><button className={optionClass} disabled={progress.archiveRead} onClick={()=>setProgress(p=>p.archiveRead?p:{...p,archiveRead:true,coins:p.coins+25})}>{progress.archiveRead?"Archive discovered":"Read the forgotten stories (+25 BC)"}</button><p>The village archive holds stories about mysterious potions and forgotten birthday wishes.</p><p>Ask the witches about potions, or follow Theo’s lantern toward the forest to discover hidden stories.</p></>}
+                {place.name === "Celebration Board" && <><p>Welcome to Birthday World! Visit the fair, meet the residents and help prepare the celebration.</p><p>Completed endings: {progress.completedEndings.length}</p></>}
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={() => enterRoom("market")}>Enter the birthday market</button>}
                 {place.name === "Cafe Corner" && <><p>Welcome to the market café. Help prepare a birthday table and earn 80 BC once per adventure.</p><button className={optionClass} disabled={progress.cafeShiftDone || energy<20} onClick={() => setProgress(p => p.cafeShiftDone || (p.energy??100)<20 ? p : {...p,coins:p.coins+80,energy:(p.energy??100)-20,cafeShiftDone:true})}>{progress.cafeShiftDone ? "Table ready — reward collected" : "Help arrange the birthday table (+80 BC, −20 energy)"}</button><button className={optionClass} disabled={energy>=100 || coins<10} onClick={()=>setProgress(p=>p.coins<10||(p.energy??100)>=100?p:{...p,coins:p.coins-10,energy:Math.min(100,(p.energy??100)+30)})}>Enjoy a hot chocolate (+30 energy, 10 BC)</button></>}
                 {place.name === "Clothing Counter" && <><p>Choose a birthday accessory. Purchased accessories stay in your wardrobe.</p>{accessories.map(a=><button key={a.name} className={optionClass} disabled={!(progress.wardrobe??[]).includes(a.name)&&coins<a.price} onClick={()=>setProgress(p=>(p.wardrobe??[]).includes(a.name)?{...p,accessory:a.name}:p.coins<a.price?p:{...p,coins:p.coins-a.price,wardrobe:[...(p.wardrobe??[]),a.name],accessory:a.name})}>{a.name} — {progress.accessory===a.name?"Equipped":(progress.wardrobe??[]).includes(a.name)?"Equip":a.price+" BC"}</button>)}<button className={optionClass} onClick={()=>setProgress(p=>({...p,accessory:undefined}))}>Remove accessory</button></>}
                 {place.name === "Gift Counter" && <><p>Choose a wrapped birthday gift. Price: 50 BC.</p><button className={optionClass} disabled={coins < 50 || inventory.includes("Wrapped Gift")} onClick={() => setProgress(p => p.coins < 50 || p.inventory.includes("Wrapped Gift") ? p : {...p,coins:p.coins-50,inventory:[...p.inventory,"Wrapped Gift"]})}>{inventory.includes("Wrapped Gift") ? "Gift purchased" : "Buy wrapped gift"}</button></>}
-                {(place.name === "Flower Counter" || place.name === "Flower Shop") && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
+                {place.name === "Flower Counter" && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
                 {Object.entries(personalQuests).filter(([name,q])=>q.place===place.name&&progress.personalQuests?.[name]==="started").map(([name,q])=><button key={name} className={optionClass} onClick={()=>{setProgress(p=>p.personalQuests?.[name]!=="started"?p:{...p,personalQuests:{...p.personalQuests,[name]:"found"}});setNotice(q.clue+" Return to "+name+".");dismissPlace();}}>Investigate: {q.title}</button>)}
                 {place.name === "Home" && <button className={optionClass} onClick={() => enterRoom("home")}>Enter your home</button>}
                 {place.name === "Bakery" && <button className={optionClass} onClick={() => enterRoom("bakery")}>Go inside the bakery</button>}
