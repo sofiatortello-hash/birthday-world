@@ -463,11 +463,20 @@ export default function PlayPage() {
   useEffect(()=>{if(audioRef.current&&gainRef.current)gainRef.current.gain.setTargetAtTime(audioOn?volume/100:0,audioRef.current.currentTime,.03);},[volume,audioOn]);
   useEffect(()=>{
     if(!audioOn)return;
-    const notes=[261.63,329.63,392,523.25,440,392,329.63,293.66,220,261.63,329.63,440,392,349.23,293.66,261.63];
+    const themes:Record<string,{notes:number[];beat:number;root:number}> = {
+      town:{notes:[60,64,67,72,69,67,64,62,57,60,64,69,67,65,62,60],beat:650,root:48},
+      forest:{notes:[57,60,64,67,64,60,0,55,57,62,65,69,65,62,0,57],beat:820,root:45},
+      magic:{notes:[60,63,67,71,74,71,67,63,58,62,65,69,72,69,65,62],beat:520,root:48},
+      bakery:{notes:[65,69,72,69,67,64,67,72,74,72,69,65,67,64,62,65],beat:480,root:53},
+      home:{notes:[60,64,67,64,0,62,65,62,57,60,64,60,0,55,59,60],beat:900,root:48}
+    };
+    const theme=themes[room]??themes.town;
+    const hz=(m:number)=>440*Math.pow(2,(m-69)/12);
     let i=0;
-    const timer=window.setInterval(()=>{if(document.hidden)return;tone(notes[i%notes.length],.65,.055,"triangle");if(i%4===0)tone(notes[i%notes.length]/2,1.4,.035);i++;},650);
+    const play=()=>{if(document.hidden)return;const n=theme.notes[i%theme.notes.length];if(n){tone(hz(n),theme.beat/1000*.92,.055,"triangle");tone(hz(n+12),.22,.012,"sine");}if(i%4===0){const root=theme.root+(i%8===4?5:0);tone(hz(root),theme.beat/1000*3.5,.035);tone(hz(root+7),theme.beat/1000*2.8,.018);}i++;};
+    play();const timer=window.setInterval(play,theme.beat);
     return()=>window.clearInterval(timer);
-  },[audioOn]);
+  },[audioOn,room]);
   useEffect(()=>()=>{audioEnabled.current=false;void audioRef.current?.close();audioRef.current=null;gainRef.current=null;},[]);
   const [dayMinute,setDayMinute]=useState(480);
   const night=dayMinute>=1200||dayMinute<360;
