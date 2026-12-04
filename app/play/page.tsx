@@ -19,7 +19,7 @@ const roomFeatures: Record<Room, Place[]> = {
   magic: [{ name: "Exit", x: 480, y: 520 }, { name: "Cauldron", x: 480, y: 290 }],
   home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 248 }, { name: "Birthday Album", x: 685, y: 310 }, { name: "Writing Desk", x: 170, y: 405 }],
   bakery: [{ name: "Exit", x: 480, y: 520 }, { name: "Bakery Counter", x: 480, y: 260 }, { name: "Recipe Book", x: 710, y: 405 }],
-  forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }],
+  forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
   town: [[208, 419, 100, 72], [380, 253, 112, 72], [510, 326, 38, 25], [219, 216, 105, 60], [475, 105, 110, 68], [850, 390, 100, 70]],
@@ -321,6 +321,8 @@ type Progress = {
   bakingRewarded?: boolean;
   caughtFish?: string[];
   discoveredBrews?: string[];
+  forestTreasures?: string[];
+  forestChestOpened?: boolean;
   personalQuests?: Record<string, "started"|"found"|"complete">;
 };
 
@@ -343,6 +345,11 @@ const personalQuests: Record<string,{place:string;title:string;clue:string;rewar
  Luna:{place:"Lake Dock",title:"Forgotten Invitations",clue:"A bundle of invitations rests beneath a loose dock plank.",reward:80},
  Theo:{place:"Forest Trail",title:"Giant Footprints",clue:"Three enormous footprints lead toward the forest.",reward:100}
 };
+const forestTreasures = [
+ {place:"Old Roots",name:"Amber Leaf",clue:"Where the oldest roots meet the western trail.",reward:20},
+ {place:"Mossy Stone",name:"Moonstone",clue:"Look for a moss-covered stone north of the path.",reward:35},
+ {place:"Quiet Clearing",name:"Tiny Golden Key",clue:"Search the quiet clearing on the eastern side.",reward:45}
+];
 const brewIngredients=["Moon Petal","Forest Moss","Star Dust","Crystal Water"];
 const brewRecipes=[
  {ingredients:["Moon Petal","Crystal Water"],name:"Moonlight Tonic",hint:"A flower that blooms at night needs pure water.",effect:"Restore 30 energy"},
@@ -1622,7 +1629,7 @@ export default function PlayPage() {
                 {place.name === "Forest Trail" && <button className={optionClass} onClick={() => enterRoom("forest")}>Follow the forest trail</button>}
                 {(place.name === "Exit" || place.name === "Return to Town") && <button className={optionClass} onClick={() => enterRoom("town")}>Step outside</button>}
                 {place.name === "Birthday Album" && <button className={optionClass} onClick={() => { dismissPlace(); setShowAlbum(true); }}>Open your ending collection</button>}
-                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
+                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Forest relics: {(progress.forestTreasures??[]).length}/3 · {progress.forestChestOpened?"Chest opened":"Chest locked"}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
                 {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
                 {place.name === "Bed" && <><p>Rest to restore all your energy. Exploring and talking never require energy.</p><button className={optionClass} onClick={() => { setProgress(p=>({...p,energy:100})); setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button></>}
                 {place.name === "Square" && <p>The fountain marks the center of town. The bakery is northwest, the magic shop is north, and the forest trail is southeast.</p>}
@@ -1649,6 +1656,9 @@ export default function PlayPage() {
                 {place.name === "Lake Dock" && (progress.lantern ? <p>{progress.lantern === "lit" ? "Your lantern flickers. Its light points toward the forest after dark." : "You already have the lantern. Theo might know how to light it."}</p> : (
                   <button className={optionClass} onClick={() => setProgress((previous) => ({ ...previous, lantern: previous.lantern ?? "found" }))}>Pick up the unlit lantern</button>
                 ))}
+                {place.name==="Trail Sign" && <div className="grid gap-2"><p>Forest treasure hunt: {(progress.forestTreasures??[]).length}/3</p>{forestTreasures.map(t=><p key={t.name}>{(progress.forestTreasures??[]).includes(t.name)?"Found: "+t.name:t.clue}</p>)}<p>Find all three relics and return to Lantern Hollow to unlock the treasure chest.</p></div>}
+                {forestTreasures.filter(t=>t.place===place.name).map(t=><div key={t.name} className="grid gap-2"><p>{(progress.forestTreasures??[]).includes(t.name)?"You already searched this spot.":"Something glimmers nearby."}</p><button className={optionClass} disabled={(progress.forestTreasures??[]).includes(t.name)} onClick={()=>setProgress(p=>(p.forestTreasures??[]).includes(t.name)?p:{...p,forestTreasures:[...(p.forestTreasures??[]),t.name],coins:p.coins+t.reward})}>{(progress.forestTreasures??[]).includes(t.name)?"Collected: "+t.name:"Search for treasure (+"+t.reward+" BC)"}</button></div>)}
+                {place.name==="Lantern Hollow" && <div className="grid gap-2"><p>Ancient treasure chest — {(progress.forestTreasures??[]).length}/3 relics</p><button className={optionClass} disabled={progress.forestChestOpened||!forestTreasures.every(t=>(progress.forestTreasures??[]).includes(t.name))} onClick={()=>setProgress(p=>p.forestChestOpened||!forestTreasures.every(t=>(p.forestTreasures??[]).includes(t.name))?p:{...p,forestChestOpened:true,coins:p.coins+100})}>{progress.forestChestOpened?"Chest opened":"Unlock treasure chest (+100 BC)"}</button></div>}
                 {place.name === "Lantern Hollow" && (night && progress.lantern === "lit" ? (
                   <>
                     <p>Salem steps out of the trees. “You followed the lantern. The path beyond this arch only admits animals.”</p>
