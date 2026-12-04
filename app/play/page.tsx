@@ -15,14 +15,14 @@ const townPlaces: Place[] = [
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
   magic: [{ name: "Exit", x: 480, y: 520 }, { name: "Cauldron", x: 480, y: 290 }],
-  home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 228 }],
-  bakery: [{ name: "Exit", x: 480, y: 520 }, { name: "Bakery Counter", x: 480, y: 243 }],
+  home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 248 }, { name: "Birthday Album", x: 685, y: 310 }, { name: "Writing Desk", x: 170, y: 405 }],
+  bakery: [{ name: "Exit", x: 480, y: 520 }, { name: "Bakery Counter", x: 480, y: 260 }, { name: "Recipe Book", x: 710, y: 405 }],
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
   town: [[208, 419, 100, 72], [380, 253, 112, 72], [510, 326, 38, 25], [219, 216, 105, 60], [475, 105, 110, 68], [850, 390, 100, 70]],
   magic: [[480, 230, 100, 65], [180, 120, 160, 70], [780, 120, 160, 70]],
-  home: [[285, 188, 125, 65], [686, 246, 145, 72]],
+  home: [[285, 188, 125, 65], [686, 246, 145, 72], [170, 355, 110, 55]],
   bakery: [[480, 196, 345, 55], [712, 339, 97, 85]],
   forest: [[307, 358, 170, 64], [566, 285, 100, 56]],
 };
@@ -626,6 +626,18 @@ export default function PlayPage() {
               floor.fillRect(370, 286, 220, 128);
               floor.lineStyle(6, 0xc08c73);
               floor.strokeRect(384, 300, 192, 100);
+            }
+            if (room === "home" || room === "bakery") {
+              for(let x=52;x<900;x+=48){
+                floor.fillStyle(0xb88769,0.18).fillRect(x,68,3,460);
+              }
+              for(const x of [180,480,780]){
+                floor.fillStyle(0x392d40).fillRect(x-43,76,86,54);
+                floor.fillStyle(0x91b5bd).fillRect(x-37,82,74,42);
+                floor.fillStyle(0xe0c29b).fillRect(x-2,82,4,42).fillRect(x-37,101,74,4);
+              }
+              floor.fillStyle(0x936c54).fillRect(440,530,80,14);
+              floor.fillStyle(0xd7b48a).fillRect(448,534,64,6);
             }
             obstacles.forEach(([x, y, width, height], index) => {
               this.add.rectangle(x, y + 9, width, height, 0x221c28);
@@ -1480,6 +1492,9 @@ export default function PlayPage() {
                 {place.name === "Bakery" && <button className={optionClass} onClick={() => enterRoom("bakery")}>Go inside the bakery</button>}
                 {place.name === "Forest Trail" && <button className={optionClass} onClick={() => enterRoom("forest")}>Follow the forest trail</button>}
                 {(place.name === "Exit" || place.name === "Return to Town") && <button className={optionClass} onClick={() => enterRoom("town")}>Step outside</button>}
+                {place.name === "Birthday Album" && <button className={optionClass} onClick={() => { dismissPlace(); setShowAlbum(true); }}>Open your ending collection</button>}
+                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
+                {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
                 {place.name === "Bed" && <button className={optionClass} onClick={() => { setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button>}
                 {place.name === "Square" && <p>The fountain marks the center of town. The bakery is northwest, the magic shop is north, and the forest trail is southeast.</p>}
                 {place.name === "Bakery Counter" && <p>There’s flour on the counter and a cake cooling by the window. Lily is out in the square preparing for the party.</p>}
