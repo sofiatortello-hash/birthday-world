@@ -550,6 +550,7 @@ export default function PlayPage() {
         lastNearby = "";
         destination: { x: number; y: number } | null = null;
         destinationPlace: Place | null = null;
+        destinationNPC: NPC | null = null;
         waypoints: {x:number;y:number}[] = [];
 
         navigate(x:number,y:number) {
@@ -606,6 +607,7 @@ export default function PlayPage() {
               if (dialogueOpen.current) return;
               const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
               this.destinationPlace = null;
+              this.destinationNPC = null;
               this.navigate(Phaser.Math.Clamp(point.x,35,mapWidth-35),Phaser.Math.Clamp(point.y,50,mapHeight-50));
             });
 
@@ -675,6 +677,7 @@ export default function PlayPage() {
               if(dialogueOpen.current)return;
               const p=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
               this.destinationPlace=null;
+              this.destinationNPC=null;
               this.navigate(Phaser.Math.Clamp(p.x,35,mapWidth-35),Phaser.Math.Clamp(p.y,50,mapHeight-50));
             });
           }
@@ -783,6 +786,7 @@ export default function PlayPage() {
             }).setOrigin(0.5).setDepth(4000).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
               if (dialogueOpen.current) return;
               if (Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) > 65) {
+                this.destinationNPC = null;
                 this.destinationPlace = marker;
                 this.navigate(marker.x,marker.y);
               } else {
@@ -805,9 +809,16 @@ export default function PlayPage() {
             this.add.ellipse(npc.x, npc.y - 3, height * 0.48, 12, 0x26382d, 0.25).setDepth(npc.y - 1);
             const talk = () => {
               if (dialogueOpen.current) return;
+              this.destinationPlace = null;
+              if (Math.hypot(this.player.x-npc.x,this.player.y-npc.y)>75) {
+                this.destinationNPC=npc;
+                this.navigate(npc.x,npc.y);
+                return;
+              }
+              this.destinationNPC=null;
               dialogueOpen.current = true;
               this.destination = null;
-              this.destinationPlace = null;
+              this.waypoints=[];
               setActiveNPC(npc);
               setMessage("");
             };
@@ -905,6 +916,7 @@ export default function PlayPage() {
           ) dy = 1;
 
           if (dx || dy) {
+            this.destinationNPC = null;
             this.destinationPlace = null;
             this.destination = null;
             this.waypoints=[];
@@ -942,7 +954,9 @@ export default function PlayPage() {
             }
           }
           this.playerShadow.setPosition(this.player.x, this.player.y - 3).setDepth(this.player.y - 1);
-          this.player.setAngle(dx || dy ? Math.sin(_time / 85) * 2 : 0);
+          const walking=!!(dx||dy);
+          this.player.setAngle(walking ? Math.sin(_time / 85) * 2 : 0);
+
           if (dx < 0) this.player.setFlipX(true);
           if (dx > 0) this.player.setFlipX(false);
 
@@ -974,10 +988,15 @@ export default function PlayPage() {
           }
 
           const interacting = Phaser.Input.Keyboard.JustDown(this.keys.E);
+          if(this.destinationNPC && Math.hypot(this.player.x-this.destinationNPC.x,this.player.y-this.destinationNPC.y)<=75){
+            const target=this.destinationNPC;this.destinationNPC=null;this.destinationPlace=null;this.destination=null;this.waypoints=[];dialogueOpen.current=true;setActiveNPC(target);setMessage("");return;
+          }
           if (nearbyPlace && (interacting || this.destinationPlace === nearbyPlace)) {
             this.destinationPlace = null;
             dialogueOpen.current = true;
             this.destination = null;
+            this.destinationNPC=null;
+            this.waypoints=[];
             setPlace(nearbyPlace);
           } else if (npc && interacting) {
             dialogueOpen.current = true;
