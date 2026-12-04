@@ -224,7 +224,12 @@ const townStories = [
   },
 ];
 
-const allEndings = [...endings, ...townStories.flatMap((story) => story.endings)];
+const secretFinales = [
+ {id:"clock-of-memories",name:"Clock of Memories",description:"You and Oliver restored the forgotten invitation to the town archive. Every birthday became part of its history.",host:"Oliver",choice:"Preserve the invitation in the town archive"},
+ {id:"nobody-forgotten",name:"Nobody Forgotten",description:"You and Luna delivered the forgotten invitations. The lakeside celebration welcomed everyone who had been left out.",host:"Luna",choice:"Invite the forgotten guests"},
+ {id:"gentle-giants",name:"Gentle Giants",description:"You and Theo protected the mysterious creatures' trail. The town learned to celebrate alongside its prehistoric neighbors.",host:"Theo",choice:"Protect the creatures and their trail"}
+];
+const allEndings = [...endings, ...townStories.flatMap((story) => story.endings), ...secretFinales];
 
 type Ending = (typeof allEndings)[number];
 type TownStory = (typeof townStories)[number];
@@ -970,6 +975,14 @@ export default function PlayPage() {
     setMessage(item==="Flower Bouquet"&&npc.name==="Lily"?"Flowers! My favorite. Thank you so much!":"That's so thoughtful of you. Thank you!");
   }
 
+  function finishSecretFinale(ending: typeof secretFinales[number]) {
+    if(progress.personalQuests?.[ending.host]!=="complete")return;
+    setProgress(p=>p.personalQuests?.[ending.host]!=="complete"||p.completedEndings.includes(ending.id)?p:{...p,coins:p.coins+75,completedEndings:[...p.completedEndings,ending.id]});
+    closeDialogue();
+    setActiveEnding(ending);
+    dialogueOpen.current=true;
+  }
+
   function lightLantern() {
     setProgress((previous) => previous.lantern === "found" ? { ...previous, lantern: "lit" } : previous);
     setMessage("Theo lights the lantern. Its glow leans toward the woods. Try following it after dark.");
@@ -1659,6 +1672,7 @@ export default function PlayPage() {
                   <p>Friendship: {progress.relationships?.[relationshipKey(activeNPC)]??0}/100 · {friendshipLevel(progress.relationships?.[relationshipKey(activeNPC)]??0)}</p>
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=40 && <button className={optionClass} onClick={()=>setMessage((!activeNPC.guest && friendshipSecrets[activeNPC.name]) || "I'm really glad we became friends.")}>Share a personal story</button>}
                   {!activeNPC.guest && personalQuests[activeNPC.name] && (progress.relationships?.[relationshipKey(activeNPC)]??0)>=40 && <button className={optionClass} disabled={!!progress.personalQuests?.[activeNPC.name] && progress.personalQuests?.[activeNPC.name]!=="found"} onClick={()=>{const name=activeNPC.name;const quest=personalQuests[name];const status=progress.personalQuests?.[name];setProgress(p=>p.personalQuests?.[name]==="found"?{...p,coins:p.coins+quest.reward,personalQuests:{...p.personalQuests,[name]:"complete"}}:!p.personalQuests?.[name]?{...p,personalQuests:{...p.personalQuests,[name]:"started"}}:p);setMessage(status==="found"?"You found it! Thank you for helping me.":`Investigate ${quest.place} and return to me.`);}}>{progress.personalQuests?.[activeNPC.name]==="complete"?"Quest completed":progress.personalQuests?.[activeNPC.name]==="found"?"Report your discovery":progress.personalQuests?.[activeNPC.name]==="started"?"Investigation in progress":personalQuests[activeNPC.name].title}</button>}
+                  {!activeNPC.guest && secretFinales.filter(e=>e.host===activeNPC.name&&progress.personalQuests?.[e.host]==="complete").map(e=><div key={e.id} className="grid gap-2"><p>Your discovery opens a new possibility. What will you do?</p><button className={optionClass} onClick={()=>finishSecretFinale(e)}>{e.choice}</button><button className={optionClass} onClick={()=>setMessage("We can decide another day. Your other adventures are still waiting.")}>Keep exploring for now</button></div>)}
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=60 && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes(relationshipKey(activeNPC))} onClick={()=>{const key=relationshipKey(activeNPC);setProgress(p=>(p.friendshipMemories??[]).includes(key)||(p.relationships?.[key]??0)<60?p:{...p,friendshipMemories:[...(p.friendshipMemories??[]),key],coins:p.coins+40});setMessage("Let's make a birthday memory together. Here is a little gift for your next adventure!");}}>Make a birthday memory (+40 BC)</button>}
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=80 && <button className={optionClass} onClick={()=>setMessage("Whatever adventure you choose, you'll always have a friend here.")}>Promise to stay friends</button>}
                   <div className="my-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-[#d99bb5]" style={{width:`${progress.relationships?.[relationshipKey(activeNPC)]??0}%`}} /></div>
