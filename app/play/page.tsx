@@ -1100,8 +1100,14 @@ export default function PlayPage() {
           const speed = (running?255:175) * Math.min(delta, 50) / 1000;
           for(const {npc,sprite,indicator,homeX,homeY,shadow,label} of this.residents){
             if(expanded && !npc.guest && this.destinationNPC!==npc && !this.destination){
-              const phase=minuteRef.current<720?0:minuteRef.current<1080?1:2;
-              const offsets=[[0,0],[60,35],[-55,45]];
+              const phase=minuteRef.current>=360&&minuteRef.current<720?0:minuteRef.current>=720&&minuteRef.current<1080?1:2;
+              const routines:Record<string,number[][]>={
+                Lily:[[0,0],[-65,35],[35,90]],
+                Oliver:[[0,0],[-95,-65],[-45,70]],
+                Luna:[[0,0],[-80,-65],[-105,-110]],
+                Theo:[[0,0],[65,65],[25,-75]]
+              };
+              const offsets=routines[npc.name]??[[0,0],[60,35],[-55,45]];
               const [ox,oy]=offsets[phase];
               const tx=homeX+ox,ty=homeY+oy;
               const d=Math.hypot(tx-npc.x,ty-npc.y);
