@@ -16,5 +16,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Dependency security report
+        run: npm audit --json
+        continue-on-error: true
       - run: npm run build
       - run: npx tsc --noEmit
