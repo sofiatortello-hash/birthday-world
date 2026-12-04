@@ -1,0 +1,1827 @@
+
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+
+type Room = "town" | "home" | "bakery" | "forest";
+type Place = { name: string; x: number; y: number };
+const townPlaces: Place[] = [
+  { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
+  { name: "Square", x: 510, y: 376 }, { name: "Lake Dock", x: 219, y: 268 },
+  { name: "Forest Trail", x: 692, y: 508 },
+];
+const roomFeatures: Record<Room, Place[]> = {
+  town: townPlaces,
+  home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 228 }],
+  bakery: [{ name: "Exit", x: 480, y: 520 }, { name: "Bakery Counter", x: 480, y: 243 }],
+  forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }],
+};
+const obstaclesByRoom: Record<Room, number[][]> = {
+  town: [[310, 160, 120, 110], [753, 318, 90, 75], [506, 315, 58, 36]],
+  home: [[285, 188, 125, 65], [686, 246, 145, 72]],
+  bakery: [[480, 196, 345, 55], [712, 339, 97, 85]],
+  forest: [[307, 358, 170, 64], [566, 285, 100, 56]],
+};
+
+const humans = [
+  { name: "Lily", image: "characters/preset-1", x: 350, y: 330 },
+  { name: "Oliver", image: "characters/preset-2", x: 570, y: 350 },
+  { name: "Luna", image: "characters/preset-3", x: 310, y: 460 },
+  { name: "Theo", image: "characters/preset-4", x: 680, y: 440 },
+  { name: "Morgana", image: "characters/morgana", x: 180, y: 180 },
+  { name: "Agatha", image: "characters/agatha", x: 300, y: 180 },
+  { name: "Hazel", image: "characters/hazel", x: 650, y: 180 },
+  { name: "Salem", image: "characters/salem", x: 790, y: 180 },
+];
+
+const animals = [
+  { name: "King Leon", image: "animals/king-leon", x: 480, y: 180 },
+  { name: "Mina", image: "animals/mina", x: 230, y: 330 },
+  { name: "Bruno", image: "animals/bruno", x: 730, y: 330 },
+  { name: "Pipo", image: "animals/pipo", x: 170, y: 460 },
+  { name: "Nora", image: "animals/nora", x: 780, y: 180 },
+  { name: "Milo", image: "animals/milo", x: 740, y: 460 },
+];
+
+type NPC = (typeof humans)[number] & { guest?: boolean };
+type Party = { gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
+
+function readParty(): Party | null {
+  if (new URLSearchParams(window.location.search).get("mode") !== "party") return null;
+
+  const profile = JSON.parse(localStorage.getItem("birthdayWorldProfile") ?? "null");
+  if (typeof profile?.name !== "string" || typeof profile?.birthday !== "string") return null;
+
+  const gameId = typeof profile.gameId === "string" ? profile.gameId : undefined;
+  const guestsKey = gameId ? `birthdayWorldGuests:${gameId}` : "birthdayWorldGuests";
+  const savedGuests = JSON.parse(localStorage.getItem(guestsKey) ?? "[]");
+  const limit = Number.isInteger(profile.guests) ? Math.max(0, Math.min(20, profile.guests)) : 0;
+  const selectedGuests = Array.isArray(savedGuests) ? savedGuests.slice(0, limit) : [];
+  const guests: NPC[] = selectedGuests.flatMap((guest, index) => {
+        if (typeof guest?.name !== "string" || !guest.name.trim()) return [];
+        const preset = typeof guest.presetId === "string" && /^preset-([1-9]|[1-5][0-9]|60)$/.test(guest.presetId)
+          ? guest.presetId
+          : undefined;
+        if (humans.some((resident) => resident.image === `characters/${preset}` && resident.name === guest.name)) return [];
+        return [{ name: guest.name, image: `characters/${preset ?? "preset-5"}`, x: 120 + (index % 10) * 80, y: 485 + Math.floor(index / 10) * 58, guest: true }];
+      });
+  const guestNames = selectedGuests.flatMap((guest) => typeof guest?.name === "string" && guest.name.trim() ? [guest.name] : []);
+
+  return { gameId, name: profile.name, birthday: profile.birthday, guests, guestNames };
+}
+
+const witches = ["Agatha", "Hazel", "Morgana", "Salem"];
+
+const potions = [
+  {
+    seller: "Agatha",
+    name: "Animal Potion",
+    image: "animal-potion",
+    price: 400,
+    secret: false,
+    description: "Discover your inner animal.",
+  },
+  {
+    seller: "Agatha",
+    name: "Jurassic Potion",
+    image: "jurassic-potion",
+    price: 600,
+    secret: false,
+    description: "A prehistoric surprise.",
+  },
+  {
+    seller: "Agatha",
+    name: "Reversal Potion",
+    image: "reversal-potion",
+    price: 100,
+    secret: false,
+    description: "Return to your human form.",
+  },
+  {
+    seller: "Hazel",
+    name: "Cupid's Perfume",
+    image: "cupids-perfume",
+    price: 200,
+    secret: false,
+    description: "Unlock romantic adventures.",
+  },
+  {
+    seller: "Hazel",
+    name: "Anime Elixir",
+    image: "anime-elixir",
+    price: 500,
+    secret: false,
+    description: "Enter a world of anime adventures.",
+  },
+  {
+    seller: "Hazel",
+    name: "Drama Potion",
+    image: "drama-potion",
+    price: 350,
+    secret: false,
+    description: "Your life becomes a telenovela.",
+  },
+  {
+    seller: "Morgana",
+    name: "Mystery Potion",
+    image: "mystery-potion",
+    price: 300,
+    secret: false,
+    description: "An unpredictable adventure.",
+  },
+  {
+    seller: "Morgana",
+    name: "Forbidden Potion",
+    image: "forbidden-potion",
+    price: 800,
+    secret: true,
+    description: "Some secrets should remain hidden.",
+  },
+  {
+    seller: "Salem",
+    name: "Dimension Key",
+    image: "dimension-key",
+    price: 750,
+    secret: true,
+    description: "Open a door to another world.",
+  },
+  {
+    seller: "Salem",
+    name: "Secret Spellbook",
+    image: "secret-spellbook",
+    price: 1000,
+    secret: true,
+    description: "Ancient magical knowledge.",
+  },
+];
+
+type Potion = (typeof potions)[number];
+
+const endings = [
+  {
+    id: "a-human-again",
+    name: "A Human Again",
+    description:
+      "You returned to your human form and celebrated your birthday in town.",
+  },
+  {
+    id: "my-little-animal-life",
+    name: "My Little Animal Life",
+    description:
+      "You chose to remain a cat and celebrate with your new animal friends.",
+  },
+  {
+    id: "king-of-the-animals",
+    name: "King of the Animals",
+    description:
+      "You earned the trust of the animals and became their new ruler.",
+  },
+];
+
+const townStories = [
+  {
+    host: "Lily", title: "The Birthday Table",
+    opening: "The wind blew the party invitations into the square. How should we get everyone together?",
+    endings: [
+      { id: "cake-for-everyone", choice: "Set a table in the square", name: "Cake for Everyone", description: "You carried the cake out to the square. Neighbors arrived with mismatched chairs until everyone had a seat." },
+      { id: "little-lanterns", choice: "Hang lanterns by the lake", name: "Little Lanterns", description: "The guests followed your lanterns down the path. You made your wish while their reflections rocked on the water." },
+      { id: "quiet-birthday", choice: "Take the cake to the hilltop", name: "A Quiet Birthday", description: "Lily packed two forks and a blanket. As the lights came on below, you decided a quiet birthday suited you just fine." },
+    ],
+  },
+  {
+    host: "Luna", title: "The Missing Invitations",
+    opening: "Nobody has mentioned your birthday all day. At dusk, Luna slips you a key and tells you to follow the sound of bells.",
+    endings: [
+      { id: "under-the-clock", choice: "Follow the bells to the clock tower", name: "Under the Clock", description: "The clock struck eight and everyone stepped out of hiding. They had spent all afternoon trying to light the candles without ringing the bells." },
+      { id: "secret-picnic", choice: "Look for Luna by the lake", name: "The Secret Picnic", description: "Luna nearly gave away the surprise when she dropped the cutlery. You helped set the picnic out before the rest of the guests arrived." },
+      { id: "backwards-surprise", choice: "Leave a thank-you note before going in", name: "Surprise in Reverse", description: "Your friends found the note under the door. By the time you walked inside, they were all laughing at being the ones surprised." },
+    ],
+  },
+  {
+    host: "Hazel", title: "La Última Vela",
+    opening: "Hazel raises the curtain on the town’s telenovela. Someone has stolen the final candle, and the next scene is yours to improvise.",
+    endings: [
+      { id: "the-lost-twin", choice: "Accuse your long-lost twin", name: "El Gemelo Perdido", description: "Your twin confessed to hiding the candle so you could make the birthday wish together. The crowd demanded a second season." },
+      { id: "the-confession", choice: "Read the unsigned letter aloud", name: "La Confesión", description: "The letter revealed that the baker had packed the candle with a wedding cake by mistake. The wedding guests came over to return it." },
+      { id: "the-grand-finale", choice: "End the show with a dance", name: "El Gran Final", description: "The actors forgot the candle and followed your lead. By the final bow, half the audience was up on stage." },
+    ],
+  },
+  {
+    host: "Theo", title: "The Jurassic Parade",
+    opening: "Theo has found a herd of tiny dinosaurs. They will follow whoever brings snacks, and the town has run out of napkins.",
+    endings: [
+      { id: "dinosaur-mayor", choice: "Lead the herd through the square", name: "Mayor of the Dinosaurs", description: "You rode a triceratops to town hall and declared the first annual dinosaur parade. The herd voted to make it a weekly event." },
+      { id: "hundred-burgers", choice: "Order a hundred burgers", name: "One Hundred Burgers", description: "The dinosaurs ate ninety-nine burgers and politely left you the last one. The baker asked for a week to recover." },
+      { id: "dino-sanctuary", choice: "Build a home for the herd", name: "A Place for the Herd", description: "You turned an empty orchard into a dinosaur sanctuary. Theo opened the gate on your birthday and let you name the first hatchling." },
+    ],
+  },
+];
+
+const allEndings = [...endings, ...townStories.flatMap((story) => story.endings)];
+
+type Ending = (typeof allEndings)[number];
+type TownStory = (typeof townStories)[number];
+
+const storyTasks: Record<string, [contact: string, action: string, result: string]> = {
+  "cake-for-everyone": [
+    "Oliver",
+    "Ask Oliver to bring the neighbors and their chairs",
+    "Oliver borrows chairs from the shops and promises to meet you in the square."
+  ],
+  "little-lanterns": [
+    "Theo",
+    "Collect the lakeside lanterns with Theo",
+    "Theo untangles the lanterns and helps you test them along the shore."
+  ],
+  "quiet-birthday": [
+    "Luna",
+    "Ask Luna about a quiet place to celebrate",
+    "Luna shows you the hilltop trail and leaves a blanket beside the old oak."
+  ],
+  "under-the-clock": [
+    "Theo",
+    "Follow the bells with Theo",
+    "Theo opens the clock tower gate. You can hear someone trying to keep a roomful of guests quiet."
+  ],
+  "secret-picnic": [
+    "Lily",
+    "Help Lily carry the picnic basket to the lake",
+    "Lily admits that Luna planned a surprise and asks you to help set the table."
+  ],
+  "backwards-surprise": [
+    "Oliver",
+    "Ask Oliver to slip your note under the door",
+    "Oliver delivers the note without saying who sent it. You hear laughter inside."
+  ],
+  "the-lost-twin": [
+    "Morgana",
+    "Ask Morgana in private who wrote the letter",
+    "Morgana recognizes the handwriting. Your long-lost twin has been rehearsing under another name."
+  ],
+  "the-confession": [
+    "Oliver",
+    "Ask Oliver to verify the unsigned letter",
+    "Oliver finds the matching bakery receipt. You now have evidence to share in public."
+  ],
+  "the-grand-finale": [
+    "Lily",
+    "Rehearse a dance with Lily and the cast",
+    "Lily teaches the cast a simple step. They agree to follow your lead when the music starts."
+  ],
+  "dinosaur-mayor": [
+    "Agatha",
+    "Learn how to calm and guide the herd",
+    "Agatha gives you a basket of apples and shows you how to lead the dinosaurs through the square."
+  ],
+  "hundred-burgers": [
+    "Lily",
+    "Place an order for a hundred burgers",
+    "Lily calls in every cook in town. The first tray is ready, and the herd is lining up."
+  ],
+  "dino-sanctuary": [
+    "Luna",
+    "Survey a safe home for the dinosaurs with Luna",
+    "Luna finds fresh water and shade in the old orchard. The herd can stay there safely."
+  ]
+};
+
+type Progress = {
+  coins: number;
+  inventory: string[];
+  giftReceived: boolean;
+  shopUnlocked: boolean;
+  secretUnlocked: boolean;
+  mission: string;
+  form: "human" | "cat";
+  world: "town" | "animal";
+  friends: string[];
+  completedEndings: string[];
+  storyDecisions?: Record<string, { endingId: string; prepared: boolean }>;
+  birthdayClaimedYear?: number;
+  lantern?: "found" | "lit";
+};
+
+const initialProgress: Progress = {
+  coins: 500,
+  inventory: [],
+  giftReceived: false,
+  shopUnlocked: false,
+  secretUnlocked: false,
+  mission: "Explore the town",
+  form: "human",
+  world: "town",
+  friends: [],
+  completedEndings: [],
+};
+
+const SAVE_KEY = "birthday-world-animal-v1";
+
+function progressKey(party: Party | null) {
+  if (!party) return SAVE_KEY;
+  return party.gameId ? `${SAVE_KEY}-party:${party.gameId}` : `${SAVE_KEY}-party`;
+}
+
+export default function PlayPage() {
+  const container = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
+
+  useEffect(() => {
+    setFullscreenAvailable(document.fullscreenEnabled);
+    const synchronize = () => setFullscreen(document.fullscreenElement === stage.current);
+    document.addEventListener("fullscreenchange", synchronize);
+    return () => document.removeEventListener("fullscreenchange", synchronize);
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === stage.current) await document.exitFullscreen();
+      else await stage.current?.requestFullscreen();
+    } catch {
+      setNotice("Use F11 in Chrome to enter or exit browser fullscreen.");
+    }
+  }
+  const dialogueOpen = useRef(false);
+  const townReturn = useRef<Place | null>(null);
+  const [room, setRoom] = useState<Room>("town");
+  const [place, setPlace] = useState<Place | null>(null);
+  const [night, setNight] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNight((value) => !value), 120_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const [progress, setProgress] =
+    useState<Progress>(initialProgress);
+
+  const [loaded, setLoaded] = useState(false);
+  const [party, setParty] = useState<Party | null>(null);
+  const saveKey = progressKey(party);
+  const [birthdayYear, setBirthdayYear] = useState<number | null>(null);
+  const birthdayClaimed = progress.birthdayClaimedYear === birthdayYear;
+  const [activeNPC, setActiveNPC] =
+    useState<NPC | null>(null);
+
+  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const [nearby, setNearby] = useState("");
+  const [showInventory, setShowInventory] = useState(false);
+  const [showAlbum, setShowAlbum] = useState(false);
+  const [transforming, setTransforming] = useState(false);
+  const [partyOpen, setPartyOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [activeEnding, setActiveEnding] =
+    useState<Ending | null>(null);
+
+  const [saveError, setSaveError] = useState(false);
+
+  const {
+    coins,
+    inventory,
+    mission,
+    form,
+    world,
+    friends,
+    shopUnlocked,
+    secretUnlocked,
+    completedEndings,
+  } = progress;
+
+  useEffect(() => {
+    try {
+      const savedParty = readParty();
+      setParty(savedParty);
+      const today = new Date();
+      const dateSuffix = `-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      if (savedParty?.birthday.endsWith(dateSuffix)) setBirthdayYear(today.getFullYear());
+      const saved = localStorage.getItem(progressKey(savedParty));
+
+      if (saved) {
+        setProgress({
+          ...initialProgress,
+          ...JSON.parse(saved),
+        });
+      }
+    } catch {
+      setSaveError(true);
+    }
+
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+
+    try {
+      localStorage.setItem(
+        saveKey,
+        JSON.stringify(progress)
+      );
+    } catch {
+      setSaveError(true);
+    }
+  }, [progress, loaded, saveKey]);
+
+  useEffect(() => {
+    if (!transforming) return;
+
+    const timer = window.setTimeout(() => {
+      setTransforming(false);
+    }, 1800);
+
+    return () => window.clearTimeout(timer);
+  }, [transforming]);
+
+  function closeDialogue() {
+    dialogueOpen.current = false;
+    setActiveNPC(null);
+    setStoryOpen(false);
+    setMessage("");
+  }
+
+  useEffect(() => {
+    if (!loaded) return;
+
+    let game: import("phaser").Game | undefined;
+    let cancelled = false;
+
+    const currentNPCs = world === "animal" ? animals : room === "town" ? [...humans, ...(party?.guests ?? [])] : [];
+    const places = world === "animal" ? [] : roomFeatures[room];
+    const obstacles = world === "animal" ? [] : obstaclesByRoom[room];
+    const blocked = (px: number, py: number) => obstacles.some(([x, y, w, h]) => Math.abs(px - x) < w / 2 && Math.abs(py - y) < h / 2);
+
+    async function startGame() {
+      const Phaser = (await import("phaser")).default;
+
+      if (cancelled || !container.current) return;
+
+      class BirthdayScene extends Phaser.Scene {
+        player!: Phaser.GameObjects.Image;
+        cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+        keys!: Record<string, Phaser.Input.Keyboard.Key>;
+
+        lastNearby = "";
+        destination: { x: number; y: number } | null = null;
+        destinationPlace: Place | null = null;
+
+        constructor() {
+          super("BirthdayScene");
+        }
+
+        preload() {
+          this.load.image(
+            "map",
+            world === "animal"
+              ? "/assets/maps/animal-kingdom.png"
+              : "/assets/backgrounds/birthday-town.png"
+          );
+
+          this.load.image(
+            "player",
+            form === "cat"
+              ? "/assets/animals/player-cat.png"
+              : "/assets/characters/preset-1.png"
+          );
+
+          for (const image of new Set(currentNPCs.map((npc) => npc.image))) {
+            this.load.image(image, `/assets/${image}.png`);
+          }
+        }
+
+        create() {
+          this.add.image(480, 300, "map")
+            .setDisplaySize(960, 600)
+            .setInteractive()
+            .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+              if (dialogueOpen.current) return;
+              const bounds = this.game.canvas.getBoundingClientRect();
+              const event = pointer.event;
+              const point = "changedTouches" in event ? event.changedTouches[0] : event;
+              if (!point) return;
+              this.destinationPlace = null;
+              this.destination = {
+                x: Phaser.Math.Clamp((point.clientX - bounds.left) * 960 / bounds.width, 30, 930),
+                y: Phaser.Math.Clamp((point.clientY - bounds.top) * 600 / bounds.height, 45, 555),
+              };
+            });
+
+          if (world === "town" && room !== "town") {
+            const forest = room === "forest";
+            this.add.rectangle(480, 300, 960, 600, 0x171626);
+            this.add.rectangle(480, 300, 900, 520, forest ? 0x243e38 : 0x513840).setStrokeStyle(8, forest ? 0x688259 : 0xa07067);
+            const floor = this.add.graphics();
+            for (let row = 0; row < 15; row++) {
+              for (let column = 0; column < 27; column++) {
+                if ((row + column) % 2 === 0) {
+                  floor.fillStyle(forest ? 0x2e4c3f : 0x60434a, 0.7);
+                  floor.fillRect(48 + column * 32, 61 + row * 32, 32, 32);
+                }
+              }
+            }
+            if (forest) {
+              floor.fillStyle(0x8b7553);
+              floor.fillRect(444, 170, 72, 372);
+              floor.fillRect(444, 154, 272, 68);
+            }
+            if (room === "home") {
+              floor.fillStyle(0x7e5554);
+              floor.fillRect(370, 286, 220, 128);
+              floor.lineStyle(6, 0xc08c73);
+              floor.strokeRect(384, 300, 192, 100);
+            }
+            obstacles.forEach(([x, y, width, height], index) => {
+              this.add.rectangle(x, y + 9, width, height, 0x221c28);
+              this.add.rectangle(x, y, width, height, forest ? 0x48684c : 0x9c6871).setStrokeStyle(4, 0x332638);
+              if (forest) {
+                for (let offset = -width / 2 + 18; offset < width / 2; offset += 34) {
+                  this.add.rectangle(x + offset, y + 6, 9, 35, 0x684b44);
+                  this.add.triangle(x + offset, y - 16, 0, 46, 22, 0, 44, 46, 0x355c48);
+                  this.add.triangle(x + offset, y - 29, 0, 32, 16, 0, 32, 32, 0x6a8b5b);
+                }
+              } else if (room === "home" && index === 0) {
+                this.add.rectangle(x - 29, y, 43, 40, 0xe9c7a5);
+                this.add.rectangle(x + 26, y, 57, 50, 0x75567f);
+              } else {
+                this.add.rectangle(x, y - 13, width - 12, 7, 0xd0a277);
+                for (let offset = -width / 2 + 20; offset < width / 2; offset += 33) {
+                  this.add.rectangle(x + offset, y - 2, 15, 12, room === "bakery" ? 0xe2b37e : 0x75567f);
+                }
+              }
+            });
+          }
+
+          const inspect = (marker: Place) => {
+            if (dialogueOpen.current) return;
+            this.destination = null;
+            this.destinationPlace = null;
+            dialogueOpen.current = true;
+            setPlace(marker);
+          };
+          places.forEach((marker) => {
+            this.add.text(marker.x, marker.y, marker.name, {
+              fontSize: "14px", color: "#fff0be", backgroundColor: "#49304a", padding: { x: 7, y: 4 },
+            }).setOrigin(0.5).setDepth(19).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
+              if (dialogueOpen.current) return;
+              if (Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) > 65) {
+                this.destinationPlace = marker;
+                this.destination = { x: marker.x, y: marker.y };
+              } else {
+                inspect(marker);
+              }
+            });
+          });
+
+          currentNPCs.forEach((npc) => {
+            const sprite = this.add.image(
+              npc.x,
+              npc.y,
+              this.textures.exists(npc.image) ? npc.image : "player"
+            );
+
+            sprite.setScale(55 / sprite.height);
+            sprite.setDepth(5);
+            const talk = () => {
+              if (dialogueOpen.current) return;
+              dialogueOpen.current = true;
+              this.destination = null;
+              setActiveNPC(npc);
+              setMessage("");
+            };
+            sprite.setInteractive({ useHandCursor: true }).on("pointerdown", talk);
+
+            this.add.text(
+              npc.x,
+              npc.y - 40,
+              npc.name,
+              {
+                fontSize: "13px",
+                color: "#f5d5a3",
+                backgroundColor: "#29283d",
+                padding: { x: 5, y: 3 },
+              }
+            ).setOrigin(0.5).setDepth(15)
+              .setInteractive({ useHandCursor: true }).on("pointerdown", talk);
+          });
+
+          const spawn = world === "animal" ? { x: 480, y: 350 } : room === "town" ? townReturn.current ?? { x: 208, y: 510 } : { x: 480, y: 475 };
+          this.player = this.add.image(spawn.x, spawn.y, "player");
+
+          this.player.setScale(
+            (form === "cat" ? 55 : 72) /
+            this.player.height
+          );
+
+          this.player.setDepth(10);
+
+          this.cursors =
+            this.input.keyboard!.createCursorKeys();
+
+          this.keys = this.input.keyboard!.addKeys(
+            "W,A,S,D,E,ESC"
+          ) as Record<
+            string,
+            Phaser.Input.Keyboard.Key
+          >;
+
+          this.add.text(
+            20,
+            548,
+            "Arrows or tap the map to move | Tap a character or press E to talk",
+            {
+              fontSize: "14px",
+              color: "#ffffff",
+              backgroundColor: "#29283d",
+              padding: { x: 8, y: 6 },
+            }
+          ).setDepth(20);
+        }
+
+        update(_time: number, delta: number) {
+          if (
+            Phaser.Input.Keyboard.JustDown(
+              this.keys.ESC
+            )
+          ) {
+            dialogueOpen.current = false;
+            setActiveNPC(null);
+            setStoryOpen(false);
+            setPlace(null);
+            setMessage("");
+          }
+
+          if (dialogueOpen.current) return;
+
+          const speed = 150 * delta / 1000;
+
+          let dx = 0;
+          let dy = 0;
+
+          if (
+            this.cursors.left.isDown ||
+            this.keys.A.isDown
+          ) dx = -1;
+
+          if (
+            this.cursors.right.isDown ||
+            this.keys.D.isDown
+          ) dx = 1;
+
+          if (
+            this.cursors.up.isDown ||
+            this.keys.W.isDown
+          ) dy = -1;
+
+          if (
+            this.cursors.down.isDown ||
+            this.keys.S.isDown
+          ) dy = 1;
+
+          if (dx || dy) {
+            this.destinationPlace = null;
+            this.destination = null;
+          } else if (this.destination) {
+            dx = this.destination.x - this.player.x;
+            dy = this.destination.y - this.player.y;
+            if (Math.hypot(dx, dy) <= speed) {
+              if (!blocked(this.destination.x, this.destination.y)) this.player.setPosition(this.destination.x, this.destination.y);
+              this.destination = null;
+              dx = 0;
+              dy = 0;
+            }
+          }
+
+          const length = Math.hypot(dx, dy) || 1;
+
+          const nextX = Phaser.Math.Clamp(this.player.x + dx / length * speed, 35, 925);
+          const nextY = Phaser.Math.Clamp(this.player.y + dy / length * speed, 50, 550);
+          if (!blocked(nextX, this.player.y)) this.player.x = nextX;
+          if (!blocked(this.player.x, nextY)) this.player.y = nextY;
+
+          if (dx < 0) this.player.setFlipX(true);
+          if (dx > 0) this.player.setFlipX(false);
+
+          const nearest = currentNPCs
+            .map((npc) => ({
+              npc,
+              distance: Phaser.Math.Distance.Between(
+                this.player.x,
+                this.player.y,
+                npc.x,
+                npc.y
+              ),
+            }))
+            .sort((a, b) => a.distance - b.distance)[0];
+
+          const npc =
+            nearest && nearest.distance < 85
+              ? nearest.npc
+              : undefined;
+
+          const nearbyPlace = places.find((marker) => Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) < 55);
+          const hint = nearbyPlace ? `Press E to inspect ${nearbyPlace.name}` : npc
+            ? `Press E to talk to ${npc.name}`
+            : "";
+
+          if (hint !== this.lastNearby) {
+            this.lastNearby = hint;
+            setNearby(hint);
+          }
+
+          const interacting = Phaser.Input.Keyboard.JustDown(this.keys.E);
+          if (nearbyPlace && (interacting || this.destinationPlace === nearbyPlace)) {
+            this.destinationPlace = null;
+            dialogueOpen.current = true;
+            this.destination = null;
+            setPlace(nearbyPlace);
+          } else if (npc && interacting) {
+            dialogueOpen.current = true;
+            setActiveNPC(npc);
+            setMessage("");
+          }
+        }
+      }
+
+      game = new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: container.current,
+        width: 960,
+        height: 600,
+        pixelArt: true,
+        backgroundColor: "#29283d",
+        scale: {
+          mode: Phaser.Scale.FIT,
+          autoCenter: Phaser.Scale.CENTER_BOTH,
+        },
+        scene: BirthdayScene,
+      });
+    }
+
+    setNearby("");
+    startGame();
+
+    return () => {
+      cancelled = true;
+      game?.destroy(true);
+    };
+  }, [world, form, loaded, party, room]);
+
+  function dismissPlace() {
+    dialogueOpen.current = false;
+    setPlace(null);
+  }
+
+  function enterRoom(nextRoom: Room) {
+    if (room === "town" && place) townReturn.current = place;
+    dismissPlace();
+    setRoom(nextRoom);
+  }
+
+  function lightLantern() {
+    setProgress((previous) => previous.lantern === "found" ? { ...previous, lantern: "lit" } : previous);
+    setMessage("Theo lights the lantern. Its glow leans toward the woods. Try following it after dark.");
+  }
+
+  function receiveGift() {
+    if (progress.giftReceived) {
+      setMessage("I already gave you your gift!");
+      return;
+    }
+
+    setProgress((p) =>
+      p.giftReceived
+        ? p
+        : {
+            ...p,
+            coins: p.coins + 100,
+            giftReceived: true,
+          }
+    );
+
+    setMessage("Happy birthday! You received 100 BC!");
+  }
+
+  function receiveLetter() {
+    if (inventory.includes("Mysterious Letter")) {
+      setMessage("You already have the letter.");
+      return;
+    }
+
+    setProgress((p) => ({
+      ...p,
+      inventory: [...p.inventory, "Mysterious Letter"],
+      mission: "Ask Oliver about the mysterious letter",
+    }));
+
+    setMessage(
+      "I found this strange letter near the forest. Ask Oliver about it."
+    );
+  }
+
+  function unlockShop() {
+    if (!inventory.includes("Mysterious Letter")) return;
+
+    setProgress((p) => ({
+      ...p,
+      shopUnlocked: true,
+      mission: p.shopUnlocked
+        ? p.mission
+        : "Visit The Enchanted Cauldron",
+    }));
+
+    setMessage(
+      "This letter belongs to the witches. Visit their magical shop!"
+    );
+  }
+
+  function unlockSecrets() {
+    if (!shopUnlocked) return;
+
+    setProgress((p) => ({
+      ...p,
+      secretUnlocked: true,
+    }));
+
+    setMessage(
+      "The witches sell forbidden magical objects. Ask them about their secret catalogue."
+    );
+  }
+
+  function buyPotion(potion: Potion) {
+    if (
+      !shopUnlocked ||
+      coins < potion.price ||
+      inventory.includes(potion.name) ||
+      (potion.secret && !secretUnlocked)
+    ) return;
+
+    setProgress((p) => {
+      if (
+        p.coins < potion.price ||
+        p.inventory.includes(potion.name)
+      ) return p;
+
+      return {
+        ...p,
+        coins: p.coins - potion.price,
+        inventory: [...p.inventory, potion.name],
+      };
+    });
+
+    setMessage(`You purchased ${potion.name}!`);
+  }
+
+  function usePotion(item: string) {
+    if (!inventory.includes(item)) return;
+
+    if (item === "Animal Potion") {
+      if (form === "cat") {
+        setNotice("You are already a cat!");
+        return;
+      }
+
+      if (!window.confirm("Drink Animal Potion?")) return;
+
+      closeDialogue();
+      setShowInventory(false);
+      setTransforming(true);
+
+      setProgress((p) => ({
+        ...p,
+        form: "cat",
+        inventory: p.inventory.filter(
+          (i) => i !== item
+        ),
+        mission: "Talk to Salem about the animal kingdom",
+      }));
+
+      setNotice(
+        "You have become a cat! You can now speak to animals."
+      );
+
+      return;
+    }
+
+    if (item === "Reversal Potion") {
+      if (form === "human") {
+        setNotice("You are already human.");
+        return;
+      }
+
+      if (!window.confirm("Return to human form?")) return;
+
+      closeDialogue();
+      setShowInventory(false);
+      setTransforming(true);
+
+      setProgress((p) => ({
+        ...p,
+        form: "human",
+        world: "town",
+        inventory: p.inventory.filter(
+          (i) => i !== item
+        ),
+        mission: "Explore the town",
+      }));
+
+      setNotice("You are human again.");
+      return;
+    }
+
+    setNotice(
+      "This magical adventure is coming in a future update."
+    );
+  }
+
+  function enterAnimalKingdom() {
+    if (form !== "cat") {
+      setMessage(
+        "Only animals can enter the secret kingdom."
+      );
+      return;
+    }
+
+    closeDialogue();
+
+    setProgress((p) => ({
+      ...p,
+      world: "animal",
+      mission: "Meet the inhabitants of the animal kingdom",
+    }));
+
+    setNotice("Welcome to the Animal Kingdom!");
+  }
+
+  function returnToTown() {
+    closeDialogue();
+
+    setProgress((p) => ({
+      ...p,
+      world: "town",
+      mission: "Explore the town",
+    }));
+  }
+
+  function befriendAnimal(name: string) {
+    if (friends.includes(name)) {
+      setMessage("I'm so happy we're friends!");
+      return;
+    }
+
+    setProgress((p) => {
+      if (p.friends.includes(name)) return p;
+
+      const newFriends = [...p.friends, name];
+
+      return {
+        ...p,
+        friends: newFriends,
+        coins: p.coins + 50,
+        mission:
+          newFriends.length >= 5
+            ? "Speak to King Leon"
+            : `Make animal friends (${newFriends.length}/5)`,
+      };
+    });
+
+    setMessage(
+      "We're friends now! Here are 50 Birthday Coins."
+    );
+  }
+
+  const canReturnHuman = friends.includes("Nora");
+  const canStayAnimal = friends.includes("Mina");
+
+  function finishStory(id: string) {
+    const ending = endings.find((e) => e.id === id);
+
+    if (!ending || world !== "animal") return;
+    if (id === "a-human-again" && !canReturnHuman) return;
+    if (id === "my-little-animal-life" && !canStayAnimal) return;
+
+    if (
+      id === "king-of-the-animals" &&
+      friends.length < 5
+    ) return;
+
+    closeDialogue();
+    setShowInventory(false);
+    setShowAlbum(false);
+
+    setProgress((p) => ({
+      ...p,
+      completedEndings: Array.from(
+        new Set([...p.completedEndings, id])
+      ),
+      form: id === "a-human-again" ? "human" : "cat",
+      world: id === "a-human-again" ? "town" : "animal",
+      mission: "Story completed!",
+    }));
+
+    setActiveEnding(ending);
+    dialogueOpen.current = true;
+  }
+
+  function closeEnding() {
+    setActiveEnding(null);
+    dialogueOpen.current = false;
+  }
+
+  function restartAdventure() {
+    if (
+      !window.confirm(
+        "Start a new adventure? Your ending collection will be preserved."
+      )
+    ) return;
+
+    closeDialogue();
+    setActiveEnding(null);
+    setShowInventory(false);
+    setShowAlbum(false);
+    setNotice("");
+    setPlace(null);
+    setRoom("town");
+
+    setProgress((p) => ({
+      ...initialProgress,
+      completedEndings: p.completedEndings,
+      birthdayClaimedYear: p.birthdayClaimedYear,
+    }));
+  }
+
+  const buttonClass =
+    "rounded-md border border-[#d9ad83]/40 bg-[#453249] px-2.5 py-1.5 font-semibold text-[#fff0d4] transition-colors hover:bg-[#654867] focus-visible:outline-2 focus-visible:outline-[#f5d5a3] disabled:opacity-40";
+
+  const optionClass =
+    "rounded border border-[#78627e] bg-[#40354c] p-3 text-left hover:bg-[#51435f] disabled:opacity-40";
+
+  const townStory = world === "town" && activeNPC && !activeNPC.guest
+    ? townStories.find((story) => story.host === activeNPC.name)
+    : undefined;
+
+  const decisions = progress.storyDecisions ?? {};
+  const currentDecision = townStory ? decisions[townStory.host] : undefined;
+  const preparedEnding = townStory?.endings.find((ending) => ending.id === currentDecision?.endingId);
+  const pendingTasks = townStories.flatMap((story) => {
+    const decision = decisions[story.host];
+    const task = decision && storyTasks[decision.endingId];
+    return task && !decision.prepared ? [{ story, endingId: decision.endingId, task }] : [];
+  });
+  const activeTasks = activeNPC && !activeNPC.guest && world === "town"
+    ? pendingTasks.filter(({ task }) => task[0] === activeNPC.name)
+    : [];
+
+  function chooseStoryPath(story: TownStory, endingId: string) {
+    setProgress((previous) => ({
+      ...previous,
+      storyDecisions: { ...previous.storyDecisions, [story.host]: { endingId, prepared: false } },
+    }));
+  }
+
+  function prepareStoryEnding(story: TownStory, endingId: string, result: string) {
+    setProgress((previous) => {
+      const decision = previous.storyDecisions?.[story.host];
+      if (decision?.endingId !== endingId || decision.prepared) return previous;
+      return { ...previous, storyDecisions: { ...previous.storyDecisions, [story.host]: { endingId, prepared: true } } };
+    });
+    setMessage(result);
+  }
+
+  function finishTownStory(story: TownStory, ending: Ending) {
+    if (!currentDecision?.prepared || currentDecision.endingId !== ending.id) return;
+    closeDialogue();
+    setProgress((previous) => {
+      const storyDecisions = { ...previous.storyDecisions };
+      delete storyDecisions[story.host];
+      const unlocked = previous.completedEndings.includes(ending.id);
+      return {
+        ...previous,
+        storyDecisions,
+        coins: previous.coins + (unlocked ? 0 : 75),
+        completedEndings: unlocked ? previous.completedEndings : [...previous.completedEndings, ending.id],
+      };
+    });
+    setActiveEnding(ending);
+    dialogueOpen.current = true;
+  }
+
+  const animalFavors: Record<string, string> = {"Mina":"Help Mina set up her birthday picnic","Bruno":"Help Bruno mark the forest trail","Pipo":"Help Pipo sort the acorns","Nora":"Ask Nora about the path back home","Milo":"Help Milo deliver invitations"};
+
+  const animalGreetings: Record<string, string> = {
+    Mina: "Hello! Would you like to join our birthday picnic?",
+    Bruno: "The forest is full of wonderful adventures.",
+    Pipo: "I collect shiny things and delicious acorns!",
+    Nora: "Wisdom and kindness make a wonderful ruler.",
+    Milo: "A new friend! This is the best day ever!",
+    "King Leon": "Welcome, traveler. What future will you choose?",
+  };
+
+  return (
+    <main ref={stage} className="fixed inset-0 isolate overflow-hidden bg-[#171222] text-[#f5d5a3]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,#3a2947,#171222_77%)]" />
+      <div className="relative h-full w-full">
+
+        <header className="pointer-events-none absolute left-3 top-3 z-10 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/90 px-3 py-2 shadow-lg backdrop-blur-sm sm:left-5 sm:top-5 sm:px-5 sm:py-3">
+        <h1 className="font-serif text-lg font-semibold tracking-wide sm:text-2xl">
+          Birthday World
+        </h1>
+
+        <p className="text-xs text-[#e0c5cc] sm:text-sm">
+          {world === "animal"
+            ? "The Animal Kingdom"
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : "The Lantern Woods"}
+          {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
+        </p>
+
+        </header>
+
+        {party && (
+          <section className="absolute bottom-16 left-3 z-10 max-h-[50dvh] w-[calc(100%-1.5rem)] max-w-sm overflow-auto rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-3 text-sm shadow-lg">
+            <p className="font-bold">{birthdayYear !== null ? `Happy birthday, ${party.name}!` : `Welcome, ${party.name}!`}</p>
+            {birthdayYear !== null && (
+              <>
+                <button className={`${buttonClass} mt-2`} onClick={() => setPartyOpen((open) => !open)} aria-expanded={partyOpen}>
+                  {partyOpen ? "Close birthday party" : "Join your birthday party"}
+                </button>
+                {partyOpen && <div className="mt-3 space-y-2 rounded bg-[#40354c] p-4">
+                  <h2 className="text-xl font-bold">The candles are lit!</h2>
+                  <p>Birthday Town has baked a cake just for you. Close your eyes and make a wish.</p>
+                  {party.guestNames.length > 0 && <p>{party.guestNames.join(", ")} came to celebrate with you.</p>}
+                  {birthdayClaimed ? <p>Your birthday gift has been opened.</p> : (
+                    <button className={buttonClass} onClick={() => setProgress((previous) =>
+                      previous.birthdayClaimedYear === birthdayYear ? previous : { ...previous, coins: previous.coins + 200, birthdayClaimedYear: birthdayYear }
+                    )}>Make a wish and open your gift (+200 BC)</button>
+                  )}
+                </div>}
+              </>
+            )}
+          </section>
+        )}
+
+        <div className="absolute right-3 top-3 z-10 flex max-w-[55%] flex-wrap items-center justify-end gap-1 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-1.5 text-xs shadow-lg sm:right-5 sm:top-5 sm:gap-2 sm:p-2 sm:text-sm">
+
+          <span className="font-bold">🪙 {coins} BC</span>
+
+          <span className="hidden sm:inline">{form === "cat" ? "🐱 Cat" : "Human"}</span>
+
+          <button
+            className={buttonClass}
+            onClick={() => {
+              setShowInventory(!showInventory);
+              setShowAlbum(false);
+            }}
+          >
+            Inventory ({inventory.length})
+          </button>
+
+          <button
+            className={buttonClass}
+            onClick={() => {
+              setShowAlbum(!showAlbum);
+              setShowInventory(false);
+            }}
+          >
+            Endings ({completedEndings.length}/{allEndings.length})
+          </button>
+
+          {fullscreenAvailable && <button type="button" className={buttonClass} onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
+            {fullscreen ? "↙" : "⛶"}
+          </button>}
+        </div>
+
+        {notice && (
+          <div className="absolute left-1/2 top-28 z-40 flex w-[min(90%,28rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-xl border border-[#d9ad83]/60 bg-[#32253e] p-3 shadow-xl">
+
+            <p>{notice}</p>
+
+            <button aria-label="Dismiss notice" onClick={() => setNotice("")}>
+              ✕
+            </button>
+
+          </div>
+        )}
+
+        {showInventory && (
+          <div className="absolute inset-x-3 top-28 bottom-16 z-20 mx-auto max-w-3xl overflow-auto rounded-xl border border-[#d9ad83]/60 bg-[#21192e]/95 p-4 shadow-2xl sm:inset-x-10 sm:p-6">
+
+            <div className="mb-4 flex items-center justify-between gap-4"><h2 className="font-serif text-2xl">Your Inventory</h2><button className={buttonClass} onClick={() => setShowInventory(false)}>Close inventory</button></div>
+
+            {inventory.length === 0 && (
+              <p>Your inventory is empty.</p>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+
+              {inventory.map((item) => {
+                const potion = potions.find(
+                  (p) => p.name === item
+                );
+
+                return (
+                  <div
+                    key={item}
+                    className="flex items-center gap-3 rounded-lg bg-[#40354c] p-3"
+                  >
+
+                    {potion && (
+                      <img
+                        src={`/assets/items/${potion.image}.png`}
+                        alt={item}
+                        className="h-16 w-16 object-contain"
+                      />
+                    )}
+
+                    <div className="flex-1">
+
+                      <p className="font-bold">
+                        {item}
+                      </p>
+
+                      <p className="text-xs text-[#c5b6d8]">
+                        {potion?.description}
+                      </p>
+
+                      {potion && (
+                        <button
+                          className={`${buttonClass} mt-2 text-sm`}
+                          onClick={() => usePotion(item)}
+                        >
+                          {item === "Animal Potion" ||
+                           item === "Reversal Potion"
+                            ? "Drink Potion"
+                            : "Inspect Item"}
+                        </button>
+                      )}
+
+                    </div>
+
+                  </div>
+                );
+              })}
+
+            </div>
+
+          </div>
+        )}
+
+        {world === "town" && Object.keys(decisions).length > 0 && (
+          <section aria-label="Story journal" className="absolute left-3 top-24 z-10 max-w-[55%] rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/90 p-2 text-xs sm:left-5 sm:max-w-xs">
+            <h2 className="font-bold">Story journal</h2>
+            <ul className="mt-1 text-sm">
+              {townStories.flatMap((story) => {
+                const decision = decisions[story.host];
+                if (!decision) return [];
+                return [<li key={story.host}>{story.title} · {decision.prepared ? `Return to ${story.host}` : `Speak to ${storyTasks[decision.endingId][0]}`}</li>];
+              })}
+            </ul>
+          </section>
+        )}
+
+        {showAlbum && (
+          <div className="absolute inset-x-3 top-28 bottom-16 z-20 mx-auto max-w-3xl overflow-auto rounded-xl border border-[#d9ad83]/60 bg-[#21192e]/95 p-4 shadow-2xl sm:inset-x-10 sm:p-6">
+
+            <div className="mb-4 flex items-center justify-between gap-4"><h2 className="font-serif text-2xl">Ending Collection</h2><button className={buttonClass} onClick={() => setShowAlbum(false)}>Close collection</button></div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+
+              {allEndings.map((ending) => {
+                const unlocked =
+                  completedEndings.includes(ending.id);
+
+                return (
+                  <div
+                    key={ending.id}
+                    className="overflow-hidden rounded-lg border border-[#78627e] bg-[#40354c]"
+                  >
+
+                    {unlocked ? (
+                      <>
+                        {!("choice" in ending) && <img
+                          src={`/assets/endings/${ending.id}.png`}
+                          alt={ending.name}
+                          className="aspect-video w-full object-cover"
+                        />}
+
+                        <div className="p-3">
+                          <h3 className="font-bold">
+                            {ending.name}
+                          </h3>
+
+                          <p className="mt-2 text-xs">
+                            {ending.description}
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex min-h-40 flex-col items-center justify-center p-4">
+
+                        <span className="text-4xl">
+                          🔒
+                        </span>
+
+                        <p className="mt-3">
+                          Secret Ending
+                        </p>
+
+                      </div>
+                    )}
+
+                  </div>
+                );
+              })}
+
+            </div>
+
+          </div>
+        )}
+
+        {world === "animal" && (
+          <div className="absolute left-3 top-24 z-10 rounded-xl bg-[#21192e]/90 p-2 text-xs sm:left-5">
+
+            Animal friendships: {friends.length}/5
+
+            <div className="mt-2 h-2 overflow-hidden rounded bg-[#211c30]">
+
+              <div
+                className="h-full bg-[#d9ad83]"
+                style={{
+                  width: `${Math.min(friends.length / 5, 1) * 100}%`,
+                }}
+              />
+
+            </div>
+
+          </div>
+        )}
+
+        <div className="absolute inset-0">
+
+          <div
+            ref={container}
+            className="absolute inset-0 touch-none overflow-hidden"
+          />
+
+          {world === "town" && night && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl bg-indigo-950/35" />}
+
+          {place && (
+            <section className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
+              <div className="grid max-h-full w-full gap-2 overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
+                <h2 className="text-xl font-bold">{place.name}</h2>
+                {place.name === "Home" && <button className={optionClass} onClick={() => enterRoom("home")}>Enter your home</button>}
+                {place.name === "Bakery" && <button className={optionClass} onClick={() => enterRoom("bakery")}>Go inside the bakery</button>}
+                {place.name === "Forest Trail" && <button className={optionClass} onClick={() => enterRoom("forest")}>Follow the forest trail</button>}
+                {(place.name === "Exit" || place.name === "Return to Town") && <button className={optionClass} onClick={() => enterRoom("town")}>Step outside</button>}
+                {place.name === "Bed" && <button className={optionClass} onClick={() => { setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button>}
+                {place.name === "Square" && <p>The fountain marks the center of town. The bakery is west of here and the forest trail starts past the southern bridge.</p>}
+                {place.name === "Bakery Counter" && <p>There’s flour on the counter and a cake cooling by the window. Lily is out in the square preparing for the party.</p>}
+                {place.name === "Lake Dock" && (progress.lantern ? <p>{progress.lantern === "lit" ? "Your lantern flickers. Its light points toward the forest after dark." : "You already have the lantern. Theo might know how to light it."}</p> : (
+                  <button className={optionClass} onClick={() => setProgress((previous) => ({ ...previous, lantern: previous.lantern ?? "found" }))}>Pick up the unlit lantern</button>
+                ))}
+                {place.name === "Lantern Hollow" && (night && progress.lantern === "lit" ? (
+                  <>
+                    <p>Salem steps out of the trees. “You followed the lantern. The path beyond this arch only admits animals.”</p>
+                    {form === "cat" && <button className={optionClass} onClick={() => { dismissPlace(); setRoom("town"); enterAnimalKingdom(); }}>Follow Salem into the Animal Kingdom</button>}
+                  </>
+                ) : <p>{night ? "Something is hidden here. Bring a light from the lake." : "The trees cast a strange shadow. Come back after dark."}</p>)}
+                <button className={optionClass} onClick={dismissPlace}>Keep exploring</button>
+              </div>
+            </section>
+          )}
+
+          {nearby && !place && !activeNPC && !activeEnding && (
+            <div className="pointer-events-none absolute left-1/2 top-[22%] -translate-x-1/2 rounded-lg bg-[#29283d] px-5 py-3 text-sm">
+              {nearby}
+            </div>
+          )}
+
+          {transforming && (
+            <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center rounded-xl bg-[#44244f]/90">
+
+              <img
+                src="/assets/effects/magic-ring.png"
+                alt="Magic"
+                className="absolute h-56 w-56 animate-spin object-contain"
+              />
+
+              <img
+                src={
+                  form === "cat"
+                    ? "/assets/animals/player-cat.png"
+                    : "/assets/characters/preset-1.png"
+                }
+                alt="Transformation"
+                className="relative h-28 w-28 animate-pulse object-contain"
+              />
+
+              <p className="relative mt-5 text-xl font-bold">
+                ✦ Magical Transformation ✦
+              </p>
+
+            </div>
+          )}
+
+          {activeNPC && (
+            <div className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
+
+              <div className="max-h-full w-full max-w-3xl overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
+
+                <div className="mb-4 flex items-center gap-4">
+
+                  <img
+                    src={`/assets/${activeNPC.image}.png`}
+                    alt={activeNPC.name}
+                    className="h-20 w-20 object-contain"
+                  />
+
+                  <div>
+
+                    <h2 className="text-xl font-bold">
+                      {activeNPC.name}
+                    </h2>
+
+                    <p className="mt-2 text-[#e6d4c7]">
+                      {message ||
+                        (activeNPC.guest && party ? `I’m glad you invited me, ${party.name}!` : animalGreetings[activeNPC.name]) ||
+                        `Hello! I'm ${activeNPC.name}.`}
+                    </p>
+
+                  </div>
+
+                </div>
+
+                <div className="grid gap-2">
+                  {activeNPC.name === "Theo" && !activeNPC.guest && progress.lantern === "found" && (
+                    <button className={optionClass} onClick={lightLantern}>Ask Theo to light the lantern</button>
+                  )}
+                  {activeTasks.map(({ story, endingId, task }) => (
+                    <button key={story.host} className={optionClass} disabled={endingId === "little-lanterns" && progress.lantern !== "lit"} onClick={() => prepareStoryEnding(story, endingId, task[2])}>
+                      {endingId === "little-lanterns" && progress.lantern !== "lit" ? "Find the lantern at the Lake Dock and light it with Theo" : task[1]}
+                    </button>
+                  ))}
+                  {townStory && (storyOpen ? (
+                    <section className="grid gap-2 rounded bg-[#40354c] p-3">
+                      <h3 className="font-bold">{townStory.title}</h3>
+                      <p>{townStory.opening}</p>
+                      {currentDecision && preparedEnding && (
+                        <p role="status">{currentDecision.prepared ? "Everything is ready." : `Speak to ${storyTasks[preparedEnding.id][0]} to prepare this choice.`}</p>
+                      )}
+                      {currentDecision?.prepared && preparedEnding && (
+                        <button className={optionClass} onClick={() => finishTownStory(townStory, preparedEnding)}>
+                          Continue with your plan
+                        </button>
+                      )}
+                      {townStory.endings.filter((ending) => ending.id !== currentDecision?.endingId).map((ending) => (
+                        <button key={ending.id} className={optionClass} onClick={() => chooseStoryPath(townStory, ending.id)}>
+                          {ending.choice}
+                        </button>
+                      ))}
+                    </section>
+                  ) : (
+                    <button className={optionClass} onClick={() => setStoryOpen(true)}>{townStory.title}</button>
+                  ))}
+
+                  {!activeNPC.guest && witches.includes(activeNPC.name) && (
+                    <>
+
+                      <h3 className="text-xl font-bold">
+                        The Enchanted Cauldron
+                      </h3>
+
+                      {!shopUnlocked ? (
+                        <p className="rounded bg-[#40354c] p-3">
+                          Our shop is closed to strangers.
+                          Perhaps Oliver can help you.
+                        </p>
+                      ) : (
+                        potions
+                          .filter(
+                            (p) => p.seller === activeNPC.name &&
+                              (p.name === "Animal Potion" || p.name === "Reversal Potion" || inventory.includes(p.name))
+                          )
+                          .map((potion) => {
+                            const locked =
+                              potion.secret && !secretUnlocked;
+
+                            const owned =
+                              inventory.includes(potion.name);
+
+                            return (
+                              <div
+                                key={potion.name}
+                                className="flex items-center gap-3 rounded-lg border border-[#78627e] bg-[#40354c] p-3"
+                              >
+
+                                {!locked && (
+                                  <img
+                                    src={`/assets/items/${potion.image}.png`}
+                                    alt={potion.name}
+                                    className="h-14 w-14 object-contain"
+                                  />
+                                )}
+
+                                <div className="flex-1">
+
+                                  <p className="font-bold">
+                                    {locked
+                                      ? "🔒 Secret Item"
+                                      : potion.name}
+                                  </p>
+
+                                  {!locked && (
+                                    <>
+                                      <p className="text-xs">
+                                        {potion.description}
+                                      </p>
+
+                                      <p>
+                                        {potion.price} BC
+                                      </p>
+                                    </>
+                                  )}
+
+                                </div>
+
+                                <button
+                                  className={buttonClass}
+                                  disabled={
+                                    locked ||
+                                    owned ||
+                                    coins < potion.price
+                                  }
+                                  onClick={() =>
+                                    buyPotion(potion)
+                                  }
+                                >
+                                  {locked
+                                    ? "Locked"
+                                    : owned
+                                    ? "Owned"
+                                    : "Buy"}
+                                </button>
+
+                              </div>
+                            );
+                          })
+                      )}
+
+                    </>
+                  )}
+
+                  {!activeNPC.guest && activeNPC.name === "Lily" && (
+                    <>
+                      <button
+                        className={optionClass}
+                        onClick={receiveGift}
+                      >
+                        I'm preparing my birthday!
+                      </button>
+
+                      <button
+                        className={optionClass}
+                        onClick={() => setMessage(
+                          "I love flowers! Let's decorate your birthday party together."
+                        )}
+                      >
+                        What do you like?
+                      </button>
+                    </>
+                  )}
+
+                  {!activeNPC.guest && activeNPC.name === "Luna" && (
+                    <>
+                      <button
+                        className={optionClass}
+                        onClick={receiveLetter}
+                      >
+                        Have you found anything unusual?
+                      </button>
+
+                      <button
+                        className={optionClass}
+                        onClick={() => setMessage(
+                          "The stars are especially beautiful tonight."
+                        )}
+                      >
+                        How are you?
+                      </button>
+                    </>
+                  )}
+
+                  {!activeNPC.guest && activeNPC.name === "Oliver" && (
+                    <>
+                      <button
+                        className={optionClass}
+                        onClick={() => setMessage(
+                          "This town is full of secrets. Try talking to Luna."
+                        )}
+                      >
+                        Have you heard any rumors?
+                      </button>
+
+                      <button
+                        className={optionClass}
+                        disabled={
+                          !inventory.includes("Mysterious Letter")
+                        }
+                        onClick={unlockShop}
+                      >
+                        Ask about the mysterious letter
+                      </button>
+                    </>
+                  )}
+
+                  {!activeNPC.guest && activeNPC.name === "Theo" && (
+                    <>
+                      <button
+                        className={optionClass}
+                        onClick={() => setMessage(
+                          "There are hidden treasures everywhere!"
+                        )}
+                      >
+                        Tell me about your adventures.
+                      </button>
+
+                      <button
+                        className={optionClass}
+                        onClick={() => setMessage(
+                          "The witches can transform people into animals!"
+                        )}
+                      >
+                        Do you know any secrets?
+                      </button>
+
+                      <button
+                        className={optionClass}
+                        disabled={!shopUnlocked}
+                        onClick={unlockSecrets}
+                      >
+                        Ask about forbidden magic
+                      </button>
+                    </>
+                  )}
+
+                  {!activeNPC.guest && activeNPC.name === "Salem" && (
+                    <button
+                      className={optionClass}
+                      onClick={enterAnimalKingdom}
+                    >
+                      {form === "cat"
+                        ? "Take me to the Animal Kingdom"
+                        : "Ask about the Animal Kingdom"}
+                    </button>
+                  )}
+
+                  {world === "animal" &&
+                    activeNPC.name !== "King Leon" && (
+                    <button
+                      className={optionClass}
+                      onClick={() =>
+                        befriendAnimal(activeNPC.name)
+                      }
+                    >
+                      {friends.includes(activeNPC.name)
+                        ? "Talk to my friend"
+                        : animalFavors[activeNPC.name]}
+                    </button>
+                  )}
+
+                  {!activeNPC.guest && activeNPC.name === "King Leon" && (
+                    <>
+
+                      <p className="font-bold">
+                        Choose your destiny...
+                      </p>
+
+                      <button
+                        className={optionClass}
+                        onClick={() =>
+                          finishStory("a-human-again")
+                        }
+                        disabled={!canReturnHuman}
+                      >
+                        {canReturnHuman ? "I want to become human again." : "Speak to Nora about returning home"}
+                      </button>
+
+                      <button
+                        className={optionClass}
+                        onClick={() =>
+                          finishStory("my-little-animal-life")
+                        }
+                        disabled={!canStayAnimal}
+                      >
+                        {canStayAnimal ? "I want to stay with my animal friends." : "Help Mina with the picnic to stay"}
+                      </button>
+
+                      <button
+                        className={optionClass}
+                        disabled={friends.length < 5}
+                        onClick={() =>
+                          finishStory("king-of-the-animals")
+                        }
+                      >
+                        {friends.length < 5
+                          ? `🔒 Become ruler (${friends.length}/5 friends)`
+                          : "I want to become ruler of the animals."}
+                      </button>
+
+                    </>
+                  )}
+
+                  <button
+                    className={buttonClass}
+                    onClick={closeDialogue}
+                  >
+                    Goodbye
+                  </button>
+
+                </div>
+
+              </div>
+
+            </div>
+          )}
+
+          {activeEnding && (
+            <div className="absolute inset-0 z-50 flex items-center justify-center overflow-y-auto rounded-xl bg-[#211c30]/95 p-4">
+
+              <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4 text-center">
+
+                <p className="mb-3 font-bold">
+                  ✦ ENDING UNLOCKED ✦
+                </p>
+
+                {!("choice" in activeEnding) && <img
+                  src={`/assets/endings/${activeEnding.id}.png`}
+                  alt={activeEnding.name}
+                  className="mx-auto max-h-52 w-full rounded-lg object-contain"
+                />}
+
+                <h2 className="mt-4 text-2xl font-bold">
+                  {activeEnding.name}
+                </h2>
+
+                <p className="my-4">
+                  {activeEnding.description}
+                </p>
+
+                <button
+                  className={buttonClass}
+                  onClick={closeEnding}
+                >
+                  Continue exploring
+                </button>
+
+              </div>
+
+            </div>
+          )}
+
+        </div>
+
+        <div className="absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-end justify-between gap-2 text-xs sm:inset-x-5 sm:bottom-5 sm:text-sm">
+          <div className="ml-10 flex flex-wrap gap-1.5 sm:ml-0">
+
+          <Link href="/" className={buttonClass}>
+            Back to main menu
+          </Link>
+
+          {world === "animal" && (
+            <button
+              className={buttonClass}
+              onClick={returnToTown}
+            >
+              Return to town
+            </button>
+          )}
+
+          <button
+            className={optionClass}
+            onClick={restartAdventure}
+          >
+            New adventure
+          </button>
+
+
+
+          </div>
+          <div className="rounded-lg bg-[#21192e]/90 px-3 py-2 text-right text-[#e0c5cc]">
+            <p>{mission}</p>
+            <p className="text-[10px]">
+
+          {saveError
+            ? "Local save unavailable"
+            : loaded
+            ? "Automatic local save enabled"
+            : "Loading adventure..."}
+
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+  );
+}
