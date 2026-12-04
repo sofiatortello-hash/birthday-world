@@ -622,6 +622,7 @@ export default function PlayPage() {
         windowLights?: Phaser.GameObjects.Graphics;
         waterArt?: Phaser.GameObjects.Graphics;
         fountainWater?: Phaser.GameObjects.Graphics;
+        ambientArt?: Phaser.GameObjects.Graphics;
         destinationNPC: NPC | null = null;
         waypoints: {x:number;y:number}[] = [];
 
@@ -781,6 +782,7 @@ export default function PlayPage() {
             fountain.fillStyle(0x6d9da5).fillEllipse(1020,648,62,35);
             fountain.fillStyle(0xd6c5b0).fillRect(1014,625,12,25);
             this.fountainWater=this.add.graphics().setDepth(678);
+            this.ambientArt=this.add.graphics().setDepth(1950);
             // Decorative vegetation uses the same foot-depth convention as actors.
             for (const [x,y] of [[100,180],[180,310],[100,570],[170,920],[650,1050],[1150,1000],[1580,1040],[1810,950],[1810,240],[1550,180],[1200,120],[620,130]]) {
               const treeKey = "village-" + (x % 3 === 0 ? (season === "winter" ? "pine-snow" : "pine") : "tree-" + season);
@@ -1060,6 +1062,19 @@ export default function PlayPage() {
             for(let i=0;i<7;i++){const x=365+(i*23)%145,y=405+(i*17)%56;const shift=Math.sin(_time/650+i)*5;g.fillStyle(0xc4ded5,0.35+0.15*Math.sin(_time/500+i)).fillRect(x+shift,y,12,2);}
             const f=this.fountainWater;f?.clear();
             for(let i=0;i<5;i++){const phase=(_time/700+i/5)%1;const x=1020+Math.sin(i*2.4)*phase*21,y=625+phase*22;f?.fillStyle(0xd4eee7,1-phase*.7).fillCircle(x,y,2);}
+          }
+          if(this.ambientArt){
+            const g=this.ambientArt;g.clear();
+            const dark=nightRef.current;
+            for(let i=0;i<36;i++){
+              const x=(i*137+Math.sin(_time/1800+i)*22+mapWidth)%mapWidth;
+              const y=(i*193+_time*(dark?.009:season==="winter"?.035:.018))%mapHeight;
+              const pulse=.45+.25*Math.sin(_time/600+i);
+              if(dark){g.fillStyle(0xffdf8a,pulse*.15).fillCircle(x,y,7);g.fillStyle(0xffe9ad,pulse).fillRect(x,y,2,2);}
+              else if(season==="winter"){g.fillStyle(0xffffff,.7).fillRect(x,y,3,3);}
+              else if(season==="spring"||season==="autumn"){g.fillStyle(season==="spring"?0xf2b7cc:0xdba35d,.75).fillRect(x,y,4,2).fillRect(x+1,y-1,2,4);}
+              else {g.fillStyle(0xffe6a0,pulse*.6).fillRect(x,y,2,2);}
+            }
           }
           if (dialogueOpen.current) return;
 
