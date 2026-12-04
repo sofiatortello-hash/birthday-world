@@ -623,6 +623,7 @@ export default function PlayPage() {
         waterArt?: Phaser.GameObjects.Graphics;
         fountainWater?: Phaser.GameObjects.Graphics;
         ambientArt?: Phaser.GameObjects.Graphics;
+        residents: {npc:NPC;sprite:Phaser.GameObjects.Image;indicator:Phaser.GameObjects.Graphics}[] = [];
         destinationNPC: NPC | null = null;
         waypoints: {x:number;y:number}[] = [];
 
@@ -987,6 +988,8 @@ export default function PlayPage() {
               setActiveNPC(npc);
               setMessage("");
             };
+            const indicator=this.add.graphics().setDepth(3999);
+            this.residents.push({npc,sprite,indicator});
             sprite.setInteractive({ useHandCursor: true }).on("pointerdown", talk);
 
             this.add.text(
@@ -1021,7 +1024,7 @@ export default function PlayPage() {
             this.input.keyboard!.createCursorKeys();
 
           this.keys = this.input.keyboard!.addKeys(
-            "W,A,S,D,E,ESC"
+            "W,A,S,D,E,ESC,SHIFT"
           ) as Record<
             string,
             Phaser.Input.Keyboard.Key
@@ -1078,7 +1081,13 @@ export default function PlayPage() {
           }
           if (dialogueOpen.current) return;
 
-          const speed = 175 * Math.min(delta, 50) / 1000;
+          const running=this.keys.SHIFT.isDown;
+          const speed = (running?255:175) * Math.min(delta, 50) / 1000;
+          for(const {npc,sprite,indicator} of this.residents){
+            const distance=Math.hypot(this.player.x-npc.x,this.player.y-npc.y);
+            indicator.clear();
+            if(distance<115){sprite.setFlipX(this.player.x<npc.x);const y=npc.y-sprite.displayHeight-33+Math.sin(_time/220)*3;indicator.fillStyle(0x493849).fillRoundedRect(npc.x-10,y-9,20,14,4);for(let j=0;j<3;j++)indicator.fillStyle(0xffe0a6).fillRect(npc.x-5+j*4,y-3,2,2);}
+          }
 
           let dx = 0;
           let dy = 0;
@@ -1144,10 +1153,11 @@ export default function PlayPage() {
           }
           this.playerShadow.setPosition(this.player.x, this.player.y - 3).setDepth(this.player.y - 1);
           const walking=!!(dx||dy);
-          if(walking&&_time-this.lastStepSound>320){this.lastStepSound=_time;tone(95+Math.random()*35,.075,.035,"triangle");}
-          this.player.setAngle(walking ? Math.sin(_time / 85) * 2 : 0);
+          const stride=running?60:85;
+          if(walking&&_time-this.lastStepSound>(running?220:320)){this.lastStepSound=_time;tone(95+Math.random()*35,.075,.035,"triangle");}
+          this.player.setAngle(walking ? Math.sin(_time / stride) * (running?3:2) : 0);
           const baseScale=(form==="cat"?55:72)/this.player.height;
-          this.player.setScale(baseScale*(walking?1+Math.sin(_time/85)*0.025:1),baseScale*(walking?1+Math.cos(_time/85)*0.035:1+Math.sin(_time/700)*0.012));
+          this.player.setScale(baseScale*(walking?1+Math.sin(_time/stride)*0.025:1),baseScale*(walking?1+Math.cos(_time/stride)*0.035:1+Math.sin(_time/700)*0.012));
 
           if (dx < 0) this.player.setFlipX(true);
           if (dx > 0) this.player.setFlipX(false);
