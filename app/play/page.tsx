@@ -630,18 +630,37 @@ export default function PlayPage() {
             road(900,620,240,230);
             const house=(x:number,y:number,w:number,h:number,roof:number)=>{
               const g=this.add.graphics().setDepth(y+h/2);
-              g.fillStyle(0x4e5547,0.4).fillRect(x-w/2+12,y-h/2+18,w,h);
-              g.fillStyle(0x765646).fillRect(x-w/2,y-h/2,w,h);
-              g.fillStyle(0xe4c29b).fillRect(x-w/2+6,y-h/2+12,w-12,h-18);
-              g.fillStyle(roof).fillRect(x-w/2-8,y-h/2-20,w+16,h*0.48);
-              g.fillStyle(0x493849).fillRect(x-w/2-8,y-h/2+h*0.48-20,w+16,8);
-              for(let i=0;i<w;i+=20) g.fillStyle(0xffffff,0.09).fillRect(x-w/2+i,y-h/2-16,12,Math.floor(h*0.4));
-              g.fillStyle(0x674b49).fillRect(x-22,y+h/2-62,44,56);
-              g.fillStyle(0xd9ad83).fillRect(x+12,y+h/2-34,5,5);
-              for(const side of [-1,1]) {
-                g.fillStyle(0x775d59).fillRect(x+side*w*0.3-19,y+5,38,32);
-                g.fillStyle(0xf6db9e).fillRect(x+side*w*0.3-15,y+9,30,24);
-                g.fillStyle(0x775d59).fillRect(x+side*w*0.3-2,y+9,4,24);
+              const l=x-w/2,t=y-h/2,b=y+h/2;
+              g.fillStyle(0x354638,0.32).fillEllipse(x+12,b-2,w+30,36);
+              g.fillStyle(0x654b46).fillRect(l,t,w,h);
+              g.fillStyle(0xe4c29b).fillRect(l+5,t+8,w-10,h-14);
+              for(let yy=t+65;yy<b-8;yy+=14)g.fillStyle(0xb18a69,0.45).fillRect(l+6,yy,w-12,2);
+              g.fillStyle(0x88644f).fillRect(l+5,b-15,w-10,9);
+              g.fillStyle(0x493849).fillRect(l-10,t-23,w+20,Math.floor(h*.49)+10);
+              g.fillStyle(roof).fillRect(l-8,t-26,w+16,Math.floor(h*.49));
+              for(let yy=t-24;yy<t+h*.49-26;yy+=12){
+                for(let xx=l-6;xx<l+w+4;xx+=18){
+                  g.fillStyle(0x000000,0.13).fillRect(xx,yy+9,16,2);
+                  g.fillStyle(0xffffff,0.12).fillRect(xx+2,yy+1,13,2);
+                }
+              }
+              g.fillStyle(0x493849).fillRect(l-10,t+h*.49-25,w+20,7);
+              g.fillStyle(0x9a705a).fillRect(l+w*.72,t-44,23,35);
+              g.fillStyle(0x684e4b).fillRect(l+w*.72-3,t-46,29,7);
+              g.fillStyle(0x674b49).fillRect(x-24,b-64,48,58);
+              g.fillStyle(0x987253).fillRect(x-19,b-59,38,52);
+              for(let xx=x-15;xx<x+18;xx+=10)g.fillStyle(0x76543e).fillRect(xx,b-57,2,48);
+              g.fillStyle(0xe4c27d).fillRect(x+12,b-34,5,5);
+              g.fillStyle(0xb5a18a).fillRect(x-28,b-6,56,6);
+              for(const side of [-1,1]){
+                const wx=x+side*w*.3-19;
+                g.fillStyle(0x775d59).fillRect(wx,y+5,38,32);
+                g.fillStyle(0xf6db9e).fillRect(wx+4,y+9,30,24);
+                g.fillStyle(0xffefbd).fillRect(wx+6,y+11,11,9);
+                g.fillStyle(0x775d59).fillRect(wx+17,y+9,4,24).fillRect(wx+4,y+19,30,3);
+                g.fillStyle(0x91684e).fillRect(wx-3,y+36,44,9);
+                g.fillStyle(0x52764b).fillRect(wx,y+32,38,6);
+                for(let i=0;i<5;i++)g.fillStyle(i%2?0xe9b1a3:0xf4d38b).fillRect(wx+3+i*7,y+29,5,5);
               }
             };
             house(416,838,200,144,0xa86a72);
