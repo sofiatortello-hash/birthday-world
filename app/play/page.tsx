@@ -12,6 +12,7 @@ const townPlaces: Place[] = [
   { name: "Forest Trail", x: 692, y: 508 },
   { name: "The Enchanted Cauldron", x: 475, y: 160 },
   { name: "Birthday Market", x: 850, y: 445 },
+  { name: "Birthday Fair", x: 590, y: 520 },
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
@@ -326,6 +327,7 @@ type Progress = {
   partyDecor?: Record<string,string>;
   partyDecorRewarded?: boolean;
   dinosaurFriends?: string[];
+  fairWins?: string[];
   personalQuests?: Record<string, "started"|"found"|"complete">;
 };
 
@@ -411,6 +413,9 @@ export default function PlayPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const [fair,setFair]=useState<{kind:"rings"|"prize"|"memory";target:number;step:number;phase:"show"|"play"|"won"|"lost";sequence:number[]}|null>(null);
+  const [ringPosition,setRingPosition]=useState(0);
+  useEffect(()=>{if(fair?.kind!=="rings"||fair.phase!=="play")return;const start=performance.now();const timer=window.setInterval(()=>setRingPosition(Math.abs(((performance.now()-start)/12)%200-100)),30);return()=>window.clearInterval(timer);},[fair?.kind,fair?.phase]);
   const [dinoEncounter,setDinoEncounter]=useState<number|null>(null);
   const [dinoResult,setDinoResult]=useState("");
   const [brewSelection,setBrewSelection]=useState<string[]>([]);
@@ -994,6 +999,7 @@ export default function PlayPage() {
     setBrewResult("");
     setDinoEncounter(null);
     setDinoResult("");
+    setFair(null);
     dialogueOpen.current = false;
     setPlace(null);
   }
@@ -1639,9 +1645,22 @@ export default function PlayPage() {
                 {place.name === "Forest Trail" && <button className={optionClass} onClick={() => enterRoom("forest")}>Follow the forest trail</button>}
                 {(place.name === "Exit" || place.name === "Return to Town") && <button className={optionClass} onClick={() => enterRoom("town")}>Step outside</button>}
                 {place.name === "Birthday Album" && <button className={optionClass} onClick={() => { dismissPlace(); setShowAlbum(true); }}>Open your ending collection</button>}
-                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Dinosaur friends: {(progress.dinosaurFriends??[]).length}/5</p><p>Forest relics: {(progress.forestTreasures??[]).length}/3 · {progress.forestChestOpened?"Chest opened":"Chest locked"}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
+                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Festival stamps: {(progress.fairWins??[]).length}/3</p><p>Dinosaur friends: {(progress.dinosaurFriends??[]).length}/5</p><p>Forest relics: {(progress.forestTreasures??[]).length}/3 · {progress.forestChestOpened?"Chest opened":"Chest locked"}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
                 {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
                 {place.name === "Bed" && <><p>Rest to restore all your energy. Exploring and talking never require energy.</p><button className={optionClass} onClick={() => { setProgress(p=>({...p,energy:100})); setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button></>}
+                {place.name==="Birthday Fair" && <div className="grid gap-3 rounded-xl border border-[#e5bd83] bg-[#49354b] p-3">
+                  <h3 className="font-bold">Birthday Fair</h3>
+                  <p>Win each game once to earn 50 BC and a festival stamp. Replay for fun!</p>
+                  <p>Festival stamps: {(progress.fairWins??[]).length}/3</p>
+                  <div className="grid grid-cols-3 gap-2">{(["rings","prize","memory"] as const).map(kind=><button key={kind} className={optionClass} onClick={()=>{setRingPosition(0);setFair({kind,target:Math.floor(Math.random()*3),step:0,phase:kind==="memory"?"show":"play",sequence:Array.from({length:4},()=>Math.floor(Math.random()*3))});}}>{kind==="rings"?"Ring toss":kind==="prize"?"Hidden prize":"Color memory"}{(progress.fairWins??[]).includes(kind)?" ✓":""}</button>)}</div>
+                  {fair && <div className="grid gap-2 rounded-lg bg-black/20 p-3">
+                    {fair.phase==="show" && <><p>Memorize: {fair.sequence.map(n=>["Rose","Gold","Blue"][n]).join(" → ")}</p><button className={optionClass} onClick={()=>setFair({...fair,phase:"play"})}>Ready</button></>}
+                    {fair.phase==="play" && fair.kind==="rings" && <><p>Throw when the marker reaches the golden zone.</p><div className="relative h-8 rounded bg-[#77647d]"><div className="absolute left-[40%] h-full w-[20%] bg-[#e7c675]"/><div className="absolute top-0 h-full w-2 rounded bg-white" style={{left:`calc(${ringPosition}% - 4px)`}}/></div><button className={optionClass} onClick={()=>{const win=ringPosition>=40&&ringPosition<=60;setFair({...fair,phase:win?"won":"lost"});if(win)setProgress(p=>(p.fairWins??[]).includes("rings")?p:{...p,fairWins:[...(p.fairWins??[]),"rings"],coins:p.coins+50});}}>Throw ring</button></>}
+                    {fair.phase==="play" && fair.kind!=="rings" && <><p>{fair.kind==="prize"?"Choose the box hiding the prize.":`Choose color ${fair.step+1}/4`}</p><div className="grid grid-cols-3 gap-2">{(fair.kind==="prize"?["Box A","Box B","Box C"]:["Rose","Gold","Blue"]).map((label,i)=><button key={label} className={optionClass} onClick={()=>{const correct=i===(fair.kind==="prize"?fair.target:fair.sequence[fair.step]);if(!correct){setFair({...fair,phase:"lost"});return;}if(fair.kind==="memory"&&fair.step<3){setFair({...fair,step:fair.step+1});return;}setFair({...fair,phase:"won"});setProgress(p=>(p.fairWins??[]).includes(fair.kind)?p:{...p,fairWins:[...(p.fairWins??[]),fair.kind],coins:p.coins+50});}}>{label}</button>)}</div></>}
+                    {fair.phase==="won" && <p>Congratulations! First victory in this game earns 50 BC and a stamp.</p>}
+                    {fair.phase==="lost" && <p>Try again! All games are free.</p>}
+                  </div>}
+                </div>}
                 {place.name === "Square" && <div className="grid gap-3">
                   <p>Design your birthday celebration. All decorations are free to customize.</p>
                   <div className="overflow-hidden rounded-xl border border-[#d9ad83]">
