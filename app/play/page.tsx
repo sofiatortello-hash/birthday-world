@@ -862,6 +862,8 @@ export default function PlayPage() {
             sprite.setScale(height / sprite.height);
             sprite.setOrigin(0.5, 1);
             sprite.setDepth(npc.y);
+            const idleScale=sprite.scaleY;
+            this.tweens.add({targets:sprite,scaleY:idleScale*1.025,duration:950+(npc.x%350),yoyo:true,repeat:-1,ease:"Sine.inOut"});
             this.add.ellipse(npc.x, npc.y - 3, height * 0.48, 12, 0x26382d, 0.25).setDepth(npc.y - 1);
             const talk = () => {
               if (dialogueOpen.current) return;
@@ -872,6 +874,7 @@ export default function PlayPage() {
                 return;
               }
               this.destinationNPC=null;
+              sprite.setFlipX(this.player.x<npc.x);
               dialogueOpen.current = true;
               this.destination = null;
               this.waypoints=[];
@@ -1018,6 +1021,8 @@ export default function PlayPage() {
           this.playerShadow.setPosition(this.player.x, this.player.y - 3).setDepth(this.player.y - 1);
           const walking=!!(dx||dy);
           this.player.setAngle(walking ? Math.sin(_time / 85) * 2 : 0);
+          const baseScale=(form==="cat"?55:72)/this.player.height;
+          this.player.setScale(baseScale*(walking?1+Math.sin(_time/85)*0.025:1),baseScale*(walking?1+Math.cos(_time/85)*0.035:1+Math.sin(_time/700)*0.012));
 
           if (dx < 0) this.player.setFlipX(true);
           if (dx > 0) this.player.setFlipX(false);
