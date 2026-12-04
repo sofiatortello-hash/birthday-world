@@ -615,14 +615,15 @@ export default function PlayPage() {
             const ground = this.add.graphics();
             ground.fillStyle(0x78916a).fillRect(0,0,mapWidth,mapHeight);
             for(let y=0;y<mapHeight;y+=32) for(let x=0;x<mapWidth;x+=32) {
-              ground.fillStyle((x/32+y/32)%2===0?0x819970:0x78916a).fillRect(x,y,32,32);
+              ground.fillStyle([0x78916a,0x7b946c,0x7e966e,0x819970][((x*17+y*31)>>>5)%4]).fillRect(x,y,32,32);
+              for(let j=0;j<3;j++){const gx=x+4+(x+y+j*11)%23,gy=y+4+(x*3+y+j*7)%23;ground.fillStyle(j%2?0x6e895f:0x91a778,0.65).fillRect(gx,gy,2,4).fillRect(gx+2,gy+2,3,2);}
               if ((x*13+y*7)%11===0) ground.fillStyle(0xabc08a).fillRect(x+8,y+12,5,4);
             }
             const road = (x:number,y:number,w:number,h:number) => {
               ground.fillStyle(0x9b8067).fillRect(x,y,w,h);
               ground.fillStyle(0xc7b28b).fillRect(x+6,y+6,w-12,h-12);
               for(let yy=y+10;yy<y+h-10;yy+=24) for(let xx=x+10;xx<x+w-10;xx+=32)
-                ground.fillStyle(0xb6a17e).fillRect(xx,yy,26,18);
+                {ground.fillStyle(0xb6a17e).fillRoundedRect(xx+(Math.floor(yy/24)%2)*3,yy,26,18,3);ground.fillStyle(0xd9c5a1,0.65).fillRect(xx+3,yy+2,18,2);}
             };
             road(80,690,1760,130); road(360,120,112,1000);
             road(700,120,120,650); road(1320,110,128,1010);
@@ -682,6 +683,8 @@ export default function PlayPage() {
               tree.fillStyle(0x365b48).fillRoundedRect(x-43,y-118,86,82,18);
               tree.fillStyle(0x527d50).fillRoundedRect(x-34,y-124,68,70,16);
               tree.fillStyle(0x71975a).fillRoundedRect(x-24,y-116,40,35,10);
+              for(const [ox,oy,rr] of [[-25,-88,17],[22,-83,19],[-13,-111,16],[16,-108,15],[0,-73,19]]){tree.fillStyle(0x42694a).fillCircle(x+ox,y+oy,rr);tree.fillStyle(0x648b55).fillCircle(x+ox-3,y+oy-4,rr-3);tree.fillStyle(0x8ca66a).fillRect(x+ox-8,y+oy-10,9,4);}
+              tree.fillStyle(0xa17b54).fillRect(x-5,y-45,4,39);
               obstacles.push([x,y-10,28,24]);
             }
             for(let i=0;i<85;i++){
@@ -689,7 +692,9 @@ export default function PlayPage() {
               if(obstacles.some(([ox,oy,w,h])=>Math.abs(x-ox)<w/2+12&&Math.abs(y-oy)<h/2+12))continue;
               if((x>350&&x<480)||(x>690&&x<830)||(x>1310&&x<1458)||(y>680&&y<830)||(y>910&&y<1040)||(y>290&&y<420))continue;
               ground.fillStyle(0x4f7950).fillRect(x,y,3,9);
-              ground.fillStyle(i%2?0xe7b7a3:0xf2d28e).fillRect(x-3,y-4,9,6);
+              ground.fillStyle(i%2?0xe7b7a3:0xf2d28e).fillRect(x-3,y-4,9,6).fillRect(x,y-7,3,12);
+              ground.fillStyle(0xf8e6b2).fillRect(x,y-3,3,3);
+              ground.fillStyle(0x527a4b).fillRect(x-4,y+3,4,2).fillRect(x+3,y+5,4,2);
             }
             const hit=this.add.zone(mapWidth/2,mapHeight/2,mapWidth,mapHeight).setDepth(1).setInteractive();
             hit.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
