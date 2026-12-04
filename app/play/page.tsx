@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain";
+type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
@@ -17,6 +17,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  mushroom:[{name:"Return to Forest",x:480,y:520},{name:"Mooncap",x:190,y:330},{name:"Sunspore",x:760,y:350},{name:"Fairy Ring",x:480,y:180}],
   mountain:[{name:"Return to Forest",x:480,y:520},{name:"Blue Crystal",x:180,y:340},{name:"Violet Crystal",x:750,y:350},{name:"Mountain Shrine",x:480,y:150}],
   beach:[{name:"Return to Town",x:480,y:520},{name:"Pink Shell",x:180,y:340},{name:"Pearl Shell",x:730,y:300},{name:"Golden Shell",x:820,y:440},{name:"Message Bottle",x:480,y:270}],
   library: [{name:"Exit",x:480,y:520},{name:"Story Archive",x:480,y:240}],
@@ -29,6 +30,7 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410},{name:"Hidden Grove",x:820,y:100}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
+  mushroom:[[180,140,120,80],[780,140,120,80]],
   mountain:[[180,190,180,100],[780,190,180,100]],
   beach:[[480,100,960,240]],
   library: [[480,170,380,70]],
@@ -312,6 +314,8 @@ const storyTasks: Record<string, [contact: string, action: string, result: strin
 type Progress = {
   archiveRead?: boolean;
   beachShells?: string[];
+  mushroomFinds?: string[];
+  mushroomChoice?: "restore"|"study";
   mountainCrystals?: string[];
   mountainVow?: "protect"|"explore";
   beachWish?: "return"|"keep";
@@ -851,6 +855,12 @@ export default function PlayPage() {
                   floor.fillRect(48 + column * 32, 61 + row * 32, 32, 32);
                 }
               }
+            }
+            if(room==="mushroom"){
+              floor.fillStyle(0x354b43).fillRect(0,0,960,600);
+              floor.fillStyle(0x82765c).fillRect(445,165,70,435).fillRect(170,310,620,65);
+              for(let i=0;i<24;i++){const x=55+(i*137)%850,y=65+(i*79)%220;floor.fillStyle(0xcdb69b).fillRect(x-5,y,10,25);floor.fillStyle([0xb47798,0xa58bbd,0xd39b76][i%3]).fillEllipse(x,y,44,25);floor.fillStyle(0xf2d9bd).fillRect(x-8,y-6,5,4);}
+              for(let i=0;i<12;i++){const a=i*Math.PI/6;floor.fillStyle(0xe3c8a0).fillCircle(480+Math.cos(a)*48,180+Math.sin(a)*28,5);}
             }
             if(room==="mountain"){
               floor.fillStyle(0x777b83).fillRect(0,0,960,600);
@@ -1675,7 +1685,7 @@ export default function PlayPage() {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -2016,6 +2026,9 @@ export default function PlayPage() {
                   <p aria-live="polite">{dinoResult}</p><p>Prehistoric collection: {(progress.dinosaurFriends??[]).length}/5</p>
                   {dinosaurSpecies.map(d=><p key={d.name} className="text-sm">{(progress.dinosaurFriends??[]).includes(d.name)?d.name+" · Befriended":"Unknown species"}</p>)}
                 </div>}
+                {place.name==="Trail Sign" && <button className={optionClass} onClick={()=>enterRoom("mushroom")}>Follow the glowing mushroom trail</button>}
+                {["Mooncap","Sunspore"].includes(place.name) && <button className={optionClass} disabled={progress.mushroomFinds?.includes(place.name)} onClick={()=>setProgress(p=>p.mushroomFinds?.includes(place.name)?p:{...p,mushroomFinds:[...(p.mushroomFinds??[]),place.name],coins:p.coins+20})}>{progress.mushroomFinds?.includes(place.name)?"Collected":"Gather ingredient (+20 BC)"}</button>}
+                {place.name==="Fairy Ring" && <>{(progress.mushroomFinds?.length??0)<2?<p>The fairy ring needs Mooncap and Sunspore.</p>:progress.mushroomChoice?<p>The forest remembers your choice.</p>:<><p>Use the ingredients to restore the fairy ring or study their magic.</p><button className={optionClass} onClick={()=>setProgress(p=>p.mushroomChoice?p:{...p,mushroomChoice:"restore",coins:p.coins+50,energy:100})}>Restore the ring (+50 BC, restore energy)</button><button className={optionClass} onClick={()=>setProgress(p=>p.mushroomChoice?p:{...p,mushroomChoice:"study",coins:p.coins+75})}>Study the magic (+75 BC)</button></>}</>}
                 {place.name==="Trail Sign" && <div className="grid gap-2"><p>Forest treasure hunt: {(progress.forestTreasures??[]).length}/3</p>{forestTreasures.map(t=><p key={t.name}>{(progress.forestTreasures??[]).includes(t.name)?"Found: "+t.name:t.clue}</p>)}<p>Find all three relics and return to Lantern Hollow to unlock the treasure chest.</p></div>}
                 {forestTreasures.filter(t=>t.place===place.name).map(t=><div key={t.name} className="grid gap-2"><p>{(progress.forestTreasures??[]).includes(t.name)?"You already searched this spot.":"Something glimmers nearby."}</p><button className={optionClass} disabled={(progress.forestTreasures??[]).includes(t.name)} onClick={()=>setProgress(p=>(p.forestTreasures??[]).includes(t.name)?p:{...p,forestTreasures:[...(p.forestTreasures??[]),t.name],coins:p.coins+t.reward})}>{(progress.forestTreasures??[]).includes(t.name)?"Collected: "+t.name:"Search for treasure (+"+t.reward+" BC)"}</button></div>)}
                 {place.name==="Lantern Hollow" && <div className="grid gap-2"><p>Ancient treasure chest — {(progress.forestTreasures??[]).length}/3 relics</p><button className={optionClass} disabled={progress.forestChestOpened||!forestTreasures.every(t=>(progress.forestTreasures??[]).includes(t.name))} onClick={()=>setProgress(p=>p.forestChestOpened||!forestTreasures.every(t=>(p.forestTreasures??[]).includes(t.name))?p:{...p,forestChestOpened:true,coins:p.coins+100})}>{progress.forestChestOpened?"Chest opened":"Unlock treasure chest (+100 BC)"}</button></div>}
