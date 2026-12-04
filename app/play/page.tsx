@@ -468,6 +468,7 @@ export default function PlayPage() {
         cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
         keys!: Record<string, Phaser.Input.Keyboard.Key>;
 
+        playerShadow!: Phaser.GameObjects.Ellipse;
         lastNearby = "";
         destination: { x: number; y: number } | null = null;
         destinationPlace: Place | null = null;
@@ -638,8 +639,11 @@ export default function PlayPage() {
               this.textures.exists(npc.image) ? npc.image : "player"
             );
 
-            sprite.setScale(55 / sprite.height);
+            const height = world === "animal" ? (npc.name === "King Leon" ? 76 : npc.name === "Bruno" || npc.name === "Milo" ? 52 : 42) : 72;
+            sprite.setScale(height / sprite.height);
+            sprite.setOrigin(0.5, 1);
             sprite.setDepth(npc.y);
+            this.add.ellipse(npc.x, npc.y - 3, height * 0.48, 12, 0x26382d, 0.25).setDepth(npc.y - 1);
             const talk = () => {
               if (dialogueOpen.current) return;
               dialogueOpen.current = true;
@@ -652,7 +656,7 @@ export default function PlayPage() {
 
             this.add.text(
               npc.x,
-              npc.y - 40,
+              npc.y - height - 12,
               npc.name,
               {
                 fontSize: "13px",
@@ -672,6 +676,8 @@ export default function PlayPage() {
             this.player.height
           );
 
+          this.playerShadow = this.add.ellipse(spawn.x, spawn.y - 3, 34, 12, 0x26382d, 0.28);
+          this.player.setOrigin(0.5, 1);
           this.player.setDepth(spawn.y);
           this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
 
@@ -713,7 +719,7 @@ export default function PlayPage() {
 
           if (dialogueOpen.current) return;
 
-          const speed = 150 * delta / 1000;
+          const speed = 175 * Math.min(delta, 50) / 1000;
 
           let dx = 0;
           let dy = 0;
@@ -760,6 +766,8 @@ export default function PlayPage() {
           if (!blocked(this.player.x, nextY)) this.player.y = nextY;
 
           this.player.setDepth(this.player.y);
+          this.playerShadow.setPosition(this.player.x, this.player.y - 3).setDepth(this.player.y - 1);
+          this.player.setAngle(dx || dy ? Math.sin(_time / 85) * 2 : 0);
           if (dx < 0) this.player.setFlipX(true);
           if (dx > 0) this.player.setFlipX(false);
 
