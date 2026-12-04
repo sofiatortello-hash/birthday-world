@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten";
+type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten" | "farm";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
@@ -17,6 +17,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  farm:[{name:"Return to Town",x:480,y:520},{name:"Garden Plot",x:240,y:320},{name:"Chicken Coop",x:740,y:320},{name:"Produce Stand",x:480,y:180}],
   forgotten:[{name:"Return to Forest",x:480,y:520},{name:"Dusty Album",x:180,y:330},{name:"Broken Clock",x:750,y:350},{name:"Forgotten Spirit",x:480,y:180}],
   mushroom:[{name:"Return to Forest",x:480,y:520},{name:"Mooncap",x:190,y:330},{name:"Sunspore",x:760,y:350},{name:"Fairy Ring",x:480,y:180}],
   mountain:[{name:"Return to Forest",x:480,y:520},{name:"Blue Crystal",x:180,y:340},{name:"Violet Crystal",x:750,y:350},{name:"Mountain Shrine",x:480,y:150}],
@@ -31,6 +32,7 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410},{name:"Hidden Grove",x:820,y:100}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
+  farm:[[740,210,140,90]],
   forgotten:[[180,150,170,100],[780,150,170,100]],
   mushroom:[[180,140,120,80],[780,140,120,80]],
   mountain:[[180,190,180,100],[780,190,180,100]],
@@ -316,6 +318,9 @@ const storyTasks: Record<string, [contact: string, action: string, result: strin
 type Progress = {
   archiveRead?: boolean;
   beachShells?: string[];
+  farmPlantedAt?: number;
+  farmProduce?: number;
+  farmFedAt?: number;
   forgottenClues?: string[];
   forgottenChoice?: "remember"|"release";
   mushroomFinds?: string[];
@@ -859,6 +864,14 @@ export default function PlayPage() {
                   floor.fillRect(48 + column * 32, 61 + row * 32, 32, 32);
                 }
               }
+            }
+            if(room==="farm"){
+              floor.fillStyle(0x8da76e).fillRect(0,0,960,600);
+              floor.fillStyle(0xd4bc8d).fillRect(440,100,80,500).fillRect(170,300,650,65);
+              for(let i=0;i<4;i++){floor.fillStyle(0x8c644c).fillRect(110+i*65,170,48,115);for(let j=0;j<4;j++)floor.fillStyle(0xb28a62).fillRect(115+i*65,180+j*25,38,3);}
+              floor.fillStyle(0xb98569).fillRect(670,165,140,90);floor.fillStyle(0x875b58).fillTriangle(650,170,740,100,830,170);
+              floor.fillStyle(0x765344).fillRect(725,215,30,40);
+              floor.fillStyle(0xf4e2bd).fillEllipse(730,310,22,15);floor.fillStyle(0xf4e2bd).fillCircle(740,302,8);floor.fillStyle(0xd5a15a).fillRect(746,302,5,3);
             }
             if(room==="forgotten"){
               floor.fillStyle(0x515e58).fillRect(0,0,960,600);
@@ -1697,7 +1710,7 @@ export default function PlayPage() {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : room==="forgotten" ? "The Forgotten Village" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : room==="farm" ? "Birthday Farm" : room==="forgotten" ? "The Forgotten Village" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -2012,6 +2025,10 @@ export default function PlayPage() {
                   {baking.phase==="lost" && <p>Oops! The ingredients got mixed up. Start a new recipe to try again.</p>}
                   <button className={optionClass} onClick={()=>setBaking(null)}>Close minigame</button>
                 </div>}</>}
+                {place.name === "Birthday Market" && <button className={optionClass} onClick={()=>enterRoom("farm")}>Visit Birthday Farm</button>}
+                {place.name==="Garden Plot" && <><p>Plant seeds for 5 BC. Crops mature after one minute.</p><button className={optionClass} disabled={!!progress.farmPlantedAt||progress.coins<5} onClick={()=>setProgress(p=>p.farmPlantedAt||p.coins<5?p:{...p,coins:p.coins-5,farmPlantedAt:Date.now()})}>Plant seeds (5 BC)</button><button className={optionClass} onClick={()=>setProgress(p=>p.farmPlantedAt&&Date.now()-p.farmPlantedAt>=60000?{...p,farmPlantedAt:undefined,farmProduce:(p.farmProduce??0)+3}:p)}>Harvest when ready</button><p>{progress.farmPlantedAt?"Seeds planted. Return after one minute.":"Plot ready for planting."}</p></>}
+                {place.name==="Chicken Coop" && <><p>Feed the chicken for 5 BC to collect an egg. Available once per minute.</p><button className={optionClass} onClick={()=>setProgress(p=>p.coins<5||Date.now()-(p.farmFedAt??0)<60000?p:{...p,coins:p.coins-5,farmFedAt:Date.now(),farmProduce:(p.farmProduce??0)+1})}>Feed chicken and collect egg (5 BC)</button></>}
+                {place.name==="Produce Stand" && <><p>Produce in basket: {progress.farmProduce??0}</p><button className={optionClass} disabled={!progress.farmProduce} onClick={()=>setProgress(p=>({...p,coins:p.coins+(p.farmProduce??0)*10,farmProduce:0}))}>Sell produce (10 BC each)</button></>}
                 {place.name === "Lake Dock" && <button className={optionClass} onClick={()=>enterRoom("beach")}>Follow the coastal path to Secret Beach</button>}
                 {["Pink Shell","Pearl Shell","Golden Shell"].includes(place.name) && <button className={optionClass} disabled={progress.beachShells?.includes(place.name)} onClick={()=>setProgress(p=>p.beachShells?.includes(place.name)?p:{...p,beachShells:[...(p.beachShells??[]),place.name],coins:p.coins+15})}>{progress.beachShells?.includes(place.name)?"Collected":"Collect shell (+15 BC)"}</button>}
                 {place.name==="Message Bottle" && <>{(progress.beachShells?.length??0)<3?<p>Three shells are drawn on the bottle. Find them along the shore.</p>:progress.beachWish?<p>Your decision has been recorded.</p>:<><p>A forgotten birthday invitation lies inside. Return it to the village or keep it as a memory?</p><button className={optionClass} onClick={()=>setProgress(p=>p.beachWish?p:{...p,beachWish:"return",coins:p.coins+60})}>Return the invitation (+60 BC)</button><button className={optionClass} onClick={()=>setProgress(p=>p.beachWish?p:{...p,beachWish:"keep",coins:p.coins+40,energy:100})}>Keep the memory (+40 BC, restore energy)</button></>}</>}
