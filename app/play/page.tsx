@@ -312,6 +312,7 @@ type Progress = {
   accessory?: string;
   relationships?: Record<string, number>;
   greeted?: string[];
+  friendshipMemories?: string[];
 };
 
 const initialProgress: Progress = {
@@ -328,6 +329,14 @@ const initialProgress: Progress = {
   completedEndings: [],
 };
 
+const friendshipLevel = (n:number) => n>=80?"Best friends":n>=60?"Close friends":n>=40?"Good friends":n>=20?"Friends":"Acquaintances";
+const friendshipSecrets: Record<string,string> = {
+ Lily:"I keep a recipe for a cake that reminds me of my childhood. One day I want to bake it for the whole town.",
+ Oliver:"The old clock hides a compartment. I wonder who left it there.",
+ Luna:"I sometimes leave invitations by the lake for people who feel forgotten.",
+ Theo:"I found strange footprints near the woods. They were much bigger than mine.",
+ Hazel:"Even magic cannot decide how a love story ends. That choice belongs to you."
+};
 const relationshipKey = (npc:NPC) => `${npc.guest?"guest":"resident"}:${npc.name}:${npc.image}`;
 const accessories = [{name:"Rose Bow",price:60,color:0xd98da5},{name:"Golden Crown",price:120,color:0xeac36a},{name:"Forest Bow",price:80,color:0x83b28a}];
 const SAVE_KEY = "birthday-world-animal-v1";
@@ -1640,7 +1649,10 @@ export default function PlayPage() {
                 </div>
 
                 {world==="town" && <div className="mb-3 rounded-lg bg-[#40354c] p-3">
-                  <p>Friendship: {progress.relationships?.[relationshipKey(activeNPC)]??0}/100</p>
+                  <p>Friendship: {progress.relationships?.[relationshipKey(activeNPC)]??0}/100 · {friendshipLevel(progress.relationships?.[relationshipKey(activeNPC)]??0)}</p>
+                  {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=40 && <button className={optionClass} onClick={()=>setMessage((!activeNPC.guest && friendshipSecrets[activeNPC.name]) || "I'm really glad we became friends.")}>Share a personal story</button>}
+                  {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=60 && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes(relationshipKey(activeNPC))} onClick={()=>{const key=relationshipKey(activeNPC);setProgress(p=>(p.friendshipMemories??[]).includes(key)||(p.relationships?.[key]??0)<60?p:{...p,friendshipMemories:[...(p.friendshipMemories??[]),key],coins:p.coins+40});setMessage("Let's make a birthday memory together. Here is a little gift for your next adventure!");}}>Make a birthday memory (+40 BC)</button>}
+                  {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=80 && <button className={optionClass} onClick={()=>setMessage("Whatever adventure you choose, you'll always have a friend here.")}>Promise to stay friends</button>}
                   <div className="my-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-[#d99bb5]" style={{width:`${progress.relationships?.[relationshipKey(activeNPC)]??0}%`}} /></div>
                   <button className={optionClass} disabled={(progress.greeted??[]).includes(relationshipKey(activeNPC))} onClick={()=>{const key=relationshipKey(activeNPC);setProgress(p=>(p.greeted??[]).includes(key)?p:{...p,greeted:[...(p.greeted??[]),key],relationships:{...p.relationships,[key]:Math.min(100,(p.relationships?.[key]??0)+10)}});setMessage("It's lovely to spend some time together.");}}>Get to know each other (+10 friendship)</button>
                   {["Wrapped Gift","Flower Bouquet"].filter(item=>inventory.includes(item)).map(item=><button key={item} className={optionClass} disabled={(progress.relationships?.[relationshipKey(activeNPC)]??0)>=100} onClick={()=>giveSocialGift(activeNPC,item)}>Give {item}</button>)}
