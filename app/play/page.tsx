@@ -448,11 +448,14 @@ export default function PlayPage() {
     let game: import("phaser").Game | undefined;
     let cancelled = false;
 
-    const currentNPCs = world === "animal" ? animals : room === "town" ? [...humans, ...(party?.guests ?? [])] : [];
-    const places = world === "animal" ? [] : roomFeatures[room];
-    const obstacles = world === "animal" ? [] : obstaclesByRoom[room];
     const expanded = world === "town" && room === "town";
-    const zoom = expanded ? 1.65 : 1;
+    const factor = expanded ? 2 : 1;
+    const mapWidth = 960 * factor, mapHeight = 600 * factor;
+    const scalePlace = <T extends Place>(p: T): T => ({ ...p, x: p.x * factor, y: p.y * factor });
+    const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans, ...(party?.guests ?? [])] : []).map(scalePlace);
+    const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
+    const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
+    const zoom = expanded ? 1.25 : 1;
     const blocked = (px: number, py: number) => obstacles.some(([x, y, w, h]) => Math.abs(px - x) < w / 2 && Math.abs(py - y) < h / 2);
 
     async function startGame() {
@@ -494,18 +497,18 @@ export default function PlayPage() {
         }
 
         create() {
-          this.cameras.main.setBounds(0, 0, 960, 600);
+          this.cameras.main.setBounds(0, 0, mapWidth, mapHeight);
           this.cameras.main.setZoom(zoom);
-          this.add.image(480, 300, "map")
-            .setDisplaySize(960, 600)
+          this.add.image(mapWidth / 2, mapHeight / 2, "map")
+            .setDisplaySize(mapWidth, mapHeight)
             .setInteractive()
             .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
               if (dialogueOpen.current) return;
               const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
               this.destinationPlace = null;
               this.destination = {
-                x: Phaser.Math.Clamp(point.x, 30, 930),
-                y: Phaser.Math.Clamp(point.y, 45, 555),
+                x: Phaser.Math.Clamp(point.x, 30, mapWidth - 30),
+                y: Phaser.Math.Clamp(point.y, 45, mapHeight - 45),
               };
             });
 
@@ -564,7 +567,7 @@ export default function PlayPage() {
           places.forEach((marker) => {
             this.add.text(marker.x, marker.y, marker.name, {
               fontSize: "14px", color: "#fff0be", backgroundColor: "#49304a", padding: { x: 7, y: 4 },
-            }).setOrigin(0.5).setDepth(2000).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
+            }).setOrigin(0.5).setDepth(4000).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
               if (dialogueOpen.current) return;
               if (Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) > 65) {
                 this.destinationPlace = marker;
@@ -588,6 +591,7 @@ export default function PlayPage() {
               if (dialogueOpen.current) return;
               dialogueOpen.current = true;
               this.destination = null;
+              this.destinationPlace = null;
               setActiveNPC(npc);
               setMessage("");
             };
@@ -603,11 +607,11 @@ export default function PlayPage() {
                 backgroundColor: "#29283d",
                 padding: { x: 5, y: 3 },
               }
-            ).setOrigin(0.5).setDepth(2000)
+            ).setOrigin(0.5).setDepth(4000)
               .setInteractive({ useHandCursor: true }).on("pointerdown", talk);
           });
 
-          const spawn = world === "animal" ? { x: 480, y: 350 } : room === "town" ? townReturn.current ?? { x: 208, y: 510 } : { x: 480, y: 475 };
+          const spawn = world === "animal" ? { x: 480, y: 350 } : room === "town" ? townReturn.current ?? { x: 208 * factor, y: 510 * factor } : { x: 480, y: 475 };
           this.player = this.add.image(spawn.x, spawn.y, "player");
 
           this.player.setScale(
@@ -697,8 +701,8 @@ export default function PlayPage() {
 
           const length = Math.hypot(dx, dy) || 1;
 
-          const nextX = Phaser.Math.Clamp(this.player.x + dx / length * speed, 35, 925);
-          const nextY = Phaser.Math.Clamp(this.player.y + dy / length * speed, 50, 550);
+          const nextX = Phaser.Math.Clamp(this.player.x + dx / length * speed, 35, mapWidth - 35);
+          const nextY = Phaser.Math.Clamp(this.player.y + dy / length * speed, 50, mapHeight - 50);
           if (!blocked(nextX, this.player.y)) this.player.x = nextX;
           if (!blocked(this.player.x, nextY)) this.player.y = nextY;
 
@@ -777,7 +781,7 @@ export default function PlayPage() {
   }
 
   function enterRoom(nextRoom: Room) {
-    if (room === "town" && place) townReturn.current = place;
+    if (room === "town" && place) townReturn.current = { ...place, y: Math.min(place.y + 60, 1140) };
     dismissPlace();
     setRoom(nextRoom);
   }
