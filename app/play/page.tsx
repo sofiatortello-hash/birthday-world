@@ -557,6 +557,23 @@ export default function PlayPage() {
             fountain.fillStyle(0x9d8d85).fillEllipse(1020,652,76,50);
             fountain.fillStyle(0x6d9da5).fillEllipse(1020,648,62,35);
             fountain.fillStyle(0xd6c5b0).fillRect(1014,625,12,25);
+            // Decorative vegetation uses the same foot-depth convention as actors.
+            for (const [x,y] of [[100,180],[180,310],[100,570],[170,920],[650,1050],[1150,1000],[1580,1040],[1810,950],[1810,240],[1550,180],[1200,120],[620,130]]) {
+              const tree=this.add.graphics().setDepth(y);
+              tree.fillStyle(0x435846,0.35).fillEllipse(x,y-3,76,24);
+              tree.fillStyle(0x745344).fillRect(x-9,y-60,18,60);
+              tree.fillStyle(0x365b48).fillRoundedRect(x-43,y-118,86,82,18);
+              tree.fillStyle(0x527d50).fillRoundedRect(x-34,y-124,68,70,16);
+              tree.fillStyle(0x71975a).fillRoundedRect(x-24,y-116,40,35,10);
+              obstacles.push([x,y-10,28,24]);
+            }
+            for(let i=0;i<85;i++){
+              const x=50+(i*137)%1820,y=50+(i*193)%1100;
+              if(obstacles.some(([ox,oy,w,h])=>Math.abs(x-ox)<w/2+12&&Math.abs(y-oy)<h/2+12))continue;
+              if((x>350&&x<480)||(x>690&&x<830)||(x>1310&&x<1458)||(y>680&&y<830)||(y>910&&y<1040)||(y>290&&y<420))continue;
+              ground.fillStyle(0x4f7950).fillRect(x,y,3,9);
+              ground.fillStyle(i%2?0xe7b7a3:0xf2d28e).fillRect(x-3,y-4,9,6);
+            }
             const hit=this.add.zone(mapWidth/2,mapHeight/2,mapWidth,mapHeight).setDepth(1).setInteractive();
             hit.on("pointerdown",(pointer:Phaser.Input.Pointer)=>{
               if(dialogueOpen.current)return;
