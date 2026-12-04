@@ -414,13 +414,16 @@ export default function PlayPage() {
   const dialogueOpen = useRef(false);
   const touchMove=useRef({x:0,y:0});
   const touchAction=useRef(false);
+  const touchRun=useRef(false);
+  const [runHeld,setRunHeld]=useState(false);
+  function releaseRun(){touchRun.current=false;setRunHeld(false);}
   const [stick,setStick]=useState({x:0,y:0});
   const [touchDevice,setTouchDevice]=useState(false);
   useEffect(()=>{
     const media=window.matchMedia("(pointer: coarse)");
     const sync=()=>setTouchDevice(media.matches||navigator.maxTouchPoints>0);
     sync();media.addEventListener("change",sync);
-    const reset=()=>{touchMove.current={x:0,y:0};setStick({x:0,y:0});touchAction.current=false;};
+    const reset=()=>{touchMove.current={x:0,y:0};setStick({x:0,y:0});touchAction.current=false;touchRun.current=false;setRunHeld(false);};
     window.addEventListener("blur",reset);
     return()=>{media.removeEventListener("change",sync);window.removeEventListener("blur",reset);};
   },[]);
@@ -1081,7 +1084,7 @@ export default function PlayPage() {
           }
           if (dialogueOpen.current) return;
 
-          const running=this.keys.SHIFT.isDown;
+          const running=this.keys.SHIFT.isDown||touchRun.current;
           const speed = (running?255:175) * Math.min(delta, 50) / 1000;
           for(const {npc,sprite,indicator} of this.residents){
             const distance=Math.hypot(this.player.x-npc.x,this.player.y-npc.y);
@@ -1857,7 +1860,7 @@ export default function PlayPage() {
             className="absolute inset-0 touch-none overflow-hidden"
           />
 
-          {touchDevice && !place && !activeNPC && <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-end justify-between px-5" style={{paddingBottom:"env(safe-area-inset-bottom)"}}><div role="group" aria-label="Movement joystick" className="pointer-events-auto relative h-24 w-24 touch-none select-none rounded-full border-2 border-[#e5c29a]/60 bg-[#29283d]/65" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveStick(e);}} onPointerUp={releaseStick} onPointerCancel={releaseStick} onLostPointerCapture={releaseStick}><div className="absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-[#ffe2b0] bg-[#a9858d]/90" style={{transform:`translate(calc(-50% + ${stick.x*25}px),calc(-50% + ${stick.y*25}px))`}}/></div><button className="pointer-events-auto h-16 w-16 touch-none rounded-full border-2 border-[#e5c29a] bg-[#49354b]/90 text-xs font-bold text-[#ffe2b0]" onPointerDown={e=>{e.preventDefault();touchAction.current=true;}}>Interact</button></div>}
+          {touchDevice && !place && !activeNPC && !activeEnding && <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-end justify-between px-5" style={{paddingBottom:"env(safe-area-inset-bottom)"}}><div role="group" aria-label="Movement joystick" className="pointer-events-auto relative h-24 w-24 touch-none select-none rounded-full border-2 border-[#e5c29a]/60 bg-[#29283d]/65" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveStick(e);}} onPointerUp={releaseStick} onPointerCancel={releaseStick} onLostPointerCapture={releaseStick}><div className="absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-[#ffe2b0] bg-[#a9858d]/90" style={{transform:`translate(calc(-50% + ${stick.x*25}px),calc(-50% + ${stick.y*25}px))`}}/></div><div className="pointer-events-auto flex items-end gap-3"><button aria-label="Hold to run" aria-pressed={runHeld} className={`h-14 w-14 touch-none rounded-full border-2 border-[#e5c29a] text-xs font-bold ${runHeld?"bg-[#e5c29a] text-[#29283d]":"bg-[#49354b]/90 text-[#ffe2b0]"}`} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);touchRun.current=true;setRunHeld(true);}} onPointerUp={releaseRun} onPointerCancel={releaseRun} onLostPointerCapture={releaseRun}>Run</button><button className="pointer-events-auto h-16 w-16 touch-none rounded-full border-2 border-[#e5c29a] bg-[#49354b]/90 text-xs font-bold text-[#ffe2b0]" onPointerDown={e=>{e.preventDefault();touchAction.current=true;}}>Interact</button></div></div>}
           {world === "town" && room==="town" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl transition-colors duration-1000" style={{background:night?"rgba(24,25,70,.38)":dusk?"rgba(205,104,63,.20)":dawn?"rgba(247,180,120,.14)":"transparent"}} />}
           {world==="town" && <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-[#29283d]/85 px-3 py-1 text-xs text-[#ffe2b0]">{String(Math.floor(dayMinute/60)).padStart(2,"0")}:{String(dayMinute%60).padStart(2,"0")} · {night?"Night":dusk?"Sunset":dawn?"Sunrise":"Day"}</div>}
 
@@ -2350,6 +2353,7 @@ export default function PlayPage() {
 
               <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4 text-center">
 
+                <div aria-hidden="true" className="pointer-events-none relative mx-auto mb-2 h-8 w-48 overflow-hidden">{Array.from({length:12},(_,i)=><span key={i} className="absolute h-2 w-2 motion-safe:animate-bounce" style={{left:`${i*8}%`,top:`${(i*13)%24}px`,background:["#f3ca83","#e9a6b6","#a6c9ad","#b8a8dc"][i%4],animationDelay:`${i*75}ms`}}/>)}</div>
                 <p className="mb-3 font-bold">
                   ✦ ENDING UNLOCKED ✦
                 </p>
