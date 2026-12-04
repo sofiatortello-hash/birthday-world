@@ -24,7 +24,7 @@ const roomFeatures: Record<Room, Place[]> = {
   magic: [{ name: "Exit", x: 480, y: 520 }, { name: "Cauldron", x: 480, y: 290 }],
   home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 248 }, { name: "Birthday Album", x: 685, y: 310 }, { name: "Writing Desk", x: 170, y: 405 }],
   bakery: [{ name: "Exit", x: 480, y: 520 }, { name: "Bakery Counter", x: 480, y: 260 }, { name: "Recipe Book", x: 710, y: 405 }],
-  forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410}],
+  forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410},{name:"Hidden Grove",x:820,y:100}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
   library: [[480,170,380,70]],
@@ -307,6 +307,7 @@ const storyTasks: Record<string, [contact: string, action: string, result: strin
 
 type Progress = {
   archiveRead?: boolean;
+  forestWish?: "share" | "keep";
   coins: number;
   inventory: string[];
   giftReceived: boolean;
@@ -830,6 +831,11 @@ export default function PlayPage() {
               floor.fillStyle(0x8b7553);
               floor.fillRect(444, 170, 72, 372);
               floor.fillRect(444, 154, 272, 68);
+              floor.fillRect(700,90,150,55);
+              floor.fillStyle(0x426b56).fillEllipse(820,95,120,80);
+              floor.fillStyle(0x84684c).fillRect(813,63,14,44);
+              floor.fillStyle(0x86aa78).fillCircle(820,58,30);
+              for(let i=0;i<7;i++)floor.fillStyle(0xf2d69a).fillCircle(790+i*10,58+(i%3)*12,3);
             }
             if (room === "market") {
               floor.fillStyle(0xc29b77).fillRect(55,65,850,465);
@@ -1932,6 +1938,13 @@ export default function PlayPage() {
                 {place.name==="Trail Sign" && <div className="grid gap-2"><p>Forest treasure hunt: {(progress.forestTreasures??[]).length}/3</p>{forestTreasures.map(t=><p key={t.name}>{(progress.forestTreasures??[]).includes(t.name)?"Found: "+t.name:t.clue}</p>)}<p>Find all three relics and return to Lantern Hollow to unlock the treasure chest.</p></div>}
                 {forestTreasures.filter(t=>t.place===place.name).map(t=><div key={t.name} className="grid gap-2"><p>{(progress.forestTreasures??[]).includes(t.name)?"You already searched this spot.":"Something glimmers nearby."}</p><button className={optionClass} disabled={(progress.forestTreasures??[]).includes(t.name)} onClick={()=>setProgress(p=>(p.forestTreasures??[]).includes(t.name)?p:{...p,forestTreasures:[...(p.forestTreasures??[]),t.name],coins:p.coins+t.reward})}>{(progress.forestTreasures??[]).includes(t.name)?"Collected: "+t.name:"Search for treasure (+"+t.reward+" BC)"}</button></div>)}
                 {place.name==="Lantern Hollow" && <div className="grid gap-2"><p>Ancient treasure chest — {(progress.forestTreasures??[]).length}/3 relics</p><button className={optionClass} disabled={progress.forestChestOpened||!forestTreasures.every(t=>(progress.forestTreasures??[]).includes(t.name))} onClick={()=>setProgress(p=>p.forestChestOpened||!forestTreasures.every(t=>(p.forestTreasures??[]).includes(t.name))?p:{...p,forestChestOpened:true,coins:p.coins+100})}>{progress.forestChestOpened?"Chest opened":"Unlock treasure chest (+100 BC)"}</button></div>}
+                {place.name === "Hidden Grove" && <div className="grid gap-3">
+                  {!progress.archiveRead || !progress.forestChestOpened ? <p>Ancient letters cover the gate. Read the village archive and unlock the forest treasure chest to understand them.</p> : progress.forestWish ? <p>{progress.forestWish==="share"?"Your wish belongs to the whole village.":"You carry a private wish for your next adventure."}</p> : <>
+                    <p>A glowing tree offers one birthday wish. Will you share its magic or keep it for yourself?</p>
+                    <button className={optionClass} onClick={()=>setProgress(p=>p.forestWish?p:{...p,forestWish:"share",coins:p.coins+50,relationships:{...p.relationships,Lily:Math.min(100,(p.relationships?.Lily??0)+10)}})}>Share the wish (+50 BC)</button>
+                    <button className={optionClass} onClick={()=>setProgress(p=>p.forestWish?p:{...p,forestWish:"keep",energy:100,coins:p.coins+75})}>Keep the wish (+75 BC, restore energy)</button>
+                  </>}
+                </div>}
                 {place.name === "Lantern Hollow" && (night && progress.lantern === "lit" ? (
                   <>
                     <p>Salem steps out of the trees. “You followed the lantern. The path beyond this arch only admits animals.”</p>
