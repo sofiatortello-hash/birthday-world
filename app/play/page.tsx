@@ -406,12 +406,17 @@ export default function PlayPage() {
   const townReturn = useRef<Place | null>(null);
   const [room, setRoom] = useState<Room>("town");
   const [place, setPlace] = useState<Place | null>(null);
-  const [night, setNight] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNight((value) => !value), 120_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const [dayMinute,setDayMinute]=useState(480);
+  const night=dayMinute>=1200||dayMinute<360;
+  const setNight=(value:boolean)=>setDayMinute(value?1260:480);
+  const nightRef=useRef(night);
+  useEffect(()=>{nightRef.current=night;},[night]);
+  useEffect(()=>{
+    const timer=window.setInterval(()=>setDayMinute(v=>(v+6)%1440),1000);
+    return ()=>window.clearInterval(timer);
+  },[]);
+  const dusk=dayMinute>=1080&&dayMinute<1200;
+  const dawn=dayMinute>=360&&dayMinute<480;
 
   const [fair,setFair]=useState<{kind:"rings"|"prize"|"memory";target:number;step:number;phase:"show"|"play"|"won"|"lost";sequence:number[]}|null>(null);
   const [ringPosition,setRingPosition]=useState(0);
@@ -550,6 +555,7 @@ export default function PlayPage() {
         lastNearby = "";
         destination: { x: number; y: number } | null = null;
         destinationPlace: Place | null = null;
+        windowLights?: Phaser.GameObjects.Graphics;
         waterArt?: Phaser.GameObjects.Graphics;
         fountainWater?: Phaser.GameObjects.Graphics;
         destinationNPC: NPC | null = null;
@@ -631,6 +637,7 @@ export default function PlayPage() {
             road(700,120,120,650); road(1320,110,128,1010);
             road(360,920,1088,110); road(360,300,1088,110);
             road(900,620,240,230);
+            this.windowLights=this.add.graphics().setDepth(1900);
             const house=(x:number,y:number,w:number,h:number,roof:number)=>{
               const g=this.add.graphics().setDepth(y+h/2);
               const l=x-w/2,t=y-h/2,b=y+h/2;
@@ -947,6 +954,10 @@ export default function PlayPage() {
             setMessage("");
           }
 
+          if(this.windowLights){
+            const g=this.windowLights;g.clear();
+            if(nightRef.current)for(const [x,y,w] of [[416,838,200],[760,506,224],[950,210,220],[1700,780,200]])for(const side of [-1,1]){const wx=x+side*w*.3;g.fillStyle(0xffce76,0.12).fillEllipse(wx,y+20,64,52);g.fillStyle(0xffdf8a,0.22).fillRect(wx-14,y+9,28,24);}
+          }
           if(this.waterArt){
             const g=this.waterArt;g.clear();
             for(let i=0;i<7;i++){const x=365+(i*23)%145,y=405+(i*17)%56;const shift=Math.sin(_time/650+i)*5;g.fillStyle(0xc4ded5,0.35+0.15*Math.sin(_time/500+i)).fillRect(x+shift,y,12,2);}
@@ -1720,7 +1731,8 @@ export default function PlayPage() {
             className="absolute inset-0 touch-none overflow-hidden"
           />
 
-          {world === "town" && night && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl bg-indigo-950/35" />}
+          {world === "town" && room==="town" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl transition-colors duration-1000" style={{background:night?"rgba(24,25,70,.38)":dusk?"rgba(205,104,63,.20)":dawn?"rgba(247,180,120,.14)":"transparent"}} />}
+          {world==="town" && <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-[#29283d]/85 px-3 py-1 text-xs text-[#ffe2b0]">{String(Math.floor(dayMinute/60)).padStart(2,"0")}:{String(dayMinute%60).padStart(2,"0")} · {night?"Night":dusk?"Sunset":dawn?"Sunrise":"Day"}</div>}
 
           {place && (
             <section className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
