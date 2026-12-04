@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall";
+type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
@@ -17,6 +17,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  beach:[{name:"Return to Town",x:480,y:520},{name:"Pink Shell",x:180,y:340},{name:"Pearl Shell",x:730,y:300},{name:"Golden Shell",x:820,y:440},{name:"Message Bottle",x:480,y:270}],
   library: [{name:"Exit",x:480,y:520},{name:"Story Archive",x:480,y:240}],
   florist: [{name:"Exit",x:480,y:520},{name:"Flower Counter",x:480,y:240}],
   hall: [{name:"Exit",x:480,y:520},{name:"Celebration Board",x:480,y:240}],
@@ -27,6 +28,7 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410},{name:"Hidden Grove",x:820,y:100}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
+  beach:[[480,100,960,240]],
   library: [[480,170,380,70]],
   florist: [[480,170,300,70]],
   hall: [[480,170,340,70]],
@@ -307,6 +309,8 @@ const storyTasks: Record<string, [contact: string, action: string, result: strin
 
 type Progress = {
   archiveRead?: boolean;
+  beachShells?: string[];
+  beachWish?: "return"|"keep";
   forestWish?: "share" | "keep";
   coins: number;
   inventory: string[];
@@ -843,6 +847,14 @@ export default function PlayPage() {
                   floor.fillRect(48 + column * 32, 61 + row * 32, 32, 32);
                 }
               }
+            }
+            if(room==="beach"){
+              floor.fillStyle(0xe6ca97).fillRect(0,0,960,600);
+              floor.fillStyle(0x558f9e).fillRect(0,0,960,205);
+              for(let x=0;x<960;x+=24){floor.fillStyle(0xa8d4cc).fillRect(x,190+(x%48)/6,24,18);floor.fillStyle(0xf8e9ce).fillRect(x,208+(x%48)/6,24,4);}
+              for(let i=0;i<65;i++)floor.fillStyle(0xc6a978,.6).fillRect(30+(i*137)%900,240+(i*83)%330,3,2);
+              for(const [x,y] of [[180,340],[730,300],[820,440]]){floor.fillStyle(0xb97f83).fillRect(x-8,y-6,16,9);floor.fillStyle(0xf5d8c2).fillRect(x-5,y-9,10,8);}
+              floor.fillStyle(0x6d9e91).fillRoundedRect(473,251,14,24,4);floor.fillStyle(0xd5b18a).fillRect(477,246,6,6);
             }
             if (forest) {
               floor.fillStyle(0x8b7553);
@@ -1652,7 +1664,7 @@ export default function PlayPage() {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -1967,6 +1979,9 @@ export default function PlayPage() {
                   {baking.phase==="lost" && <p>Oops! The ingredients got mixed up. Start a new recipe to try again.</p>}
                   <button className={optionClass} onClick={()=>setBaking(null)}>Close minigame</button>
                 </div>}</>}
+                {place.name === "Lake Dock" && <button className={optionClass} onClick={()=>enterRoom("beach")}>Follow the coastal path to Secret Beach</button>}
+                {["Pink Shell","Pearl Shell","Golden Shell"].includes(place.name) && <button className={optionClass} disabled={progress.beachShells?.includes(place.name)} onClick={()=>setProgress(p=>p.beachShells?.includes(place.name)?p:{...p,beachShells:[...(p.beachShells??[]),place.name],coins:p.coins+15})}>{progress.beachShells?.includes(place.name)?"Collected":"Collect shell (+15 BC)"}</button>}
+                {place.name==="Message Bottle" && <>{(progress.beachShells?.length??0)<3?<p>Three shells are drawn on the bottle. Find them along the shore.</p>:progress.beachWish?<p>Your decision has been recorded.</p>:<><p>A forgotten birthday invitation lies inside. Return it to the village or keep it as a memory?</p><button className={optionClass} onClick={()=>setProgress(p=>p.beachWish?p:{...p,beachWish:"return",coins:p.coins+60})}>Return the invitation (+60 BC)</button><button className={optionClass} onClick={()=>setProgress(p=>p.beachWish?p:{...p,beachWish:"keep",coins:p.coins+40,energy:100})}>Keep the memory (+40 BC, restore energy)</button></>}</>}
                 {place.name === "Lake Dock" && <div className="my-3 rounded-xl border border-[#8db9bc] bg-[#284452] p-4">
                   <h3 className="font-bold">Birthday Fishing</h3>
                   <div className="relative my-3 h-24 overflow-hidden rounded-lg bg-[#527f92]">
