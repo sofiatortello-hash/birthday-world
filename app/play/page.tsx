@@ -13,6 +13,7 @@ const townPlaces: Place[] = [
   { name: "The Enchanted Cauldron", x: 475, y: 160 },
   { name: "Birthday Market", x: 850, y: 445 },
   { name: "Birthday Fair", x: 590, y: 520 },
+  { name: "Library", x: 290, y: 150 }, { name: "Flower Shop", x: 610, y: 300 }, { name: "Town Hall", x: 790, y: 210 },
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
@@ -750,6 +751,13 @@ export default function PlayPage() {
             if (this.textures.exists("village-bakery")) { const sprite = this.add.image(760,578,"village-bakery").setOrigin(0.5,1).setDepth(578); sprite.setScale(224/sprite.width); } else { house(760,506,224,144,0xb77954); }
             if (this.textures.exists("village-house-purple")) { const sprite = this.add.image(950,278,"village-house-purple").setOrigin(0.5,1).setDepth(278); sprite.setScale(220/sprite.width); } else { house(950,210,220,136,0x75658d); }
             if (this.textures.exists("village-gift-shop")) { const sprite = this.add.image(1700,850,"village-gift-shop").setOrigin(0.5,1).setDepth(850); sprite.setScale(200/sprite.width); } else { house(1700,780,200,140,0x8a665e); }
+            for (const [key,x,y,w] of [["library",580,260,170],["flower-shop",1220,560,170],["town-hall",1580,380,190]] as const) {
+              if (this.textures.exists("village-"+key)) {
+                const sprite=this.add.image(x,y,"village-"+key).setOrigin(0.5,1).setDepth(y);
+                sprite.setScale(w/sprite.width);
+                obstacles.push([x,y-45,w-24,78]);
+              }
+            }
             ground.fillStyle(0x4b777e).fillRoundedRect(333,372,210,120,24);
             ground.fillStyle(0x78a5a5).fillRoundedRect(345,384,186,96,18);
             ground.fillStyle(0x3e666b).fillRoundedRect(351,390,174,84,15);
@@ -1832,11 +1840,13 @@ export default function PlayPage() {
                   {brewRecipes.map(r=><p key={r.name} className="text-sm">{(progress.discoveredBrews??[]).includes(r.name)?r.name+": "+r.ingredients.join(" + "):"Hint: "+r.hint}</p>)}
                   <p className="text-xs">Discovery rewards are granted once per adventure. Transformation potions remain in the witches' shop.</p>
                 </div>}
+                {place.name === "Library" && <><p>The village archive holds stories about mysterious potions and forgotten birthday wishes.</p><p>Ask the witches about potions, or follow Theo’s lantern toward the forest to discover hidden stories.</p></>}
+                {place.name === "Town Hall" && <><p>Welcome to Birthday World! Visit the fair, meet the residents and help prepare the celebration.</p><p>Completed endings: {progress.completedEndings.length}</p></>}
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={() => enterRoom("market")}>Enter the birthday market</button>}
                 {place.name === "Cafe Corner" && <><p>Welcome to the market café. Help prepare a birthday table and earn 80 BC once per adventure.</p><button className={optionClass} disabled={progress.cafeShiftDone || energy<20} onClick={() => setProgress(p => p.cafeShiftDone || (p.energy??100)<20 ? p : {...p,coins:p.coins+80,energy:(p.energy??100)-20,cafeShiftDone:true})}>{progress.cafeShiftDone ? "Table ready — reward collected" : "Help arrange the birthday table (+80 BC, −20 energy)"}</button><button className={optionClass} disabled={energy>=100 || coins<10} onClick={()=>setProgress(p=>p.coins<10||(p.energy??100)>=100?p:{...p,coins:p.coins-10,energy:Math.min(100,(p.energy??100)+30)})}>Enjoy a hot chocolate (+30 energy, 10 BC)</button></>}
                 {place.name === "Clothing Counter" && <><p>Choose a birthday accessory. Purchased accessories stay in your wardrobe.</p>{accessories.map(a=><button key={a.name} className={optionClass} disabled={!(progress.wardrobe??[]).includes(a.name)&&coins<a.price} onClick={()=>setProgress(p=>(p.wardrobe??[]).includes(a.name)?{...p,accessory:a.name}:p.coins<a.price?p:{...p,coins:p.coins-a.price,wardrobe:[...(p.wardrobe??[]),a.name],accessory:a.name})}>{a.name} — {progress.accessory===a.name?"Equipped":(progress.wardrobe??[]).includes(a.name)?"Equip":a.price+" BC"}</button>)}<button className={optionClass} onClick={()=>setProgress(p=>({...p,accessory:undefined}))}>Remove accessory</button></>}
                 {place.name === "Gift Counter" && <><p>Choose a wrapped birthday gift. Price: 50 BC.</p><button className={optionClass} disabled={coins < 50 || inventory.includes("Wrapped Gift")} onClick={() => setProgress(p => p.coins < 50 || p.inventory.includes("Wrapped Gift") ? p : {...p,coins:p.coins-50,inventory:[...p.inventory,"Wrapped Gift"]})}>{inventory.includes("Wrapped Gift") ? "Gift purchased" : "Buy wrapped gift"}</button></>}
-                {place.name === "Flower Counter" && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
+                {(place.name === "Flower Counter" || place.name === "Flower Shop") && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
                 {Object.entries(personalQuests).filter(([name,q])=>q.place===place.name&&progress.personalQuests?.[name]==="started").map(([name,q])=><button key={name} className={optionClass} onClick={()=>{setProgress(p=>p.personalQuests?.[name]!=="started"?p:{...p,personalQuests:{...p.personalQuests,[name]:"found"}});setNotice(q.clue+" Return to "+name+".");dismissPlace();}}>Investigate: {q.title}</button>)}
                 {place.name === "Home" && <button className={optionClass} onClick={() => enterRoom("home")}>Enter your home</button>}
                 {place.name === "Bakery" && <button className={optionClass} onClick={() => enterRoom("bakery")}>Go inside the bakery</button>}
