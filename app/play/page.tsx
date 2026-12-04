@@ -320,6 +320,7 @@ type Progress = {
   friendshipMemories?: string[];
   bakingRewarded?: boolean;
   caughtFish?: string[];
+  discoveredBrews?: string[];
   personalQuests?: Record<string, "started"|"found"|"complete">;
 };
 
@@ -342,6 +343,12 @@ const personalQuests: Record<string,{place:string;title:string;clue:string;rewar
  Luna:{place:"Lake Dock",title:"Forgotten Invitations",clue:"A bundle of invitations rests beneath a loose dock plank.",reward:80},
  Theo:{place:"Forest Trail",title:"Giant Footprints",clue:"Three enormous footprints lead toward the forest.",reward:100}
 };
+const brewIngredients=["Moon Petal","Forest Moss","Star Dust","Crystal Water"];
+const brewRecipes=[
+ {ingredients:["Moon Petal","Crystal Water"],name:"Moonlight Tonic",hint:"A flower that blooms at night needs pure water.",effect:"Restore 30 energy"},
+ {ingredients:["Forest Moss","Star Dust"],name:"Forest Fortune",hint:"Combine the earth of the forest with the light of the sky.",effect:"Earn 40 BC"},
+ {ingredients:["Moon Petal","Star Dust"],name:"Dream Elixir",hint:"Bring the moon and stars together.",effect:"Discover a magical memory and earn 25 BC"}
+];
 const friendshipLevel = (n:number) => n>=80?"Best friends":n>=60?"Close friends":n>=40?"Good friends":n>=20?"Friends":"Acquaintances";
 const friendshipSecrets: Record<string,string> = {
  Lily:"I keep a recipe for a cake that reminds me of my childhood. One day I want to bake it for the whole town.",
@@ -391,6 +398,8 @@ export default function PlayPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const [brewSelection,setBrewSelection]=useState<string[]>([]);
+  const [brewResult,setBrewResult]=useState("");
   const [fishing,setFishing]=useState<"idle"|"waiting"|"bite"|"missed"|"caught">("idle");
   const [fishName,setFishName]=useState("");
   useEffect(()=>{
@@ -966,6 +975,8 @@ export default function PlayPage() {
   function dismissPlace() {
     setBaking(null);
     setFishing("idle");
+    setBrewSelection([]);
+    setBrewResult("");
     dialogueOpen.current = false;
     setPlace(null);
   }
@@ -1588,7 +1599,18 @@ export default function PlayPage() {
               <div className="grid max-h-full w-full gap-2 overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
                 <h2 className="text-xl font-bold">{place.name}</h2>
                 {place.name === "The Enchanted Cauldron" && <><p>Four witches keep their curious remedies and secrets inside.</p><button className={optionClass} onClick={() => enterRoom("magic")}>Enter the magic shop</button></>}
-                {place.name === "Cauldron" && <p>A pale green potion bubbles quietly. Speak to the witches to discover their catalogue.</p>}
+                {place.name === "Cauldron" && <div className="grid gap-3 rounded-xl border border-[#a998ce] bg-[#39304e] p-4">
+                  <h3 className="font-bold">Cauldron Alchemy</h3>
+                  <div className="relative mx-auto h-24 w-32" aria-hidden="true"><div className="absolute bottom-0 h-16 w-full rounded-b-[40px] rounded-t-xl border-4 border-[#716680] bg-[#252334]"/><div className="absolute top-6 h-5 w-full rounded-[50%] bg-[#83c8a1]"/><div className="absolute left-8 top-1 h-3 w-3 animate-bounce rounded-full bg-[#b8edb9]"/><div className="absolute right-8 top-3 h-2 w-2 animate-pulse rounded-full bg-[#b8edb9]"/></div>
+                  <p>Choose two different ingredients. Discover all three recipes using the witches' clues.</p>
+                  <div className="grid grid-cols-2 gap-2">{brewIngredients.map(item=><button key={item} aria-pressed={brewSelection.includes(item)} className={optionClass} onClick={()=>setBrewSelection(old=>old.includes(item)?old.filter(x=>x!==item):old.length<2?[...old,item]:[old[1],item])}>{brewSelection.includes(item)?"✓ ":""}{item}</button>)}</div>
+                  <p>Selected: {brewSelection.join(" + ")||"None"}</p>
+                  <button className={optionClass} disabled={brewSelection.length!==2} onClick={()=>{const recipe=brewRecipes.find(r=>r.ingredients.every(i=>brewSelection.includes(i)));if(!recipe){setBrewResult("A puff of purple smoke! No recipe discovered. Try another combination.");setBrewSelection([]);return;}const known=(progress.discoveredBrews??[]).includes(recipe.name);setBrewResult(known?recipe.name+" — already discovered.":recipe.name+" — "+recipe.effect+"!");setProgress(p=>(p.discoveredBrews??[]).includes(recipe.name)?p:{...p,discoveredBrews:[...(p.discoveredBrews??[]),recipe.name],energy:recipe.name==="Moonlight Tonic"?Math.min(100,(p.energy??100)+30):p.energy,coins:p.coins+(recipe.name==="Forest Fortune"?40:recipe.name==="Dream Elixir"?25:0)});setBrewSelection([]);}}>Brew potion</button>
+                  <p aria-live="polite">{brewResult}</p>
+                  <p>Recipe book: {(progress.discoveredBrews??[]).length}/3</p>
+                  {brewRecipes.map(r=><p key={r.name} className="text-sm">{(progress.discoveredBrews??[]).includes(r.name)?r.name+": "+r.ingredients.join(" + "):"Hint: "+r.hint}</p>)}
+                  <p className="text-xs">Discovery rewards are granted once per adventure. Transformation potions remain in the witches' shop.</p>
+                </div>}
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={() => enterRoom("market")}>Enter the birthday market</button>}
                 {place.name === "Cafe Corner" && <><p>Welcome to the market café. Help prepare a birthday table and earn 80 BC once per adventure.</p><button className={optionClass} disabled={progress.cafeShiftDone || energy<20} onClick={() => setProgress(p => p.cafeShiftDone || (p.energy??100)<20 ? p : {...p,coins:p.coins+80,energy:(p.energy??100)-20,cafeShiftDone:true})}>{progress.cafeShiftDone ? "Table ready — reward collected" : "Help arrange the birthday table (+80 BC, −20 energy)"}</button><button className={optionClass} disabled={energy>=100 || coins<10} onClick={()=>setProgress(p=>p.coins<10||(p.energy??100)>=100?p:{...p,coins:p.coins-10,energy:Math.min(100,(p.energy??100)+30)})}>Enjoy a hot chocolate (+30 energy, 10 BC)</button></>}
                 {place.name === "Clothing Counter" && <><p>Choose a birthday accessory. Purchased accessories stay in your wardrobe.</p>{accessories.map(a=><button key={a.name} className={optionClass} disabled={!(progress.wardrobe??[]).includes(a.name)&&coins<a.price} onClick={()=>setProgress(p=>(p.wardrobe??[]).includes(a.name)?{...p,accessory:a.name}:p.coins<a.price?p:{...p,coins:p.coins-a.price,wardrobe:[...(p.wardrobe??[]),a.name],accessory:a.name})}>{a.name} — {progress.accessory===a.name?"Equipped":(progress.wardrobe??[]).includes(a.name)?"Equip":a.price+" BC"}</button>)}<button className={optionClass} onClick={()=>setProgress(p=>({...p,accessory:undefined}))}>Remove accessory</button></>}
