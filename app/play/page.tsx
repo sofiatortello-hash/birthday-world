@@ -313,6 +313,7 @@ type Progress = {
   relationships?: Record<string, number>;
   greeted?: string[];
   friendshipMemories?: string[];
+  personalQuests?: Record<string, "started"|"found"|"complete">;
 };
 
 const initialProgress: Progress = {
@@ -329,6 +330,11 @@ const initialProgress: Progress = {
   completedEndings: [],
 };
 
+const personalQuests: Record<string,{place:string;title:string;clue:string;reward:number}> = {
+ Oliver:{place:"Square",title:"The Clock's Secret",clue:"Inside a hidden compartment you discover an old birthday invitation.",reward:90},
+ Luna:{place:"Lake Dock",title:"Forgotten Invitations",clue:"A bundle of invitations rests beneath a loose dock plank.",reward:80},
+ Theo:{place:"Forest Trail",title:"Giant Footprints",clue:"Three enormous footprints lead toward the forest.",reward:100}
+};
 const friendshipLevel = (n:number) => n>=80?"Best friends":n>=60?"Close friends":n>=40?"Good friends":n>=20?"Friends":"Acquaintances";
 const friendshipSecrets: Record<string,string> = {
  Lily:"I keep a recipe for a cake that reminds me of my childhood. One day I want to bake it for the whole town.",
@@ -1563,12 +1569,13 @@ export default function PlayPage() {
                 {place.name === "Clothing Counter" && <><p>Choose a birthday accessory. Purchased accessories stay in your wardrobe.</p>{accessories.map(a=><button key={a.name} className={optionClass} disabled={!(progress.wardrobe??[]).includes(a.name)&&coins<a.price} onClick={()=>setProgress(p=>(p.wardrobe??[]).includes(a.name)?{...p,accessory:a.name}:p.coins<a.price?p:{...p,coins:p.coins-a.price,wardrobe:[...(p.wardrobe??[]),a.name],accessory:a.name})}>{a.name} — {progress.accessory===a.name?"Equipped":(progress.wardrobe??[]).includes(a.name)?"Equip":a.price+" BC"}</button>)}<button className={optionClass} onClick={()=>setProgress(p=>({...p,accessory:undefined}))}>Remove accessory</button></>}
                 {place.name === "Gift Counter" && <><p>Choose a wrapped birthday gift. Price: 50 BC.</p><button className={optionClass} disabled={coins < 50 || inventory.includes("Wrapped Gift")} onClick={() => setProgress(p => p.coins < 50 || p.inventory.includes("Wrapped Gift") ? p : {...p,coins:p.coins-50,inventory:[...p.inventory,"Wrapped Gift"]})}>{inventory.includes("Wrapped Gift") ? "Gift purchased" : "Buy wrapped gift"}</button></>}
                 {place.name === "Flower Counter" && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
+                {Object.entries(personalQuests).filter(([name,q])=>q.place===place.name&&progress.personalQuests?.[name]==="started").map(([name,q])=><button key={name} className={optionClass} onClick={()=>{setProgress(p=>p.personalQuests?.[name]!=="started"?p:{...p,personalQuests:{...p.personalQuests,[name]:"found"}});setNotice(q.clue+" Return to "+name+".");dismissPlace();}}>Investigate: {q.title}</button>)}
                 {place.name === "Home" && <button className={optionClass} onClick={() => enterRoom("home")}>Enter your home</button>}
                 {place.name === "Bakery" && <button className={optionClass} onClick={() => enterRoom("bakery")}>Go inside the bakery</button>}
                 {place.name === "Forest Trail" && <button className={optionClass} onClick={() => enterRoom("forest")}>Follow the forest trail</button>}
                 {(place.name === "Exit" || place.name === "Return to Town") && <button className={optionClass} onClick={() => enterRoom("town")}>Step outside</button>}
                 {place.name === "Birthday Album" && <button className={optionClass} onClick={() => { dismissPlace(); setShowAlbum(true); }}>Open your ending collection</button>}
-                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
+                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
                 {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
                 {place.name === "Bed" && <><p>Rest to restore all your energy. Exploring and talking never require energy.</p><button className={optionClass} onClick={() => { setProgress(p=>({...p,energy:100})); setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button></>}
                 {place.name === "Square" && <p>The fountain marks the center of town. The bakery is northwest, the magic shop is north, and the forest trail is southeast.</p>}
@@ -1651,6 +1658,7 @@ export default function PlayPage() {
                 {world==="town" && <div className="mb-3 rounded-lg bg-[#40354c] p-3">
                   <p>Friendship: {progress.relationships?.[relationshipKey(activeNPC)]??0}/100 · {friendshipLevel(progress.relationships?.[relationshipKey(activeNPC)]??0)}</p>
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=40 && <button className={optionClass} onClick={()=>setMessage((!activeNPC.guest && friendshipSecrets[activeNPC.name]) || "I'm really glad we became friends.")}>Share a personal story</button>}
+                  {!activeNPC.guest && personalQuests[activeNPC.name] && (progress.relationships?.[relationshipKey(activeNPC)]??0)>=40 && <button className={optionClass} disabled={!!progress.personalQuests?.[activeNPC.name] && progress.personalQuests?.[activeNPC.name]!=="found"} onClick={()=>{const name=activeNPC.name;const quest=personalQuests[name];const status=progress.personalQuests?.[name];setProgress(p=>p.personalQuests?.[name]==="found"?{...p,coins:p.coins+quest.reward,personalQuests:{...p.personalQuests,[name]:"complete"}}:!p.personalQuests?.[name]?{...p,personalQuests:{...p.personalQuests,[name]:"started"}}:p);setMessage(status==="found"?"You found it! Thank you for helping me.":`Investigate ${quest.place} and return to me.`);}}>{progress.personalQuests?.[activeNPC.name]==="complete"?"Quest completed":progress.personalQuests?.[activeNPC.name]==="found"?"Report your discovery":progress.personalQuests?.[activeNPC.name]==="started"?"Investigation in progress":personalQuests[activeNPC.name].title}</button>}
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=60 && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes(relationshipKey(activeNPC))} onClick={()=>{const key=relationshipKey(activeNPC);setProgress(p=>(p.friendshipMemories??[]).includes(key)||(p.relationships?.[key]??0)<60?p:{...p,friendshipMemories:[...(p.friendshipMemories??[]),key],coins:p.coins+40});setMessage("Let's make a birthday memory together. Here is a little gift for your next adventure!");}}>Make a birthday memory (+40 BC)</button>}
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=80 && <button className={optionClass} onClick={()=>setMessage("Whatever adventure you choose, you'll always have a friend here.")}>Promise to stay friends</button>}
                   <div className="my-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-[#d99bb5]" style={{width:`${progress.relationships?.[relationshipKey(activeNPC)]??0}%`}} /></div>
