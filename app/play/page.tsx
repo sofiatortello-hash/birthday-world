@@ -652,6 +652,9 @@ export default function PlayPage() {
               : "/assets/characters/preset-1.png"
           );
 
+          for (const key of ["house-rose", "bakery", "house-purple", "gift-shop", "tree-summer"]) {
+            this.load.image("village-" + key, `/assets/village/${key}.png`);
+          }
           for (const image of new Set(currentNPCs.map((npc) => npc.image))) {
             this.load.image(image, `/assets/${image}.png`);
           }
@@ -740,10 +743,10 @@ export default function PlayPage() {
                 for(let i=0;i<5;i++)g.fillStyle(i%2?0xe9b1a3:0xf4d38b).fillRect(wx+3+i*7,y+29,5,5);
               }
             };
-            house(416,838,200,144,0xa86a72);
-            house(760,506,224,144,0xb77954);
-            house(950,210,220,136,0x75658d);
-            house(1700,780,200,140,0x8a665e);
+            if (this.textures.exists("village-house-rose")) { const sprite = this.add.image(416,910,"village-house-rose").setOrigin(0.5,1).setDepth(910); sprite.setScale(200/sprite.width); } else { house(416,838,200,144,0xa86a72); }
+            if (this.textures.exists("village-bakery")) { const sprite = this.add.image(760,578,"village-bakery").setOrigin(0.5,1).setDepth(578); sprite.setScale(224/sprite.width); } else { house(760,506,224,144,0xb77954); }
+            if (this.textures.exists("village-house-purple")) { const sprite = this.add.image(950,278,"village-house-purple").setOrigin(0.5,1).setDepth(278); sprite.setScale(220/sprite.width); } else { house(950,210,220,136,0x75658d); }
+            if (this.textures.exists("village-gift-shop")) { const sprite = this.add.image(1700,850,"village-gift-shop").setOrigin(0.5,1).setDepth(850); sprite.setScale(200/sprite.width); } else { house(1700,780,200,140,0x8a665e); }
             ground.fillStyle(0x4b777e).fillRoundedRect(333,372,210,120,24);
             ground.fillStyle(0x78a5a5).fillRoundedRect(345,384,186,96,18);
             ground.fillStyle(0x3e666b).fillRoundedRect(351,390,174,84,15);
@@ -761,6 +764,7 @@ export default function PlayPage() {
             this.fountainWater=this.add.graphics().setDepth(678);
             // Decorative vegetation uses the same foot-depth convention as actors.
             for (const [x,y] of [[100,180],[180,310],[100,570],[170,920],[650,1050],[1150,1000],[1580,1040],[1810,950],[1810,240],[1550,180],[1200,120],[620,130]]) {
+              if(this.textures.exists("village-tree-summer")){ const sprite=this.add.image(x,y,"village-tree-summer").setOrigin(0.5,1).setDepth(y); sprite.setScale(86/sprite.width); obstacles.push([x,y-10,28,24]); continue; }
               const tree=this.add.graphics().setDepth(y);
               tree.fillStyle(0x435846,0.35).fillEllipse(x,y-3,76,24);
               tree.fillStyle(0x745344).fillRect(x-9,y-60,18,60);
