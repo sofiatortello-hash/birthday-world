@@ -795,13 +795,35 @@ export default function PlayPage() {
                   this.add.triangle(x + offset, y - 16, 0, 46, 22, 0, 44, 46, 0x355c48);
                   this.add.triangle(x + offset, y - 29, 0, 32, 16, 0, 32, 32, 0x6a8b5b);
                 }
-              } else if (room === "home" && index === 0) {
-                this.add.rectangle(x - 29, y, 43, 40, 0xe9c7a5);
-                this.add.rectangle(x + 26, y, 57, 50, 0x75567f);
               } else {
-                this.add.rectangle(x, y - 13, width - 12, 7, 0xd0a277);
-                for (let offset = -width / 2 + 20; offset < width / 2; offset += 33) {
-                  this.add.rectangle(x + offset, y - 2, 15, 12, room === "bakery" ? 0xe2b37e : 0x75567f);
+                const g=this.add.graphics().setDepth(y+height/2);
+                const l=x-width/2,t=y-height/2;
+                g.fillStyle(0x594139).fillRect(l,t,width,height);
+                g.fillStyle(0xb58a68).fillRect(l+4,t+4,width-8,height-8);
+                if(room==="home"&&index===0){
+                  g.fillStyle(0x79543f).fillRect(l,t,12,height);
+                  g.fillStyle(0xf4dfbf).fillRoundedRect(l+14,t+5,width-20,height-10,5);
+                  g.fillStyle(0xe9c7a5).fillRoundedRect(l+19,t+10,32,height-20,5);
+                  g.fillStyle(0x997b9e).fillRect(l+55,t+6,width-61,height-12);
+                  for(let xx=l+60;xx<l+width-8;xx+=12)g.fillStyle(0xc5a5bc).fillRect(xx,t+10,2,height-20);
+                }else{
+                  g.fillStyle(0xd8b38a).fillRect(l+4,t+4,width-8,12);
+                  g.fillStyle(0x79543f).fillRect(l+5,t+height-10,width-10,6);
+                  for(let xx=l+12;xx<l+width-16;xx+=28){
+                    if(room==="bakery"){
+                      g.fillStyle(0x78503c).fillEllipse(xx+7,y,22,16);
+                      g.fillStyle(0xe7b779).fillEllipse(xx+7,y-3,19,13);
+                      g.fillStyle(0xffdc9d).fillRect(xx+3,y-6,8,3);
+                    }else if(room==="magic"){
+                      g.fillStyle(0x473b59).fillRect(xx,y-8,14,18);
+                      g.fillStyle([0x8cb8a0,0xd4a1bc,0x99b4d6][Math.floor(xx/28)%3]).fillRect(xx+2,y-4,10,12);
+                      g.fillStyle(0xe0bd85).fillRect(xx+4,y-12,6,5);
+                    }else{
+                      g.fillStyle(0x805b48).fillRect(xx,y-5,20,16);
+                      g.fillStyle(0xd4ac83).fillRect(xx+2,y-3,16,12);
+                      g.fillStyle(0xf4d7a2).fillRect(xx+8,y+2,5,3);
+                    }
+                  }
                 }
               }
             });
