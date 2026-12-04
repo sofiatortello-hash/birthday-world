@@ -15,7 +15,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
-  market: [{name:"Exit",x:480,y:520},{name:"Gift Counter",x:220,y:250},{name:"Flower Counter",x:740,y:250},{name:"Cafe Corner",x:480,y:365}],
+  market: [{name:"Exit",x:480,y:520},{name:"Gift Counter",x:220,y:250},{name:"Flower Counter",x:740,y:250},{name:"Cafe Corner",x:480,y:365},{name:"Clothing Counter",x:780,y:420}],
   magic: [{ name: "Exit", x: 480, y: 520 }, { name: "Cauldron", x: 480, y: 290 }],
   home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 248 }, { name: "Birthday Album", x: 685, y: 310 }, { name: "Writing Desk", x: 170, y: 405 }],
   bakery: [{ name: "Exit", x: 480, y: 520 }, { name: "Bakery Counter", x: 480, y: 260 }, { name: "Recipe Book", x: 710, y: 405 }],
@@ -308,6 +308,8 @@ type Progress = {
   lantern?: "found" | "lit";
   cafeShiftDone?: boolean;
   energy?: number;
+  wardrobe?: string[];
+  accessory?: string;
 };
 
 const initialProgress: Progress = {
@@ -324,6 +326,7 @@ const initialProgress: Progress = {
   completedEndings: [],
 };
 
+const accessories = [{name:"Rose Bow",price:60,color:0xd98da5},{name:"Golden Crown",price:120,color:0xeac36a},{name:"Forest Bow",price:80,color:0x83b28a}];
 const SAVE_KEY = "birthday-world-animal-v1";
 
 function progressKey(party: Party | null) {
@@ -398,6 +401,8 @@ export default function PlayPage() {
     secretUnlocked,
     completedEndings,
   } = progress;
+  const accessoryRef = useRef(progress.accessory);
+  useEffect(()=>{accessoryRef.current=progress.accessory;},[progress.accessory]);
   const energy = Math.max(0, Math.min(100, progress.energy ?? 100));
 
   useEffect(() => {
@@ -479,6 +484,7 @@ export default function PlayPage() {
         keys!: Record<string, Phaser.Input.Keyboard.Key>;
 
         playerShadow!: Phaser.GameObjects.Ellipse;
+        accessoryArt!: Phaser.GameObjects.Graphics;
         lastNearby = "";
         destination: { x: number; y: number } | null = null;
         destinationPlace: Place | null = null;
@@ -750,6 +756,7 @@ export default function PlayPage() {
           );
 
           this.playerShadow = this.add.ellipse(spawn.x, spawn.y - 3, 34, 12, 0x26382d, 0.28);
+          this.accessoryArt=this.add.graphics();
           this.player.setOrigin(0.5, 1);
           this.player.setDepth(spawn.y);
           this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
@@ -839,6 +846,20 @@ export default function PlayPage() {
           if (!blocked(this.player.x, nextY)) this.player.y = nextY;
 
           this.player.setDepth(this.player.y);
+          this.accessoryArt.clear().setDepth(this.player.y+1);
+          const accessory=accessories.find(a=>a.name===accessoryRef.current);
+          if(accessory && form==="human"){
+            const x=this.player.x,y=this.player.y-this.player.displayHeight+10;
+            this.accessoryArt.fillStyle(accessory.color);
+            if(accessory.name==="Golden Crown"){
+              this.accessoryArt.fillRect(x-11,y-7,22,8);
+              for(const offset of [-8,0,8]) this.accessoryArt.fillTriangle(x+offset-4,y-7,x+offset+4,y-7,x+offset,y-15);
+            }else{
+              this.accessoryArt.fillTriangle(x,y,x-12,y-7,x-12,y+7);
+              this.accessoryArt.fillTriangle(x,y,x+12,y-7,x+12,y+7);
+              this.accessoryArt.fillCircle(x,y,4);
+            }
+          }
           this.playerShadow.setPosition(this.player.x, this.player.y - 3).setDepth(this.player.y - 1);
           this.player.setAngle(dx || dy ? Math.sin(_time / 85) * 2 : 0);
           if (dx < 0) this.player.setFlipX(true);
@@ -1350,6 +1371,7 @@ export default function PlayPage() {
 
             <div className="mb-4 flex items-center justify-between gap-4"><h2 className="font-serif text-2xl">Your Inventory</h2><button className={buttonClass} onClick={() => setShowInventory(false)}>Close inventory</button></div>
 
+            <div className="mb-4 rounded-lg bg-[#40354c] p-3"><h3 className="font-bold">Wardrobe</h3>{(progress.wardrobe??[]).map(name=><button key={name} className={buttonClass} onClick={()=>setProgress(p=>({...p,accessory:name}))}>{name}{progress.accessory===name?" ✓":""}</button>)}<button className={buttonClass} onClick={()=>setProgress(p=>({...p,accessory:undefined}))}>Remove accessory</button></div>
             {inventory.length === 0 && (
               <p>Your inventory is empty.</p>
             )}
@@ -1515,6 +1537,7 @@ export default function PlayPage() {
                 {place.name === "Cauldron" && <p>A pale green potion bubbles quietly. Speak to the witches to discover their catalogue.</p>}
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={() => enterRoom("market")}>Enter the birthday market</button>}
                 {place.name === "Cafe Corner" && <><p>Welcome to the market café. Help prepare a birthday table and earn 80 BC once per adventure.</p><button className={optionClass} disabled={progress.cafeShiftDone || energy<20} onClick={() => setProgress(p => p.cafeShiftDone || (p.energy??100)<20 ? p : {...p,coins:p.coins+80,energy:(p.energy??100)-20,cafeShiftDone:true})}>{progress.cafeShiftDone ? "Table ready — reward collected" : "Help arrange the birthday table (+80 BC, −20 energy)"}</button><button className={optionClass} disabled={energy>=100 || coins<10} onClick={()=>setProgress(p=>p.coins<10||(p.energy??100)>=100?p:{...p,coins:p.coins-10,energy:Math.min(100,(p.energy??100)+30)})}>Enjoy a hot chocolate (+30 energy, 10 BC)</button></>}
+                {place.name === "Clothing Counter" && <><p>Choose a birthday accessory. Purchased accessories stay in your wardrobe.</p>{accessories.map(a=><button key={a.name} className={optionClass} disabled={!(progress.wardrobe??[]).includes(a.name)&&coins<a.price} onClick={()=>setProgress(p=>(p.wardrobe??[]).includes(a.name)?{...p,accessory:a.name}:p.coins<a.price?p:{...p,coins:p.coins-a.price,wardrobe:[...(p.wardrobe??[]),a.name],accessory:a.name})}>{a.name} — {progress.accessory===a.name?"Equipped":(progress.wardrobe??[]).includes(a.name)?"Equip":a.price+" BC"}</button>)}<button className={optionClass} onClick={()=>setProgress(p=>({...p,accessory:undefined}))}>Remove accessory</button></>}
                 {place.name === "Gift Counter" && <><p>Choose a wrapped birthday gift. Price: 50 BC.</p><button className={optionClass} disabled={coins < 50 || inventory.includes("Wrapped Gift")} onClick={() => setProgress(p => p.coins < 50 || p.inventory.includes("Wrapped Gift") ? p : {...p,coins:p.coins-50,inventory:[...p.inventory,"Wrapped Gift"]})}>{inventory.includes("Wrapped Gift") ? "Gift purchased" : "Buy wrapped gift"}</button></>}
                 {place.name === "Flower Counter" && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
                 {place.name === "Home" && <button className={optionClass} onClick={() => enterRoom("home")}>Enter your home</button>}
