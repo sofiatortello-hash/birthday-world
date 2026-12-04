@@ -69,6 +69,20 @@ const animals = [
 ];
 
 type NPC = (typeof humans)[number] & { guest?: boolean };
+const regionalResidents:Partial<Record<Room,NPC[]>>={
+ beach:[{name:"Marina",image:"characters/preset-12",x:310,y:390}],
+ mountain:[{name:"Atlas",image:"characters/preset-18",x:620,y:430}],
+ mushroom:[{name:"Faye",image:"characters/preset-24",x:320,y:240}],
+ forgotten:[{name:"Echo",image:"characters/preset-31",x:620,y:410}],
+ farm:[{name:"Clover",image:"characters/preset-40",x:320,y:430}]
+};
+const regionalDialogue:Record<string,[string,string]>={
+ Marina:["The sea carries forgotten invitations. Look for three shells.","The ocean remembers your decision."],
+ Atlas:["Two crystals belong at the shrine. Can you find them?","Your promise will shape the mountain's future."],
+ Faye:["Mooncap and Sunspore can awaken the fairy ring.","The ring has opened a new road."],
+ Echo:["An album and a clock hold the village's memories.","Thank you for listening to our story."],
+ Clover:["Plant seeds or feed the chicken, then sell your produce.","Your harvest helps our village thrive."]
+};
 type Party = { gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
 
 function readParty(): Party | null {
@@ -643,7 +657,7 @@ export default function PlayPage() {
     const grass = season === "winter" ? [0xc4d5d7,0xcbdcde,0xd4e2e3,0xbacfd2] : season === "autumn" ? [0x9c9161,0xa79a68,0xada16e,0x99895c] : season === "spring" ? [0x83a678,0x89ad7e,0x90b284,0x7d9e72] : [0x78916a,0x7b946c,0x7e966e,0x819970];
     const mapWidth = 960 * factor, mapHeight = 600 * factor;
     const scalePlace = <T extends Place>(p: T): T => ({ ...p, x: p.x * factor, y: p.y * factor });
-    const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : []).map(scalePlace);
+    const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : regionalResidents[room]??[]).map(scalePlace);
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const zoom = expanded ? 1.25 : 1;
@@ -2206,6 +2220,7 @@ export default function PlayPage() {
                   {["Wrapped Gift","Flower Bouquet"].filter(item=>inventory.includes(item)).map(item=><button key={item} className={optionClass} disabled={(progress.relationships?.[relationshipKey(activeNPC)]??0)>=100} onClick={()=>giveSocialGift(activeNPC,item)}>Give {item}</button>)}
                 </div>}
                 <div className="grid gap-2">
+                  {regionalDialogue[activeNPC.name] && !activeNPC.guest && <div className="grid gap-2"><p>{(activeNPC.name==="Marina"?progress.beachWish:activeNPC.name==="Atlas"?progress.mountainVow:activeNPC.name==="Faye"?progress.mushroomChoice:activeNPC.name==="Echo"?progress.forgottenChoice:(progress.farmSold??0)>0)?regionalDialogue[activeNPC.name][1]:regionalDialogue[activeNPC.name][0]}</p><button className={optionClass} onClick={()=>setMessage("I hope your next adventure brings you joy.")}>Ask about your next adventure</button></div>}
                   {activeNPC.name === "Theo" && !activeNPC.guest && progress.lantern === "found" && (
                     <button className={optionClass} onClick={lightLantern}>Ask Theo to light the lantern</button>
                   )}
