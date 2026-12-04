@@ -307,10 +307,12 @@ type Progress = {
   birthdayClaimedYear?: number;
   lantern?: "found" | "lit";
   cafeShiftDone?: boolean;
+  energy?: number;
 };
 
 const initialProgress: Progress = {
   coins: 500,
+  energy: 100,
   inventory: [],
   giftReceived: false,
   shopUnlocked: false,
@@ -396,6 +398,7 @@ export default function PlayPage() {
     secretUnlocked,
     completedEndings,
   } = progress;
+  const energy = Math.max(0, Math.min(100, progress.energy ?? 100));
 
   useEffect(() => {
     try {
@@ -1301,6 +1304,7 @@ export default function PlayPage() {
         <div className="absolute right-3 top-3 z-10 flex max-w-[55%] flex-wrap items-center justify-end gap-1 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-1.5 text-xs shadow-lg sm:right-5 sm:top-5 sm:gap-2 sm:p-2 sm:text-sm">
 
           <span className="font-bold">🪙 {coins} BC</span>
+          <span title="Energy for optional activities" className="flex items-center gap-1"><span>Energy {energy}%</span><span className="h-2 w-12 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-[#a8d49b]" style={{width:`${energy}%`}} /></span></span>
 
           <span className="hidden sm:inline">{form === "cat" ? "🐱 Cat" : "Human"}</span>
 
@@ -1510,7 +1514,7 @@ export default function PlayPage() {
                 {place.name === "The Enchanted Cauldron" && <><p>Four witches keep their curious remedies and secrets inside.</p><button className={optionClass} onClick={() => enterRoom("magic")}>Enter the magic shop</button></>}
                 {place.name === "Cauldron" && <p>A pale green potion bubbles quietly. Speak to the witches to discover their catalogue.</p>}
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={() => enterRoom("market")}>Enter the birthday market</button>}
-                {place.name === "Cafe Corner" && <><p>Welcome to the market café. Help prepare a birthday table and earn 80 BC once per adventure.</p><button className={optionClass} onClick={() => setProgress(p => p.cafeShiftDone ? p : {...p,coins:p.coins+80,cafeShiftDone:true})}>Help arrange the birthday table (+80 BC)</button><p>Returning to this activity cannot earn the reward twice.</p></>}
+                {place.name === "Cafe Corner" && <><p>Welcome to the market café. Help prepare a birthday table and earn 80 BC once per adventure.</p><button className={optionClass} disabled={progress.cafeShiftDone || energy<20} onClick={() => setProgress(p => p.cafeShiftDone || (p.energy??100)<20 ? p : {...p,coins:p.coins+80,energy:(p.energy??100)-20,cafeShiftDone:true})}>{progress.cafeShiftDone ? "Table ready — reward collected" : "Help arrange the birthday table (+80 BC, −20 energy)"}</button><button className={optionClass} disabled={energy>=100 || coins<10} onClick={()=>setProgress(p=>p.coins<10||(p.energy??100)>=100?p:{...p,coins:p.coins-10,energy:Math.min(100,(p.energy??100)+30)})}>Enjoy a hot chocolate (+30 energy, 10 BC)</button></>}
                 {place.name === "Gift Counter" && <><p>Choose a wrapped birthday gift. Price: 50 BC.</p><button className={optionClass} disabled={coins < 50 || inventory.includes("Wrapped Gift")} onClick={() => setProgress(p => p.coins < 50 || p.inventory.includes("Wrapped Gift") ? p : {...p,coins:p.coins-50,inventory:[...p.inventory,"Wrapped Gift"]})}>{inventory.includes("Wrapped Gift") ? "Gift purchased" : "Buy wrapped gift"}</button></>}
                 {place.name === "Flower Counter" && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
                 {place.name === "Home" && <button className={optionClass} onClick={() => enterRoom("home")}>Enter your home</button>}
@@ -1520,7 +1524,7 @@ export default function PlayPage() {
                 {place.name === "Birthday Album" && <button className={optionClass} onClick={() => { dismissPlace(); setShowAlbum(true); }}>Open your ending collection</button>}
                 {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
                 {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
-                {place.name === "Bed" && <button className={optionClass} onClick={() => { setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button>}
+                {place.name === "Bed" && <><p>Rest to restore all your energy. Exploring and talking never require energy.</p><button className={optionClass} onClick={() => { setProgress(p=>({...p,energy:100})); setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button></>}
                 {place.name === "Square" && <p>The fountain marks the center of town. The bakery is northwest, the magic shop is north, and the forest trail is southeast.</p>}
                 {place.name === "Bakery Counter" && <p>There’s flour on the counter and a cake cooling by the window. Lily is out in the square preparing for the party.</p>}
                 {place.name === "Lake Dock" && (progress.lantern ? <p>{progress.lantern === "lit" ? "Your lantern flickers. Its light points toward the forest after dark." : "You already have the lantern. Theo might know how to light it."}</p> : (
