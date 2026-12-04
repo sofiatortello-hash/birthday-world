@@ -445,6 +445,32 @@ export default function PlayPage() {
     useState<NPC | null>(null);
 
   const [message, setMessage] = useState("");
+  const [soundEnabled,setSoundEnabled]=useState(false);
+  const [volume,setVolume]=useState(35);
+  const audioRef=useRef<AudioContext|null>(null);
+  const soundRef=useRef(false);
+  const volumeRef=useRef(.35);
+  useEffect(()=>{soundRef.current=soundEnabled;volumeRef.current=volume/100;},[soundEnabled,volume]);
+  useEffect(()=>()=>{void audioRef.current?.close();audioRef.current=null;},[]);
+  function tone(hz:number,duration=.12,level=.08,type:OscillatorType="sine"){
+    const ctx=audioRef.current;if(!soundRef.current||!ctx||ctx.state!=="running")return;
+    const osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
+    osc.type=type;osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0001,level*volumeRef.current),now+.025);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.02);
+  }
+  async function toggleSound(){
+    if(soundEnabled){setSoundEnabled(false);soundRef.current=false;return;}
+    try{audioRef.current??=new AudioContext();await audioRef.current.resume();setSoundEnabled(true);soundRef.current=true;}catch{setNotice("Audio is unavailable on this device.");}
+  }
+  useEffect(()=>{
+    if(!soundEnabled)return;
+    const notes=[261.63,329.63,392,523.25,440,392,329.63,293.66,220,261.63,349.23,440,392,329.63,293.66,261.63];
+    let i=0;const timer=window.setInterval(()=>{tone(notes[i%notes.length],.65,.035,"sine");if(i%4===0)tone(notes[i%notes.length]/2,1.1,.025,"triangle");i++;},550);
+    return ()=>window.clearInterval(timer);
+  },[soundEnabled]);
+  useEffect(()=>{if(activeNPC||place)tone(659.25,.16,.06,"triangle");},[activeNPC,place]);
   const [notice, setNotice] = useState("");
   const [nearby, setNearby] = useState("");
   const [showInventory, setShowInventory] = useState(false);
@@ -556,6 +582,7 @@ export default function PlayPage() {
         destination: { x: number; y: number } | null = null;
         destinationPlace: Place | null = null;
         windowLights?: Phaser.GameObjects.Graphics;
+        lastStepSound=0;
         waterArt?: Phaser.GameObjects.Graphics;
         fountainWater?: Phaser.GameObjects.Graphics;
         destinationNPC: NPC | null = null;
@@ -1031,6 +1058,7 @@ export default function PlayPage() {
           }
           this.playerShadow.setPosition(this.player.x, this.player.y - 3).setDepth(this.player.y - 1);
           const walking=!!(dx||dy);
+          if(walking&&_time-this.lastStepSound>280){this.lastStepSound=_time;tone(95+Math.random()*35,.075,.035,"triangle");}
           this.player.setAngle(walking ? Math.sin(_time / 85) * 2 : 0);
           const baseScale=(form==="cat"?55:72)/this.player.height;
           this.player.setScale(baseScale*(walking?1+Math.sin(_time/85)*0.025:1),baseScale*(walking?1+Math.cos(_time/85)*0.035:1+Math.sin(_time/700)*0.012));
@@ -1553,6 +1581,8 @@ export default function PlayPage() {
             Endings ({completedEndings.length}/{allEndings.length})
           </button>
 
+          <button type="button" className={buttonClass} onClick={toggleSound} aria-pressed={soundEnabled}>{soundEnabled?"Sound on":"Sound off"}</button>
+          {soundEnabled&&<label className="flex items-center gap-1 text-xs">Volume <input aria-label="Volume" type="range" min={0} max={100} value={volume} onChange={e=>setVolume(Number(e.target.value))} className="w-16"/></label>}
           {fullscreenAvailable && <button type="button" className={buttonClass} onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
             {fullscreen ? "↙" : "⛶"}
           </button>}
