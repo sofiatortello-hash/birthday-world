@@ -310,6 +310,8 @@ type Progress = {
   energy?: number;
   wardrobe?: string[];
   accessory?: string;
+  relationships?: Record<string, number>;
+  greeted?: string[];
 };
 
 const initialProgress: Progress = {
@@ -326,6 +328,7 @@ const initialProgress: Progress = {
   completedEndings: [],
 };
 
+const relationshipKey = (npc:NPC) => `${npc.guest?"guest":"resident"}:${npc.name}:${npc.image}`;
 const accessories = [{name:"Rose Bow",price:60,color:0xd98da5},{name:"Golden Crown",price:120,color:0xeac36a},{name:"Forest Bow",price:80,color:0x83b28a}];
 const SAVE_KEY = "birthday-world-animal-v1";
 
@@ -939,6 +942,17 @@ export default function PlayPage() {
     if (room === "town" && place) townReturn.current = { ...place, y: Math.min(place.y + 60, 1140) };
     dismissPlace();
     setRoom(nextRoom);
+  }
+
+  function giveSocialGift(npc:NPC,item:string) {
+    const key=relationshipKey(npc);
+    const points=item==="Flower Bouquet" && npc.name==="Lily" ? 30 : 20;
+    setProgress(p=>{
+      const index=p.inventory.indexOf(item);
+      if(index<0 || (p.relationships?.[key]??0)>=100)return p;
+      return {...p,inventory:p.inventory.filter((_,i)=>i!==index),relationships:{...p.relationships,[key]:Math.min(100,(p.relationships?.[key]??0)+points)}};
+    });
+    setMessage(item==="Flower Bouquet"&&npc.name==="Lily"?"Flowers! My favorite. Thank you so much!":"That's so thoughtful of you. Thank you!");
   }
 
   function lightLantern() {
@@ -1625,6 +1639,12 @@ export default function PlayPage() {
 
                 </div>
 
+                {world==="town" && <div className="mb-3 rounded-lg bg-[#40354c] p-3">
+                  <p>Friendship: {progress.relationships?.[relationshipKey(activeNPC)]??0}/100</p>
+                  <div className="my-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-[#d99bb5]" style={{width:`${progress.relationships?.[relationshipKey(activeNPC)]??0}%`}} /></div>
+                  <button className={optionClass} disabled={(progress.greeted??[]).includes(relationshipKey(activeNPC))} onClick={()=>{const key=relationshipKey(activeNPC);setProgress(p=>(p.greeted??[]).includes(key)?p:{...p,greeted:[...(p.greeted??[]),key],relationships:{...p.relationships,[key]:Math.min(100,(p.relationships?.[key]??0)+10)}});setMessage("It's lovely to spend some time together.");}}>Get to know each other (+10 friendship)</button>
+                  {["Wrapped Gift","Flower Bouquet"].filter(item=>inventory.includes(item)).map(item=><button key={item} className={optionClass} disabled={(progress.relationships?.[relationshipKey(activeNPC)]??0)>=100} onClick={()=>giveSocialGift(activeNPC,item)}>Give {item}</button>)}
+                </div>}
                 <div className="grid gap-2">
                   {activeNPC.name === "Theo" && !activeNPC.guest && progress.lantern === "found" && (
                     <button className={optionClass} onClick={lightLantern}>Ask Theo to light the lantern</button>
