@@ -319,6 +319,7 @@ type Progress = {
   greeted?: string[];
   friendshipMemories?: string[];
   bakingRewarded?: boolean;
+  caughtFish?: string[];
   personalQuests?: Record<string, "started"|"found"|"complete">;
 };
 
@@ -390,6 +391,13 @@ export default function PlayPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const [fishing,setFishing]=useState<"idle"|"waiting"|"bite"|"missed"|"caught">("idle");
+  const [fishName,setFishName]=useState("");
+  useEffect(()=>{
+    if(fishing!=="waiting"&&fishing!=="bite")return;
+    const timer=window.setTimeout(()=>setFishing(fishing==="waiting"?"bite":"missed"),fishing==="waiting"?1500+Math.random()*3000:1500);
+    return ()=>window.clearTimeout(timer);
+  },[fishing]);
   const [baking, setBaking] = useState<{recipe:string[];step:number;phase:"memorize"|"play"|"won"|"lost"}|null>(null);
   const [progress, setProgress] =
     useState<Progress>(initialProgress);
@@ -957,6 +965,7 @@ export default function PlayPage() {
 
   function dismissPlace() {
     setBaking(null);
+    setFishing("idle");
     dialogueOpen.current = false;
     setPlace(null);
   }
@@ -1603,6 +1612,18 @@ export default function PlayPage() {
                   {baking.phase==="lost" && <p>Oops! The ingredients got mixed up. Start a new recipe to try again.</p>}
                   <button className={optionClass} onClick={()=>setBaking(null)}>Close minigame</button>
                 </div>}</>}
+                {place.name === "Lake Dock" && <div className="my-3 rounded-xl border border-[#8db9bc] bg-[#284452] p-4">
+                  <h3 className="font-bold">Birthday Fishing</h3>
+                  <div className="relative my-3 h-24 overflow-hidden rounded-lg bg-[#527f92]">
+                    <div className="absolute inset-x-0 bottom-0 h-12 bg-[#38677e]" />
+                    <div className="absolute left-1/2 top-0 h-14 w-px bg-white/70" />
+                    <div className={`absolute left-1/2 top-12 h-4 w-3 rounded-full border-2 border-white bg-red-400 ${fishing==="bite"?"animate-bounce":fishing==="waiting"?"animate-pulse":""}`} />
+                  </div>
+                  <p aria-live="polite">{fishing==="waiting"?"Wait for a bite...":fishing==="bite"?"BITE! Reel in now!":fishing==="missed"?"The fish got away. Try again!":fishing==="caught"?`You caught a ${fishName}! New species earn 30 BC.`:"Cast your line and watch the bobber."}</p>
+                  <button className={optionClass} onClick={()=>{if(fishing==="waiting"){setFishing("missed");return;}if(fishing==="bite"){const roll=Math.random();const fish=roll<0.5?"Silver Minnow":roll<0.8?"Lake Perch":roll<0.95?"Rainbow Trout":"Golden Birthday Fish";setFishName(fish);setFishing("caught");setProgress(p=>(p.caughtFish??[]).includes(fish)?p:{...p,caughtFish:[...(p.caughtFish??[]),fish],coins:p.coins+30});return;}setFishing("waiting");}}>{fishing==="waiting"||fishing==="bite"?"Reel in":"Cast line"}</button>
+                  <p className="mt-2 text-sm">Fish collection: {(progress.caughtFish??[]).length}/4</p>
+                  <p className="text-sm">{(progress.caughtFish??[]).join(" · ")}</p>
+                </div>}
                 {place.name === "Lake Dock" && (progress.lantern ? <p>{progress.lantern === "lit" ? "Your lantern flickers. Its light points toward the forest after dark." : "You already have the lantern. Theo might know how to light it."}</p> : (
                   <button className={optionClass} onClick={() => setProgress((previous) => ({ ...previous, lantern: previous.lantern ?? "found" }))}>Pick up the unlit lantern</button>
                 ))}
