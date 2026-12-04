@@ -689,6 +689,21 @@ export default function PlayPage() {
             road(700,120,120,650); road(1320,110,128,1010);
             road(360,920,1088,110); road(360,300,1088,110);
             road(900,620,240,230);
+            // Small ground details keep the village readable without changing collision geometry.
+            for (let i=0;i<160;i++) {
+              const x=40+(i*173)%1840,y=45+(i*211)%1100;
+              if(obstacles.some(([ox,oy,w,h])=>Math.abs(x-ox)<w/2+20&&Math.abs(y-oy)<h/2+20))continue;
+              if((x>350&&x<480)||(x>690&&x<830)||(x>1310&&x<1458)||(y>680&&y<830)||(y>910&&y<1040)||(y>290&&y<420))continue;
+              ground.fillStyle(0x536e50,0.65).fillRect(x,y,2,5).fillRect(x+4,y-2,2,7);
+              ground.fillStyle(0xa5b77b,0.8).fillRect(x+2,y-3,2,3);
+              if(i%5===0)ground.fillStyle(0xd6b28b).fillRect(x+7,y+3,4,3);
+            }
+            // Painted plaza paving, kept below characters and interactive markers.
+            for(let y=640;y<820;y+=24)for(let x=920;x<1120;x+=24){
+              ground.fillStyle(0xcbb79a).fillRect(x,y,22,22);
+              ground.fillStyle(0xe2c9a5).fillRect(x+2,y+2,18,2);
+              ground.fillStyle(0xa38b75).fillRect(x+2,y+19,18,2);
+            }
             this.windowLights=this.add.graphics().setDepth(1900);
             const house=(x:number,y:number,w:number,h:number,roof:number)=>{
               const g=this.add.graphics().setDepth(y+h/2);
