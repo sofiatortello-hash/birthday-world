@@ -16,6 +16,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Test targeted dependency security fix
+        run: npm update cross-spawn --package-lock-only --ignore-scripts && npm ci && npm audit --audit-level=high
       - name: Dependency security report
         run: npm audit --json
         continue-on-error: true
