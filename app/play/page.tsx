@@ -550,6 +550,8 @@ export default function PlayPage() {
         lastNearby = "";
         destination: { x: number; y: number } | null = null;
         destinationPlace: Place | null = null;
+        waterArt?: Phaser.GameObjects.Graphics;
+        fountainWater?: Phaser.GameObjects.Graphics;
         destinationNPC: NPC | null = null;
         waypoints: {x:number;y:number}[] = [];
 
@@ -670,11 +672,19 @@ export default function PlayPage() {
             house(1700,780,200,140,0x8a665e);
             ground.fillStyle(0x4b777e).fillRoundedRect(333,372,210,120,24);
             ground.fillStyle(0x78a5a5).fillRoundedRect(345,384,186,96,18);
+            ground.fillStyle(0x3e666b).fillRoundedRect(351,390,174,84,15);
+            ground.fillStyle(0x78a5a5).fillRoundedRect(354,393,168,78,13);
+            for(const [x,y] of [[375,420],[493,443],[460,402]]){ground.fillStyle(0x527d50).fillEllipse(x,y,18,12);ground.fillStyle(0x92b476).fillEllipse(x-2,y-2,13,8);ground.fillStyle(0xe7b4bf).fillCircle(x+2,y-4,4);}
+            ground.fillStyle(0x76563f).fillRect(406,470,64,69);
             ground.fillStyle(0xb68b61).fillRect(410,474,56,65);
+            for(let y=477;y<538;y+=9){ground.fillStyle(0x8b674b).fillRect(410,y,56,2);ground.fillStyle(0xd2ad7b).fillRect(414,y+2,48,2);}
+            for(const x of [409,462])for(const y of [477,530])ground.fillStyle(0x654c3d).fillRect(x,y-8,7,13);
+            this.waterArt=this.add.graphics().setDepth(2);
             const fountain=this.add.graphics().setDepth(677);
             fountain.fillStyle(0x9d8d85).fillEllipse(1020,652,76,50);
             fountain.fillStyle(0x6d9da5).fillEllipse(1020,648,62,35);
             fountain.fillStyle(0xd6c5b0).fillRect(1014,625,12,25);
+            this.fountainWater=this.add.graphics().setDepth(678);
             // Decorative vegetation uses the same foot-depth convention as actors.
             for (const [x,y] of [[100,180],[180,310],[100,570],[170,920],[650,1050],[1150,1000],[1580,1040],[1810,950],[1810,240],[1550,180],[1200,120],[620,130]]) {
               const tree=this.add.graphics().setDepth(y);
@@ -912,6 +922,12 @@ export default function PlayPage() {
             setMessage("");
           }
 
+          if(this.waterArt){
+            const g=this.waterArt;g.clear();
+            for(let i=0;i<7;i++){const x=365+(i*23)%145,y=405+(i*17)%56;const shift=Math.sin(_time/650+i)*5;g.fillStyle(0xc4ded5,0.35+0.15*Math.sin(_time/500+i)).fillRect(x+shift,y,12,2);}
+            const f=this.fountainWater;f?.clear();
+            for(let i=0;i<5;i++){const phase=(_time/700+i/5)%1;const x=1020+Math.sin(i*2.4)*phase*21,y=625+phase*22;f?.fillStyle(0xd4eee7,1-phase*.7).fillCircle(x,y,2);}
+          }
           if (dialogueOpen.current) return;
 
           const speed = 175 * Math.min(delta, 50) / 1000;
