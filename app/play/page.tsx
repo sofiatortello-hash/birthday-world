@@ -4,21 +4,24 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Room = "town" | "home" | "bakery" | "forest";
+type Room = "town" | "home" | "bakery" | "forest" | "magic";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
   { name: "Square", x: 510, y: 376 }, { name: "Lake Dock", x: 219, y: 268 },
   { name: "Forest Trail", x: 692, y: 508 },
+  { name: "The Enchanted Cauldron", x: 475, y: 160 },
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  magic: [{ name: "Exit", x: 480, y: 520 }, { name: "Cauldron", x: 480, y: 290 }],
   home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 228 }],
   bakery: [{ name: "Exit", x: 480, y: 520 }, { name: "Bakery Counter", x: 480, y: 243 }],
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
   town: [[208, 419, 100, 72], [380, 253, 112, 72], [510, 326, 38, 25], [219, 216, 105, 60], [475, 105, 110, 68], [850, 390, 100, 70]],
+  magic: [[480, 230, 100, 65], [180, 120, 160, 70], [780, 120, 160, 70]],
   home: [[285, 188, 125, 65], [686, 246, 145, 72]],
   bakery: [[480, 196, 345, 55], [712, 339, 97, 85]],
   forest: [[307, 358, 170, 64], [566, 285, 100, 56]],
@@ -452,7 +455,7 @@ export default function PlayPage() {
     const factor = expanded ? 2 : 1;
     const mapWidth = 960 * factor, mapHeight = 600 * factor;
     const scalePlace = <T extends Place>(p: T): T => ({ ...p, x: p.x * factor, y: p.y * factor });
-    const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans, ...(party?.guests ?? [])] : []).map(scalePlace);
+    const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : []).map(scalePlace);
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const zoom = expanded ? 1.25 : 1;
@@ -600,6 +603,23 @@ export default function PlayPage() {
               floor.fillStyle(0x8b7553);
               floor.fillRect(444, 170, 72, 372);
               floor.fillRect(444, 154, 272, 68);
+            }
+            if (room === "magic") {
+              floor.fillStyle(0x423653).fillRect(55,65,850,465);
+              floor.fillStyle(0x715378).fillRect(335,325,290,135);
+              floor.lineStyle(4,0xbfa075).strokeRect(343,333,274,119);
+              for (const x of [110,730]) {
+                floor.fillStyle(0x79584d).fillRect(x,80,120,90);
+                for(let i=0;i<6;i++){
+                  floor.fillStyle([0xa5b78a,0xd9a1bd,0x8ca5ce][i%3]).fillRect(x+8+i*18,100,12,24);
+                  floor.fillStyle(0xd8bc87).fillRect(x+11+i*18,94,6,6);
+                }
+              }
+              const cauldron=this.add.graphics().setDepth(263);
+              cauldron.fillStyle(0x262332).fillEllipse(480,237,100,65);
+              cauldron.fillStyle(0x837a92).fillEllipse(480,214,104,32);
+              cauldron.fillStyle(0x8cba8b).fillEllipse(480,214,87,22);
+              for(let i=0;i<5;i++) cauldron.fillStyle(0xc4e6a1,0.7).fillCircle(450+i*14,195-(i%3)*13,5);
             }
             if (room === "home") {
               floor.fillStyle(0x7e5554);
@@ -1216,7 +1236,7 @@ export default function PlayPage() {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -1454,12 +1474,14 @@ export default function PlayPage() {
             <section className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
               <div className="grid max-h-full w-full gap-2 overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
                 <h2 className="text-xl font-bold">{place.name}</h2>
+                {place.name === "The Enchanted Cauldron" && <><p>Four witches keep their curious remedies and secrets inside.</p><button className={optionClass} onClick={() => enterRoom("magic")}>Enter the magic shop</button></>}
+                {place.name === "Cauldron" && <p>A pale green potion bubbles quietly. Speak to the witches to discover their catalogue.</p>}
                 {place.name === "Home" && <button className={optionClass} onClick={() => enterRoom("home")}>Enter your home</button>}
                 {place.name === "Bakery" && <button className={optionClass} onClick={() => enterRoom("bakery")}>Go inside the bakery</button>}
                 {place.name === "Forest Trail" && <button className={optionClass} onClick={() => enterRoom("forest")}>Follow the forest trail</button>}
                 {(place.name === "Exit" || place.name === "Return to Town") && <button className={optionClass} onClick={() => enterRoom("town")}>Step outside</button>}
                 {place.name === "Bed" && <button className={optionClass} onClick={() => { setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button>}
-                {place.name === "Square" && <p>The fountain marks the center of town. The bakery is west of here and the forest trail starts past the southern bridge.</p>}
+                {place.name === "Square" && <p>The fountain marks the center of town. The bakery is northwest, the magic shop is north, and the forest trail is southeast.</p>}
                 {place.name === "Bakery Counter" && <p>There’s flour on the counter and a cake cooling by the window. Lily is out in the square preparing for the party.</p>}
                 {place.name === "Lake Dock" && (progress.lantern ? <p>{progress.lantern === "lit" ? "Your lantern flickers. Its light points toward the forest after dark." : "You already have the lantern. Theo might know how to light it."}</p> : (
                   <button className={optionClass} onClick={() => setProgress((previous) => ({ ...previous, lantern: previous.lantern ?? "found" }))}>Pick up the unlit lantern</button>
