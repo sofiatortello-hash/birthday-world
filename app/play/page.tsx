@@ -550,6 +550,27 @@ export default function PlayPage() {
         lastNearby = "";
         destination: { x: number; y: number } | null = null;
         destinationPlace: Place | null = null;
+        waypoints: {x:number;y:number}[] = [];
+
+        navigate(x:number,y:number) {
+          const step=20, cols=Math.floor((mapWidth-70)/step)+1, rows=Math.floor((mapHeight-100)/step)+1;
+          const point=(id:number)=>({x:35+(id%cols)*step,y:50+Math.floor(id/cols)*step});
+          const valid=(id:number)=>{const p=point(id);return !blocked(p.x,p.y);};
+          const clear=(a:{x:number;y:number},b:{x:number;y:number})=>{const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/5));for(let i=1;i<=n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;return true;};
+          const nearest=(x:number,y:number,from?:{x:number;y:number})=>{let best=-1,dist=Infinity;for(let i=0;i<cols*rows;i++){const p=point(i),d=Math.hypot(p.x-x,p.y-y);if(d<dist&&valid(i)&&(!from||clear(from,p))){best=i;dist=d;}}return best;};
+          const start=nearest(this.player.x,this.player.y,this.player),goal=nearest(x,y);
+          this.waypoints=[];this.destination=null;
+          if(start<0||goal<0)return;
+          const end=point(goal),heuristic=(id:number)=>{const p=point(id);return Math.abs(p.x-end.x)+Math.abs(p.y-end.y);};
+          const open=new Set<number>([start]),cost=new Map<number,number>([[start,0]]),parent=new Map<number,number>();
+          while(open.size){
+            let current=-1,best=Infinity;for(const id of open){const f=cost.get(id)!+heuristic(id);if(f<best){best=f;current=id;}}
+            if(current===goal){const path=[point(current)];while(parent.has(current)){current=parent.get(current)!;path.unshift(point(current));}if(!blocked(x,y)&&clear(end,{x,y}))path.push({x,y});this.waypoints=path;this.destination=this.waypoints.shift()??null;return;}
+            open.delete(current);const col=current%cols,row=Math.floor(current/cols);
+            for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const c=col+dc,r=row+dr;if(c<0||c>=cols||r<0||r>=rows)continue;const next=r*cols+c;if(!valid(next)||!clear(point(current),point(next)))continue;const g=cost.get(current)!+step;if(g<(cost.get(next)??Infinity)){cost.set(next,g);parent.set(next,current);open.add(next);}}
+          }
+          this.destinationPlace=null;
+        }
 
         constructor() {
           super("BirthdayScene");
@@ -585,10 +606,7 @@ export default function PlayPage() {
               if (dialogueOpen.current) return;
               const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
               this.destinationPlace = null;
-              this.destination = {
-                x: Phaser.Math.Clamp(point.x, 30, mapWidth - 30),
-                y: Phaser.Math.Clamp(point.y, 45, mapHeight - 45),
-              };
+              this.navigate(Phaser.Math.Clamp(point.x,35,mapWidth-35),Phaser.Math.Clamp(point.y,50,mapHeight-50));
             });
 
           if (expanded) {
@@ -657,7 +675,7 @@ export default function PlayPage() {
               if(dialogueOpen.current)return;
               const p=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
               this.destinationPlace=null;
-              this.destination={x:Phaser.Math.Clamp(p.x,35,mapWidth-35),y:Phaser.Math.Clamp(p.y,50,mapHeight-50)};
+              this.navigate(Phaser.Math.Clamp(p.x,35,mapWidth-35),Phaser.Math.Clamp(p.y,50,mapHeight-50));
             });
           }
 
@@ -766,7 +784,7 @@ export default function PlayPage() {
               if (dialogueOpen.current) return;
               if (Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) > 65) {
                 this.destinationPlace = marker;
-                this.destination = { x: marker.x, y: marker.y };
+                this.navigate(marker.x,marker.y);
               } else {
                 inspect(marker);
               }
@@ -889,12 +907,13 @@ export default function PlayPage() {
           if (dx || dy) {
             this.destinationPlace = null;
             this.destination = null;
+            this.waypoints=[];
           } else if (this.destination) {
             dx = this.destination.x - this.player.x;
             dy = this.destination.y - this.player.y;
             if (Math.hypot(dx, dy) <= speed) {
               if (!blocked(this.destination.x, this.destination.y)) this.player.setPosition(this.destination.x, this.destination.y);
-              this.destination = null;
+              this.destination = this.waypoints.shift()??null;
               dx = 0;
               dy = 0;
             }
