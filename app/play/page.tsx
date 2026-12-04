@@ -481,6 +481,8 @@ export default function PlayPage() {
   const [dayMinute,setDayMinute]=useState(480);
   const night=dayMinute>=1200||dayMinute<360;
   const setNight=(value:boolean)=>setDayMinute(value?1260:480);
+  const minuteRef=useRef(dayMinute);
+  useEffect(()=>{minuteRef.current=dayMinute;},[dayMinute]);
   const nightRef=useRef(night);
   useEffect(()=>{nightRef.current=night;},[night]);
   useEffect(()=>{
@@ -635,7 +637,7 @@ export default function PlayPage() {
         waterArt?: Phaser.GameObjects.Graphics;
         fountainWater?: Phaser.GameObjects.Graphics;
         ambientArt?: Phaser.GameObjects.Graphics;
-        residents: {npc:NPC;sprite:Phaser.GameObjects.Image;indicator:Phaser.GameObjects.Graphics}[] = [];
+        residents: {npc:NPC;sprite:Phaser.GameObjects.Image;indicator:Phaser.GameObjects.Graphics;homeX:number;homeY:number;shadow:Phaser.GameObjects.Ellipse;label:Phaser.GameObjects.Text}[] = [];
         destinationNPC: NPC | null = null;
         waypoints: {x:number;y:number}[] = [];
 
@@ -983,7 +985,7 @@ export default function PlayPage() {
             sprite.setDepth(npc.y);
             const idleScale=sprite.scaleY;
             this.tweens.add({targets:sprite,scaleY:idleScale*1.025,duration:950+(npc.x%350),yoyo:true,repeat:-1,ease:"Sine.inOut"});
-            this.add.ellipse(npc.x, npc.y - 3, height * 0.48, 12, 0x26382d, 0.25).setDepth(npc.y - 1);
+            const shadow=this.add.ellipse(npc.x, npc.y - 3, height * 0.48, 12, 0x26382d, 0.25).setDepth(npc.y - 1);
             const talk = () => {
               if (dialogueOpen.current) return;
               this.destinationPlace = null;
@@ -1001,10 +1003,10 @@ export default function PlayPage() {
               setMessage("");
             };
             const indicator=this.add.graphics().setDepth(3999);
-            this.residents.push({npc,sprite,indicator});
+
             sprite.setInteractive({ useHandCursor: true }).on("pointerdown", talk);
 
-            this.add.text(
+            const label=this.add.text(
               npc.x,
               npc.y - height - 12,
               npc.name,
@@ -1016,6 +1018,7 @@ export default function PlayPage() {
               }
             ).setOrigin(0.5).setDepth(4000)
               .setInteractive({ useHandCursor: true }).on("pointerdown", talk);
+            this.residents.push({npc,sprite,indicator,homeX:npc.x,homeY:npc.y,shadow,label});
           });
 
           const spawn = world === "animal" ? { x: 480, y: 350 } : room === "town" ? townReturn.current ?? { x: 208 * factor, y: 510 * factor } : { x: 480, y: 475 };
@@ -1095,7 +1098,16 @@ export default function PlayPage() {
 
           const running=this.keys.SHIFT.isDown||touchRun.current;
           const speed = (running?255:175) * Math.min(delta, 50) / 1000;
-          for(const {npc,sprite,indicator} of this.residents){
+          for(const {npc,sprite,indicator,homeX,homeY,shadow,label} of this.residents){
+            if(expanded && !npc.guest && this.destinationNPC!==npc && !this.destination){
+              const phase=minuteRef.current<720?0:minuteRef.current<1080?1:2;
+              const offsets=[[0,0],[60,35],[-55,45]];
+              const [ox,oy]=offsets[phase];
+              const tx=homeX+ox,ty=homeY+oy;
+              const d=Math.hypot(tx-npc.x,ty-npc.y);
+              if(d>2 && Math.hypot(this.player.x-npc.x,this.player.y-npc.y)>125){const step=Math.min(d,38*Math.min(delta,50)/1000);const nx=npc.x+(tx-npc.x)/d*step,ny=npc.y+(ty-npc.y)/d*step;if(!blocked(nx,ny)){sprite.setFlipX(nx<npc.x);npc.x=nx;npc.y=ny;}}
+              sprite.setPosition(npc.x,npc.y).setDepth(npc.y);shadow.setPosition(npc.x,npc.y-3).setDepth(npc.y-1);label.setPosition(npc.x,npc.y-sprite.displayHeight-12);
+            }
             const distance=Math.hypot(this.player.x-npc.x,this.player.y-npc.y);
             indicator.clear();
             if(distance<115){sprite.setFlipX(this.player.x<npc.x);const y=npc.y-sprite.displayHeight-33+Math.sin(_time/220)*3;indicator.fillStyle(0x493849).fillRoundedRect(npc.x-10,y-9,20,14,4);for(let j=0;j<3;j++)indicator.fillStyle(0xffe0a6).fillRect(npc.x-5+j*4,y-3,2,2);}
