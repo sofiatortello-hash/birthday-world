@@ -403,6 +403,24 @@ export default function PlayPage() {
     }
   }
   const dialogueOpen = useRef(false);
+  const touchMove=useRef({x:0,y:0});
+  const touchAction=useRef(false);
+  const [stick,setStick]=useState({x:0,y:0});
+  const [touchDevice,setTouchDevice]=useState(false);
+  useEffect(()=>{
+    const media=window.matchMedia("(pointer: coarse)");
+    const sync=()=>setTouchDevice(media.matches||navigator.maxTouchPoints>0);
+    sync();media.addEventListener("change",sync);
+    const reset=()=>{touchMove.current={x:0,y:0};setStick({x:0,y:0});touchAction.current=false;};
+    window.addEventListener("blur",reset);
+    return()=>{media.removeEventListener("change",sync);window.removeEventListener("blur",reset);};
+  },[]);
+  function moveStick(e:React.PointerEvent<HTMLDivElement>){
+    const rect=e.currentTarget.getBoundingClientRect(),x=(e.clientX-rect.left-rect.width/2)/(rect.width/2),y=(e.clientY-rect.top-rect.height/2)/(rect.height/2),length=Math.max(1,Math.hypot(x,y));
+    const next={x:x/length,y:y/length};touchMove.current=Math.hypot(x,y)<.12?{x:0,y:0}:next;setStick(next);
+  }
+  function releaseStick(){touchMove.current={x:0,y:0};setStick({x:0,y:0});}
+
   const townReturn = useRef<Place | null>(null);
   const [room, setRoom] = useState<Room>("town");
   const [place, setPlace] = useState<Place | null>(null);
@@ -1053,6 +1071,7 @@ export default function PlayPage() {
             this.keys.S.isDown
           ) dy = 1;
 
+          if(Math.hypot(touchMove.current.x,touchMove.current.y)>.12){dx=touchMove.current.x;dy=touchMove.current.y;}
           if (dx || dy) {
             this.destinationNPC = null;
             this.destinationPlace = null;
@@ -1129,7 +1148,8 @@ export default function PlayPage() {
             setNearby(hint);
           }
 
-          const interacting = Phaser.Input.Keyboard.JustDown(this.keys.E);
+          const interacting = Phaser.Input.Keyboard.JustDown(this.keys.E)||touchAction.current;
+          touchAction.current=false;
           if(this.destinationNPC && Math.hypot(this.player.x-this.destinationNPC.x,this.player.y-this.destinationNPC.y)<=75){
             const target=this.destinationNPC;this.destinationNPC=null;this.destinationPlace=null;this.destination=null;this.waypoints=[];dialogueOpen.current=true;setActiveNPC(target);setMessage("");tone(660,.18,.07,"triangle");return;
           }
@@ -1798,6 +1818,7 @@ export default function PlayPage() {
             className="absolute inset-0 touch-none overflow-hidden"
           />
 
+          {touchDevice && !place && !activeNPC && <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-end justify-between px-5" style={{paddingBottom:"env(safe-area-inset-bottom)"}}><div role="group" aria-label="Movement joystick" className="pointer-events-auto relative h-24 w-24 touch-none select-none rounded-full border-2 border-[#e5c29a]/60 bg-[#29283d]/65" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveStick(e);}} onPointerUp={releaseStick} onPointerCancel={releaseStick} onLostPointerCapture={releaseStick}><div className="absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-[#ffe2b0] bg-[#a9858d]/90" style={{transform:`translate(calc(-50% + ${stick.x*25}px),calc(-50% + ${stick.y*25}px))`}}/></div><button className="pointer-events-auto h-16 w-16 touch-none rounded-full border-2 border-[#e5c29a] bg-[#49354b]/90 text-xs font-bold text-[#ffe2b0]" onPointerDown={e=>{e.preventDefault();touchAction.current=true;}}>Interact</button></div>}
           {world === "town" && room==="town" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl transition-colors duration-1000" style={{background:night?"rgba(24,25,70,.38)":dusk?"rgba(205,104,63,.20)":dawn?"rgba(247,180,120,.14)":"transparent"}} />}
           {world==="town" && <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-[#29283d]/85 px-3 py-1 text-xs text-[#ffe2b0]">{String(Math.floor(dayMinute/60)).padStart(2,"0")}:{String(dayMinute%60).padStart(2,"0")} · {night?"Night":dusk?"Sunset":dawn?"Sunrise":"Day"}</div>}
 
