@@ -325,6 +325,7 @@ type Progress = {
   forestChestOpened?: boolean;
   partyDecor?: Record<string,string>;
   partyDecorRewarded?: boolean;
+  dinosaurFriends?: string[];
   personalQuests?: Record<string, "started"|"found"|"complete">;
 };
 
@@ -352,6 +353,7 @@ const forestTreasures = [
  {place:"Mossy Stone",name:"Moonstone",clue:"Look for a moss-covered stone north of the path.",reward:35},
  {place:"Quiet Clearing",name:"Tiny Golden Key",clue:"Search the quiet clearing on the eastern side.",reward:45}
 ];
+const dinosaurSpecies=[{name:"Compsognathus",food:"Berries",reward:20},{name:"Triceratops",food:"Leaves",reward:30},{name:"Brachiosaurus",food:"Leaves",reward:45},{name:"Velociraptor",food:"Fish",reward:60},{name:"Golden T-Rex",food:"Fish",reward:100}];
 const decorOptions:Record<string,string[]>={Theme:["Garden","Starlight","Jurassic"],Cake:["Strawberry","Chocolate","Vanilla"],Balloons:["Rose","Gold","Lavender"],Flowers:["Daisies","Roses","Wildflowers"],Lights:["Lanterns","Fairy lights","Candles"]};
 const decorColors:Record<string,string>={Garden:"#9ab88b",Starlight:"#7778ad",Jurassic:"#b7a36e",Strawberry:"#e7a1b5",Chocolate:"#94694f",Vanilla:"#f2d9a2",Rose:"#e69aaa",Gold:"#e6bf65",Lavender:"#b8a0db",Daisies:"#fff4c4",Roses:"#d97c93",Wildflowers:"#b6a0e2"};
 const brewIngredients=["Moon Petal","Forest Moss","Star Dust","Crystal Water"];
@@ -409,6 +411,8 @@ export default function PlayPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const [dinoEncounter,setDinoEncounter]=useState<number|null>(null);
+  const [dinoResult,setDinoResult]=useState("");
   const [brewSelection,setBrewSelection]=useState<string[]>([]);
   const [brewResult,setBrewResult]=useState("");
   const [fishing,setFishing]=useState<"idle"|"waiting"|"bite"|"missed"|"caught">("idle");
@@ -988,6 +992,8 @@ export default function PlayPage() {
     setFishing("idle");
     setBrewSelection([]);
     setBrewResult("");
+    setDinoEncounter(null);
+    setDinoResult("");
     dialogueOpen.current = false;
     setPlace(null);
   }
@@ -1633,7 +1639,7 @@ export default function PlayPage() {
                 {place.name === "Forest Trail" && <button className={optionClass} onClick={() => enterRoom("forest")}>Follow the forest trail</button>}
                 {(place.name === "Exit" || place.name === "Return to Town") && <button className={optionClass} onClick={() => enterRoom("town")}>Step outside</button>}
                 {place.name === "Birthday Album" && <button className={optionClass} onClick={() => { dismissPlace(); setShowAlbum(true); }}>Open your ending collection</button>}
-                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Forest relics: {(progress.forestTreasures??[]).length}/3 · {progress.forestChestOpened?"Chest opened":"Chest locked"}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
+                {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Dinosaur friends: {(progress.dinosaurFriends??[]).length}/5</p><p>Forest relics: {(progress.forestTreasures??[]).length}/3 · {progress.forestChestOpened?"Chest opened":"Chest locked"}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
                 {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
                 {place.name === "Bed" && <><p>Rest to restore all your energy. Exploring and talking never require energy.</p><button className={optionClass} onClick={() => { setProgress(p=>({...p,energy:100})); setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button></>}
                 {place.name === "Square" && <div className="grid gap-3">
@@ -1678,6 +1684,14 @@ export default function PlayPage() {
                 {place.name === "Lake Dock" && (progress.lantern ? <p>{progress.lantern === "lit" ? "Your lantern flickers. Its light points toward the forest after dark." : "You already have the lantern. Theo might know how to light it."}</p> : (
                   <button className={optionClass} onClick={() => setProgress((previous) => ({ ...previous, lantern: previous.lantern ?? "found" }))}>Pick up the unlit lantern</button>
                 ))}
+                {place.name==="Quiet Clearing" && progress.personalQuests?.Theo==="complete" && <div className="grid gap-2 rounded-xl border border-[#a9b985] bg-[#354a3c] p-3">
+                  <h3 className="font-bold">Jurassic Friends</h3>
+                  <p>Search for prehistoric visitors and offer their favorite food. No cages needed!</p>
+                  <button className={optionClass} disabled={dinoEncounter!==null} onClick={()=>{const n=Math.random();setDinoEncounter(n<.4?0:n<.7?1:n<.85?2:n<.95?3:4);setDinoResult("");}}>Look for dinosaurs</button>
+                  {dinoEncounter!==null && <><p>A {dinosaurSpecies[dinoEncounter].name} appears!</p><div className="grid grid-cols-3 gap-2">{["Berries","Leaves","Fish"].map(food=><button key={food} className={optionClass} onClick={()=>{const d=dinosaurSpecies[dinoEncounter];if(food===d.food){setDinoResult(d.name+" trusts you!");setProgress(p=>(p.dinosaurFriends??[]).includes(d.name)?p:{...p,dinosaurFriends:[...(p.dinosaurFriends??[]),d.name],coins:p.coins+d.reward});}else setDinoResult("The dinosaur wanders away. Try a different food next time.");setDinoEncounter(null);}}>{food}</button>)}</div></>}
+                  <p aria-live="polite">{dinoResult}</p><p>Prehistoric collection: {(progress.dinosaurFriends??[]).length}/5</p>
+                  {dinosaurSpecies.map(d=><p key={d.name} className="text-sm">{(progress.dinosaurFriends??[]).includes(d.name)?d.name+" · Befriended":"Unknown species"}</p>)}
+                </div>}
                 {place.name==="Trail Sign" && <div className="grid gap-2"><p>Forest treasure hunt: {(progress.forestTreasures??[]).length}/3</p>{forestTreasures.map(t=><p key={t.name}>{(progress.forestTreasures??[]).includes(t.name)?"Found: "+t.name:t.clue}</p>)}<p>Find all three relics and return to Lantern Hollow to unlock the treasure chest.</p></div>}
                 {forestTreasures.filter(t=>t.place===place.name).map(t=><div key={t.name} className="grid gap-2"><p>{(progress.forestTreasures??[]).includes(t.name)?"You already searched this spot.":"Something glimmers nearby."}</p><button className={optionClass} disabled={(progress.forestTreasures??[]).includes(t.name)} onClick={()=>setProgress(p=>(p.forestTreasures??[]).includes(t.name)?p:{...p,forestTreasures:[...(p.forestTreasures??[]),t.name],coins:p.coins+t.reward})}>{(progress.forestTreasures??[]).includes(t.name)?"Collected: "+t.name:"Search for treasure (+"+t.reward+" BC)"}</button></div>)}
                 {place.name==="Lantern Hollow" && <div className="grid gap-2"><p>Ancient treasure chest — {(progress.forestTreasures??[]).length}/3 relics</p><button className={optionClass} disabled={progress.forestChestOpened||!forestTreasures.every(t=>(progress.forestTreasures??[]).includes(t.name))} onClick={()=>setProgress(p=>p.forestChestOpened||!forestTreasures.every(t=>(p.forestTreasures??[]).includes(t.name))?p:{...p,forestChestOpened:true,coins:p.coins+100})}>{progress.forestChestOpened?"Chest opened":"Unlock treasure chest (+100 BC)"}</button></div>}
