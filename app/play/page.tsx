@@ -583,6 +583,9 @@ export default function PlayPage() {
 
     const expanded = world === "town" && room === "town";
     const factor = expanded ? 2 : 1;
+    const month = party?.birthday ? Number(party.birthday.split("-")[1]) : new Date().getMonth() + 1;
+    const season = month >= 3 && month <= 5 ? "spring" : month >= 6 && month <= 8 ? "summer" : month >= 9 && month <= 11 ? "autumn" : "winter";
+    const grass = season === "winter" ? [0xc4d5d7,0xcbdcde,0xd4e2e3,0xbacfd2] : season === "autumn" ? [0x9c9161,0xa79a68,0xada16e,0x99895c] : season === "spring" ? [0x83a678,0x89ad7e,0x90b284,0x7d9e72] : [0x78916a,0x7b946c,0x7e966e,0x819970];
     const mapWidth = 960 * factor, mapHeight = 600 * factor;
     const scalePlace = <T extends Place>(p: T): T => ({ ...p, x: p.x * factor, y: p.y * factor });
     const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : []).map(scalePlace);
@@ -652,7 +655,7 @@ export default function PlayPage() {
               : "/assets/characters/preset-1.png"
           );
 
-          for (const key of ["house-rose", "bakery", "house-purple", "gift-shop", "tree-summer"]) {
+          for (const key of ["house-rose", "bakery", "house-purple", "gift-shop", "house-blue", "house-gold", "library", "flower-shop", "town-hall", "tree-" + season, season === "winter" ? "pine-snow" : "pine"]) {
             this.load.image("village-" + key, `/assets/village/${key}.png`);
           }
           for (const image of new Set(currentNPCs.map((npc) => npc.image))) {
@@ -676,9 +679,9 @@ export default function PlayPage() {
 
           if (expanded) {
             const ground = this.add.graphics();
-            ground.fillStyle(0x78916a).fillRect(0,0,mapWidth,mapHeight);
+            ground.fillStyle(grass[0]).fillRect(0,0,mapWidth,mapHeight);
             for(let y=0;y<mapHeight;y+=32) for(let x=0;x<mapWidth;x+=32) {
-              ground.fillStyle([0x78916a,0x7b946c,0x7e966e,0x819970][((x*17+y*31)>>>5)%4]).fillRect(x,y,32,32);
+              ground.fillStyle(grass[((x*17+y*31)>>>5)%4]).fillRect(x,y,32,32);
               for(let j=0;j<3;j++){const gx=x+4+(x+y+j*11)%23,gy=y+4+(x*3+y+j*7)%23;ground.fillStyle(j%2?0x6e895f:0x91a778,0.65).fillRect(gx,gy,2,4).fillRect(gx+2,gy+2,3,2);}
               if ((x*13+y*7)%11===0) ground.fillStyle(0xabc08a).fillRect(x+8,y+12,5,4);
             }
@@ -764,7 +767,8 @@ export default function PlayPage() {
             this.fountainWater=this.add.graphics().setDepth(678);
             // Decorative vegetation uses the same foot-depth convention as actors.
             for (const [x,y] of [[100,180],[180,310],[100,570],[170,920],[650,1050],[1150,1000],[1580,1040],[1810,950],[1810,240],[1550,180],[1200,120],[620,130]]) {
-              if(this.textures.exists("village-tree-summer")){ const sprite=this.add.image(x,y,"village-tree-summer").setOrigin(0.5,1).setDepth(y); sprite.setScale(86/sprite.width); obstacles.push([x,y-10,28,24]); continue; }
+              const treeKey = "village-" + (x % 3 === 0 ? (season === "winter" ? "pine-snow" : "pine") : "tree-" + season);
+              if(this.textures.exists(treeKey)){ const sprite=this.add.image(x,y,treeKey).setOrigin(0.5,1).setDepth(y); sprite.setScale(86/sprite.width); obstacles.push([x,y-10,28,24]); continue; }
               const tree=this.add.graphics().setDepth(y);
               tree.fillStyle(0x435846,0.35).fillEllipse(x,y-3,76,24);
               tree.fillStyle(0x745344).fillRect(x-9,y-60,18,60);
