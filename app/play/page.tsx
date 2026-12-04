@@ -545,6 +545,8 @@ export default function PlayPage() {
   const [showInventory, setShowInventory] = useState(false);
   const [showAlbum, setShowAlbum] = useState(false);
   const [showJournal,setShowJournal]=useState(false);
+  const [showMap,setShowMap]=useState(false);
+  const [mapRegion,setMapRegion]=useState("town");
   const [transforming, setTransforming] = useState(false);
   const [partyOpen, setPartyOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
@@ -1751,6 +1753,7 @@ export default function PlayPage() {
           <button
             className={buttonClass}
             onClick={() => {
+              setShowMap(false);
               setShowJournal(false);
               setShowInventory(!showInventory);
               setShowAlbum(false);
@@ -1762,6 +1765,7 @@ export default function PlayPage() {
           <button
             className={buttonClass}
             onClick={() => {
+              setShowMap(false);
               setShowJournal(false);
               setShowAlbum(!showAlbum);
               setShowInventory(false);
@@ -1770,7 +1774,8 @@ export default function PlayPage() {
             Endings ({completedEndings.length}/{allEndings.length})
           </button>
 
-          <button className={buttonClass} onClick={()=>{setShowInventory(false);setShowAlbum(false);setShowJournal(v=>!v);}}>Journal</button>
+          <button className={buttonClass} onClick={()=>{setShowInventory(false);setShowAlbum(false);setShowMap(false);setShowJournal(v=>!v);}}>Journal</button>
+          <button className={buttonClass} onClick={()=>{setShowInventory(false);setShowAlbum(false);setShowJournal(false);setMapRegion(world==="animal"?"animal":room);setShowMap(v=>!v);}}>Map</button>
           {fullscreenAvailable && <button type="button" className={buttonClass} onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
             {fullscreen ? "↙" : "⛶"}
           </button>}
@@ -1788,6 +1793,17 @@ export default function PlayPage() {
           </div>
         )}
 
+        {showMap && <div className="absolute inset-x-3 top-28 bottom-16 z-20 mx-auto max-w-3xl overflow-auto rounded-xl border border-[#d9ad83]/60 bg-[#21192e]/95 p-4 shadow-2xl">
+          <div className="flex items-center justify-between"><h2 className="font-serif text-2xl">World Map</h2><button className={buttonClass} onClick={()=>setShowMap(false)}>Close</button></div>
+          <svg viewBox="0 0 340 290" className="mx-auto max-h-[45vh] w-full rounded-xl bg-[#30473e]" aria-label="World region connections">
+            <g stroke="#d1b58a" strokeWidth="4" fill="none" strokeLinecap="round"><path d="M170 145L170 75L260 40M170 145L65 205M170 145L260 220M170 75L65 40L65 105"/></g>
+            {[
+              {id:"town",x:170,y:145,label:"Town"},{id:"forest",x:170,y:75,label:"Woods"},{id:"mountain",x:260,y:40,label:"Mountain"},{id:"beach",x:65,y:205,label:"Beach"},{id:"farm",x:260,y:220,label:"Farm"},{id:"mushroom",x:65,y:40,label:"Mushrooms"},{id:"forgotten",x:65,y:105,label:"Lost Village"},{id:"animal",x:170,y:245,label:"Animal Realm"}
+            ].map(n=><g key={n.id}><circle cx={n.x} cy={n.y} r={mapRegion===n.id?15:11} fill={n.id==="forgotten"&&!progress.mushroomChoice?"#797980":"#c4a77d"} stroke={(world==="animal"? "animal":room)===n.id?"#e9f7a3":"#ead9bd"} strokeWidth="3"/><text x={n.x} y={n.y+26} textAnchor="middle" fontSize="10" fill="#fff1d5">{n.label}</text></g>)}
+          </svg>
+          <div className="my-3 flex flex-wrap gap-2">{["town","forest","mountain","beach","farm","mushroom","forgotten","animal"].map(id=><button key={id} className={buttonClass} aria-pressed={mapRegion===id} onClick={()=>setMapRegion(id)}>{id==="forgotten"?"Lost Village":id}</button>)}</div>
+          <div className="rounded-xl bg-[#40354c] p-3"><p className="font-bold capitalize">{mapRegion}</p><p>{({town:"Explore the village and its shops.",forest:"Enter from Forest Trail in town.",mountain:"Follow the mountain trail at the forest sign.",beach:"Follow the coastal path at Lake Dock.",farm:"Visit from Birthday Market.",mushroom:"Follow the glowing trail at the forest sign.",forgotten:progress.mushroomChoice?"Enter through the Fairy Ring.":"Locked: complete the Fairy Ring quest.",animal:"Discover the animal transformation story."} as Record<string,string>)[mapRegion]??"Return to town to explore the surrounding regions."}</p></div>
+          </div>}
         {showJournal && <div className="absolute inset-x-3 top-28 bottom-16 z-20 mx-auto max-w-3xl overflow-auto rounded-xl border border-[#d9ad83]/60 bg-[#21192e]/95 p-4 shadow-2xl sm:p-6">
           <div className="mb-4 flex items-center justify-between"><h2 className="font-serif text-2xl">Adventure Journal</h2><button className={buttonClass} onClick={()=>setShowJournal(false)}>Close</button></div>
           {[
