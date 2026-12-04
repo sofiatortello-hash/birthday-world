@@ -451,6 +451,8 @@ export default function PlayPage() {
     const currentNPCs = world === "animal" ? animals : room === "town" ? [...humans, ...(party?.guests ?? [])] : [];
     const places = world === "animal" ? [] : roomFeatures[room];
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room];
+    const expanded = world === "town" && room === "town";
+    const zoom = expanded ? 1.65 : 1;
     const blocked = (px: number, py: number) => obstacles.some(([x, y, w, h]) => Math.abs(px - x) < w / 2 && Math.abs(py - y) < h / 2);
 
     async function startGame() {
@@ -492,19 +494,18 @@ export default function PlayPage() {
         }
 
         create() {
+          this.cameras.main.setBounds(0, 0, 960, 600);
+          this.cameras.main.setZoom(zoom);
           this.add.image(480, 300, "map")
             .setDisplaySize(960, 600)
             .setInteractive()
             .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
               if (dialogueOpen.current) return;
-              const bounds = this.game.canvas.getBoundingClientRect();
-              const event = pointer.event;
-              const point = "changedTouches" in event ? event.changedTouches[0] : event;
-              if (!point) return;
+              const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
               this.destinationPlace = null;
               this.destination = {
-                x: Phaser.Math.Clamp((point.clientX - bounds.left) * 960 / bounds.width, 30, 930),
-                y: Phaser.Math.Clamp((point.clientY - bounds.top) * 600 / bounds.height, 45, 555),
+                x: Phaser.Math.Clamp(point.x, 30, 930),
+                y: Phaser.Math.Clamp(point.y, 45, 555),
               };
             });
 
@@ -563,7 +564,7 @@ export default function PlayPage() {
           places.forEach((marker) => {
             this.add.text(marker.x, marker.y, marker.name, {
               fontSize: "14px", color: "#fff0be", backgroundColor: "#49304a", padding: { x: 7, y: 4 },
-            }).setOrigin(0.5).setDepth(19).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
+            }).setOrigin(0.5).setDepth(2000).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
               if (dialogueOpen.current) return;
               if (Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) > 65) {
                 this.destinationPlace = marker;
@@ -582,7 +583,7 @@ export default function PlayPage() {
             );
 
             sprite.setScale(55 / sprite.height);
-            sprite.setDepth(5);
+            sprite.setDepth(npc.y);
             const talk = () => {
               if (dialogueOpen.current) return;
               dialogueOpen.current = true;
@@ -602,7 +603,7 @@ export default function PlayPage() {
                 backgroundColor: "#29283d",
                 padding: { x: 5, y: 3 },
               }
-            ).setOrigin(0.5).setDepth(15)
+            ).setOrigin(0.5).setDepth(2000)
               .setInteractive({ useHandCursor: true }).on("pointerdown", talk);
           });
 
@@ -614,7 +615,8 @@ export default function PlayPage() {
             this.player.height
           );
 
-          this.player.setDepth(10);
+          this.player.setDepth(spawn.y);
+          this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
 
           this.cursors =
             this.input.keyboard!.createCursorKeys();
@@ -636,7 +638,7 @@ export default function PlayPage() {
               backgroundColor: "#29283d",
               padding: { x: 8, y: 6 },
             }
-          ).setDepth(20);
+          ).setScrollFactor(0).setDepth(3000).setVisible(!expanded);
         }
 
         update(_time: number, delta: number) {
@@ -700,6 +702,7 @@ export default function PlayPage() {
           if (!blocked(nextX, this.player.y)) this.player.x = nextX;
           if (!blocked(this.player.x, nextY)) this.player.y = nextY;
 
+          this.player.setDepth(this.player.y);
           if (dx < 0) this.player.setFlipX(true);
           if (dx > 0) this.player.setFlipX(false);
 
