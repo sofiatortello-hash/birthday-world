@@ -1250,6 +1250,28 @@ export default function PlayPage() {
               floor.fillRect(370, 286, 220, 128);
               floor.lineStyle(6, 0xc08c73);
               floor.strokeRect(384, 300, 192, 100);
+              // Woven rug, warm timber trim and a personal birthday gallery.
+              floor.fillStyle(0x583d48,.25).fillRoundedRect(365,290,230,132,6);
+              floor.fillStyle(0x9e7077).fillRoundedRect(370,286,220,128,5);
+              floor.lineStyle(3,0xe2b990).strokeRoundedRect(380,296,200,108,3);
+              floor.lineStyle(2,0x694957).strokeRect(390,306,180,88);
+              for(let x=395;x<570;x+=22){
+                floor.fillStyle(0xd9b18c).fillRect(x,311,8,3).fillRect(x,386,8,3);
+                floor.fillStyle(0xe4c3a0).fillRect(x,280,3,6).fillRect(x,414,3,6);
+              }
+              for(let j=0;j<3;j++){
+                const x=440+j*40;
+                floor.fillStyle(0x694957).fillRect(x-10,340,20,20);
+                floor.fillStyle(0xe0b38c).fillRect(x-5,345,10,10);
+              }
+              for(const x of [320,640]){
+                floor.fillStyle(0x654a43).fillRect(x-22,78,44,36);
+                floor.fillStyle(0xe0bb8e).fillRect(x-18,82,36,28);
+                floor.fillStyle(0x809b91).fillRect(x-14,86,28,20);
+                floor.fillStyle(0xf3d6a0).fillCircle(x+7,91,4);
+                floor.fillStyle(0x58755d).fillTriangle(x-14,106,x-2,91,x+14,106);
+              }
+
             }
             if (room === "home" || room === "bakery" || room === "library" || room === "florist" || room === "hall") {
               for(let x=52;x<900;x+=48){
