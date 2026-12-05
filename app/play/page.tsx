@@ -778,26 +778,36 @@ export default function PlayPage() {
               ground.fillStyle(season==="winter"?0x91aeb4:grass[3],.55).fillRect(x,y,2,3).fillRect(x+2,y+2,3,2);
               if(i%9===0)ground.fillStyle(season==="winter"?0xf2f8f7:0xb4c18b,.7).fillRect(x+3,y-2,3,2);
             }
-            const road = (x:number,y:number,w:number,h:number) => {
-              ground.fillStyle(0xa38c70).fillRoundedRect(x,y,w,h,12);
-              ground.fillStyle(0xc9b595).fillRoundedRect(x+4,y+4,w-8,h-8,10);
-              const horizontal=w>h, length=horizontal?w:h;
-              for(let t=12;t<length-12;t+=9){
-                const d=Math.floor(noise(t+x+y)*9);
-                ground.fillStyle(0xb39b7e,.7);
-                if(horizontal)ground.fillRect(x+t,y+d-4,8,5).fillRect(x+t,y+h-d-1,8,5);
-                else ground.fillRect(x+d-4,y+t,5,8).fillRect(x+w-d-1,y+t,5,8);
+            // Curving pixel paths, layered from soft seasonal verge to worn center.
+            const paths:{points:number[][];width:number}[]=[
+              {points:[[85,755],[300,748],[510,765],[730,742],[1020,752],[1270,760],[1500,738],[1835,755]],width:88},
+              {points:[[416,120],[405,270],[438,435],[410,600],[416,750],[416,910],[430,1110]],width:74},
+              {points:[[760,120],[745,280],[780,420],[760,578],[765,750]],width:70},
+              {points:[[1384,110],[1360,300],[1400,460],[1380,650],[1385,850],[1370,1110]],width:80},
+              {points:[[416,975],[640,960],[850,985],[1100,970],[1384,975]],width:76},
+              {points:[[416,355],[600,345],[760,365],[1000,350],[1200,370],[1384,355]],width:72},
+              {points:[[1020,620],[1020,850]],width:190}
+            ];
+            for(const layer of [0,1,2]){
+              for(const path of paths){
+                const color=layer===0?(season==="winter"?0xb3c6c6:grass[3]):layer===1?0xa48e76:season==="winter"?0xc7bba5:0xc9b595;
+                const width=path.width+(layer===0?22:layer===1?8:0);
+                ground.lineStyle(width,color,layer===0?.85:1);
+                ground.beginPath();ground.moveTo(path.points[0][0],path.points[0][1]);
+                for(const [x,y] of path.points.slice(1))ground.lineTo(x,y);
+                ground.strokePath();
+                for(const [x,y] of path.points)ground.fillStyle(color,layer===0?.85:1).fillCircle(x,y,width/2);
               }
-              for(let i=0;i<Math.floor(w*h/290);i++){
-                const xx=x+9+noise(i*4+x+y)*(w-18),yy=y+9+noise(i*4+x+y+1)*(h-18);
-                const size=3+Math.floor(noise(i*4+2)*8);
-                ground.fillStyle(i%3===0?0xe0cbaa:0xad9678,.35).fillRect(Math.floor(xx),Math.floor(yy),size,2);
+            }
+            for(const path of paths)for(let k=1;k<path.points.length;k++){
+              const [ax,ay]=path.points[k-1],[bx,by]=path.points[k];
+              const len=Math.hypot(bx-ax,by-ay);
+              for(let j=0;j<len;j+=8){
+                const t=j/len,off=(noise(j+ax+by)-.5)*(path.width-12);
+                const x=ax+(bx-ax)*t-(by-ay)/len*off,y=ay+(by-ay)*t+(bx-ax)/len*off;
+                ground.fillStyle(j%3?0xa99379:0xe0cfb2,.32).fillRect(Math.round(x),Math.round(y),3+Math.floor(noise(j+bx)*6),2);
               }
-            };
-            road(80,690,1760,130); road(360,120,112,1000);
-            road(700,120,120,650); road(1320,110,128,1010);
-            road(360,920,1088,110); road(360,300,1088,110);
-            road(900,620,240,230);
+            }
             // Small ground details keep the village readable without changing collision geometry.
             for (let i=0;i<160;i++) {
               const x=40+(i*173)%1840,y=45+(i*211)%1100;
