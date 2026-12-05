@@ -1364,9 +1364,10 @@ export default function PlayPage() {
           }
           if(this.streetLights){
             const g=this.streetLights;g.clear();
-            if(nightRef.current)for(const [x,y] of [[340,680],[490,830],[850,680],[1190,830],[1300,420],[1470,680]]){
+            if(nightRef.current||minuteRef.current>=1140||minuteRef.current<420)for(const [x,y] of [[340,680],[490,830],[850,680],[1190,830],[1300,420],[1470,680]]){
               if(obstacles.some(([ox,oy,w,h])=>Math.abs(x-ox)<w/2+15&&Math.abs(y-oy)<h/2+15))continue;
-              const pulse=.9+.1*Math.sin(_time/850+x);
+              const pulse=(.94+.06*Math.sin(_time/850+x))*(nightRef.current?1:.55);
+              g.fillStyle(0xffd38a,.035*pulse).fillEllipse(x,y,145,80);
               g.fillStyle(0xffd38a,.07*pulse).fillEllipse(x,y,100,54);
               g.fillStyle(0xffd38a,.11*pulse).fillEllipse(x,y,66,36);
               g.fillStyle(0xffe4a6,.12*pulse).fillEllipse(x,y,36,20);
@@ -1374,6 +1375,7 @@ export default function PlayPage() {
           }
           if(this.windowLights){
             const g=this.windowLights;g.clear();
+            if(nightRef.current)for(const [x,y] of [[416,910],[760,578],[950,278],[1700,850],[580,260],[1220,560],[1580,380]]){g.fillStyle(0xffd99a,.06).fillEllipse(x,y+8,110,42);g.fillStyle(0xffe0a4,.09).fillEllipse(x,y+8,62,25);}
             if(nightRef.current)for(const [x,y,w] of [[416,838,200],[760,506,224],[950,210,220],[1700,780,200]])for(const side of [-1,1]){const wx=x+side*w*.3;g.fillStyle(0xffce76,0.12).fillEllipse(wx,y+20,64,52);g.fillStyle(0xffdf8a,0.22).fillRect(wx-14,y+9,28,24);}
           }
           if(this.waterArt){
@@ -2230,7 +2232,7 @@ export default function PlayPage() {
           />
 
           {touchDevice && !place && !activeNPC && !activeEnding && !showMap && !showJournal && !showInventory && !showAlbum && <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 flex items-end justify-between px-5" style={{paddingBottom:"env(safe-area-inset-bottom)"}}><div role="group" aria-label="Movement joystick" className="pointer-events-auto relative h-24 w-24 touch-none select-none rounded-full border-2 border-[#e5c29a]/60 bg-[#29283d]/65" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveStick(e);}} onPointerUp={releaseStick} onPointerCancel={releaseStick} onLostPointerCapture={releaseStick}><div className="absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-[#ffe2b0] bg-[#a9858d]/90" style={{transform:`translate(calc(-50% + ${stick.x*25}px),calc(-50% + ${stick.y*25}px))`}}/></div><div className="pointer-events-auto flex items-end gap-3"><button aria-label="Hold to run" aria-pressed={runHeld} className={`h-14 w-14 touch-none rounded-full border-2 border-[#e5c29a] text-xs font-bold ${runHeld?"bg-[#e5c29a] text-[#29283d]":"bg-[#49354b]/90 text-[#ffe2b0]"}`} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);touchRun.current=true;setRunHeld(true);}} onPointerUp={releaseRun} onPointerCancel={releaseRun} onLostPointerCapture={releaseRun}>Run</button><button className="pointer-events-auto h-16 w-16 touch-none rounded-full border-2 border-[#e5c29a] bg-[#49354b]/90 text-xs font-bold text-[#ffe2b0]" onPointerDown={e=>{e.preventDefault();touchAction.current=true;}}>Interact</button></div></div>}
-          {world === "town" && room==="town" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl transition-colors duration-1000" style={{background:night?"rgba(24,25,70,.38)":dusk?"rgba(205,104,63,.20)":dawn?"rgba(247,180,120,.14)":"transparent"}} />}
+          {world === "town" && room==="town" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl transition-colors duration-1000" style={{background:`rgba(${night?"24,25,70":dusk?"205,104,63":"247,180,120"},${night?.38:dusk?.20*Math.sin((dayMinute-1080)/120*Math.PI):dawn?.14*Math.sin((dayMinute-360)/120*Math.PI):0})`}} />}
           {world==="town" && <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-[#29283d]/85 px-3 py-1 text-xs text-[#ffe2b0]">{String(Math.floor(dayMinute/60)).padStart(2,"0")}:{String(dayMinute%60).padStart(2,"0")} · {night?"Night":dusk?"Sunset":dawn?"Sunrise":"Day"}</div>}
 
           {place && (
