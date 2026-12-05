@@ -12,7 +12,7 @@ export default function SetupPage() {
   const [saveError, setSaveError] = useState(false);
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
-  const [guests, setGuests] = useState(5);
+  const [guests, setGuests] = useState<string>("5");
   const [saved, setSaved] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -34,7 +34,8 @@ export default function SetupPage() {
         setGameId(profile.gameId);
         setName(profile.name || "");
         setBirthday(profile.birthday || "");
-        setGuests(profile.guests ?? 5);
+        const count = profile.guests;
+        setGuests(typeof count === "number" && Number.isInteger(count) && count >= 0 && count <= 20 ? String(count) : "5");
         setSaved(true);
       }
     } catch {
@@ -50,7 +51,9 @@ export default function SetupPage() {
     const values = new FormData(e.currentTarget);
     const name = String(values.get("name") ?? "").trim();
     const birthday = String(values.get("birthday") ?? "");
-    const guests = Number(values.get("guests"));
+    const rawGuests = String(values.get("guests") ?? "").trim();
+    if (rawGuests === "") return;
+    const guests = Number(rawGuests);
 
     if (!name || !birthday) return;
 
@@ -82,7 +85,7 @@ export default function SetupPage() {
 
     setName(name);
     setBirthday(birthday);
-    setGuests(guests);
+    setGuests(String(guests));
     setSaved(true);
   }
 
@@ -209,7 +212,7 @@ export default function SetupPage() {
                   required
                   value={guests}
                   onChange={(e) =>
-                    setGuests(e.target.valueAsNumber)
+                    setGuests(e.target.value)
                   }
                   className={inputStyle}
                 />
