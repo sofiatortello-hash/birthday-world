@@ -789,6 +789,20 @@ export default function PlayPage() {
               ground.fillStyle(0xe2c9a5).fillRect(x+2,y+2,18,2);
               ground.fillStyle(0xa38b75).fillRect(x+2,y+19,18,2);
             }
+            // Decorative flower borders, inset from the existing walking paths.
+            for(const [bx,by] of [[500,660],[780,870],[1160,660],[1490,850],[520,440]]){
+              if(obstacles.some(([ox,oy,w,h])=>Math.abs(bx-ox)<w/2+65&&Math.abs(by-oy)<h/2+30))continue;
+              ground.fillStyle(0x526b50,.45).fillEllipse(bx,by+5,100,25);
+              ground.fillStyle(0x8e795e).fillRoundedRect(bx-48,by-12,96,24,5);
+              ground.fillStyle(0x536c4c).fillRoundedRect(bx-44,by-8,88,16,4);
+              for(let j=0;j<9;j++){const fx=bx-39+j*9,fy=by-3+(j%2)*5;ground.fillStyle(0x90aa68).fillRect(fx,fy,3,8);ground.fillStyle(season==="winter"?0xe1e8dd:season==="autumn"?0xe2a15d:j%2?0xe6a9b0:0xf0d58f).fillRect(fx-3,fy-4,8,5);ground.fillStyle(0xffe7a8).fillRect(fx,fy-3,2,2);}
+            }
+            // Flush mosaic in the plaza: purely visual, never blocks movement.
+            ground.fillStyle(0x8e8074).fillCircle(1020,730,42);
+            ground.fillStyle(0xe1c8a2).fillCircle(1020,730,37);
+            ground.fillStyle(0x9aabb0).fillCircle(1020,730,30);
+            for(let j=0;j<8;j++){const angle=j*Math.PI/4;ground.fillStyle(0xe9d9b6).fillRect(1017+Math.cos(angle)*21,727+Math.sin(angle)*21,6,6);}
+            ground.fillStyle(0xf2d18c).fillRect(1016,714,8,32).fillRect(1004,726,32,8);
             this.windowLights=this.add.graphics().setDepth(1900);
             const house=(x:number,y:number,w:number,h:number,roof:number)=>{
               const g=this.add.graphics().setDepth(y+h/2);
