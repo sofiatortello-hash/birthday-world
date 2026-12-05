@@ -836,6 +836,21 @@ export default function PlayPage() {
                 ground.fillStyle(0xf5e0a0).fillRect(fx,fy-2,2,2);
               }
             }
+            // Small plaza decorations stay on the ground layer and do not obstruct paths.
+            for(const [x,y] of [[880,610],[1160,610],[880,850],[1160,850]]){
+              if(obstacles.some(([ox,oy,w,h])=>Math.abs(x-ox)<w/2+28&&Math.abs(y-oy)<h/2+18))continue;
+              ground.fillStyle(0x34463c,.25).fillEllipse(x,y+8,48,15);
+              ground.fillStyle(0x665049).fillRect(x-19,y-3,5,13).fillRect(x+14,y-3,5,13);
+              ground.fillStyle(0x79543e).fillRoundedRect(x-23,y-12,46,15,3);
+              ground.fillStyle(0xc69a70).fillRect(x-20,y-10,40,4).fillRect(x-20,y-4,40,4);
+              ground.fillStyle(0xe1ba89).fillRect(x-19,y-10,38,1);
+            }
+            for(const [x,y] of [[970,605],[1070,605],[970,855],[1070,855]]){
+              ground.fillStyle(0x34463c,.2).fillEllipse(x,y+5,24,10);
+              ground.fillStyle(0x95634f).fillRoundedRect(x-9,y-5,18,13,3);
+              ground.fillStyle(0xc28b68).fillRect(x-11,y-7,22,4);
+              for(let j=0;j<5;j++){const fx=x-8+j*4;ground.fillStyle(0x55754b).fillRect(fx,y-15,3,9);ground.fillStyle(season==="winter"?0xe4ece8:j%2?0xe7a4b8:0xf2d28d).fillRect(fx-2,y-17+(j%2)*3,6,5);}
+            }
             // Flush mosaic in the plaza: purely visual, never blocks movement.
             ground.fillStyle(0x8e8074).fillCircle(1020,730,42);
             ground.fillStyle(0xe1c8a2).fillCircle(1020,730,37);
