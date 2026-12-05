@@ -934,7 +934,22 @@ export default function PlayPage() {
             if(room==="forgotten"){
               floor.fillStyle(0x515e58).fillRect(0,0,960,600);
               floor.fillStyle(0x999080).fillRect(440,150,80,450).fillRect(130,310,700,75);
-              for(const x of [180,780]){floor.fillStyle(0x655a60).fillRect(x-85,100,170,100);floor.fillStyle(0x403d49).fillTriangle(x-100,110,x,45,x+100,110);floor.fillStyle(0x292d39).fillRect(x-15,155,30,45);floor.fillStyle(0x88878b).fillRect(x-60,125,25,30);}
+              for(let i=0;i<100;i++){const x=20+(i*137)%920,y=20+(i*83)%560;floor.fillStyle(0x748575,.45).fillRect(x,y,4,3);}
+              for(let y=160;y<590;y+=22)for(let x=445;x<510;x+=22){floor.fillStyle(0x77766f).fillRoundedRect(x,y,19,18,2);floor.fillStyle(0xb0a396,.5).fillRect(x+2,y+2,14,2);}
+              for(const x of [180,780]){
+                floor.fillStyle(0x303d39,.45).fillEllipse(x+10,200,200,35);
+                floor.fillStyle(0x655a60).fillRect(x-85,100,170,100);
+                floor.fillStyle(0x8d7e79).fillRect(x-79,110,158,83);
+                for(let y=115;y<190;y+=15)floor.fillStyle(0x655a60,.5).fillRect(x-79,y,158,2);
+                floor.fillStyle(0x403d49).fillTriangle(x-100,110,x,45,x+100,110);
+                for(let y=65;y<105;y+=10){const w=(y-45)*1.4;floor.fillStyle(0x61566a).fillRect(x-w,y,w*2,3);}
+                floor.fillStyle(0x292d39).fillRect(x-15,155,30,45);
+                for(const side of [-1,1]){const wx=x+side*48;floor.fillStyle(0x514b58).fillRect(wx-13,123,26,32);floor.fillStyle(0xb9a18a).fillRect(wx-10,126,20,26);floor.fillStyle(0x655a60).fillRect(wx-1,126,3,26).fillRect(wx-10,138,20,3);}
+                for(let j=0;j<12;j++){const vx=x-79+(j%3)*6,vy=190-j*5;floor.fillStyle(j%2?0x6d896c:0x91a17a).fillRect(vx,vy,8,5);}
+              }
+              for(let i=0;i<9;i++){const mist=this.add.ellipse(60+(i*137)%840,235+(i*73)%300,100,18,0xc2d2d1,.09).setDepth(2);this.tweens.add({targets:mist,x:mist.x+35,alpha:.18,duration:3500+i*170,yoyo:true,repeat:-1});}
+              for(let i=0;i<12;i++){const mote=this.add.rectangle(30+(i*151)%900,45+(i*79)%510,2,2,0xe3d7b6,.5).setDepth(3);this.tweens.add({targets:mote,y:mote.y-9,alpha:.12,duration:1800+i*100,yoyo:true,repeat:-1});}
+
               floor.fillStyle(0x8a685b).fillRect(165,320,30,20);floor.fillStyle(0xd3b88c).fillRect(169,323,22,14);
               floor.fillStyle(0x6c5b4c).fillCircle(750,340,16);floor.fillStyle(0xc8c0a5).fillCircle(750,340,12);floor.lineStyle(2,0x4d4950).lineBetween(750,340,750,331);
               floor.fillStyle(0xc6d9db,.25).fillCircle(480,160,32);floor.fillStyle(0xd6e2df,.85).fillRoundedRect(466,140,28,38,12);floor.fillStyle(0x515e68).fillRect(473,151,3,4).fillRect(484,151,3,4);
