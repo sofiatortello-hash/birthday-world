@@ -102,7 +102,7 @@ function readParty(): Party | null {
           ? guest.presetId
           : undefined;
         if (humans.some((resident) => resident.image === `characters/${preset}` && resident.name === guest.name)) return [];
-        return [{ name: guest.name, image: `characters/${preset ?? "preset-5"}`, x: 120 + (index % 10) * 80, y: 485 + Math.floor(index / 10) * 58, guest: true }];
+        return [{ name: guest.name, image: `characters/${preset ?? "preset-5"}`, x: [270,310,450,570,640,720,810,880,150,260,330,460,550,650,740,850,170,300,580,900][index%20], y: [365,410,390,430,375,465,360,475,340,510,240,510,470,255,540,300,460,550,550,530][index%20], guest: true }];
       });
   const guestNames = selectedGuests.flatMap((guest) => typeof guest?.name === "string" && guest.name.trim() ? [guest.name] : []);
 
@@ -1504,7 +1504,7 @@ export default function PlayPage() {
           const speed = (running?255:175) * Math.min(delta, 50) / 1000;
           for(const {npc,sprite,indicator,homeX,homeY,shadow,label} of this.residents){
             const oldX=npc.x,oldY=npc.y;
-            if(expanded && !npc.guest && this.destinationNPC!==npc && !this.destination){
+            if(expanded && this.destinationNPC!==npc && !this.destination){
               const phase=minuteRef.current>=360&&minuteRef.current<720?0:minuteRef.current>=720&&minuteRef.current<1080?1:2;
               const routines:Record<string,number[][]>={
                 Lily:[[0,0],[-65,35],[35,90]],
@@ -1512,9 +1512,9 @@ export default function PlayPage() {
                 Luna:[[0,0],[-80,-65],[-105,-110]],
                 Theo:[[0,0],[65,65],[25,-75]]
               };
-              const offsets=routines[npc.name]??[[0,0],[60,35],[-55,45]];
+              const offsets=npc.guest?[[0,0],[Math.sin(homeX)*28,Math.cos(homeY)*24],[Math.cos(homeX)*32,Math.sin(homeY)*24]]:routines[npc.name]??[[0,0],[60,35],[-55,45]];
               const [ox,oy]=offsets[phase];
-              const tx=homeX+ox,ty=homeY+oy;
+              const tx=Phaser.Math.Clamp(homeX+ox,35,mapWidth-35),ty=Phaser.Math.Clamp(homeY+oy,50,mapHeight-50);
               const d=Math.hypot(tx-npc.x,ty-npc.y);
               if(d>2 && Math.hypot(this.player.x-npc.x,this.player.y-npc.y)>125){const step=Math.min(d,38*Math.min(delta,50)/1000);const nx=npc.x+(tx-npc.x)/d*step,ny=npc.y+(ty-npc.y)/d*step;if(!blocked(nx,ny)){sprite.setFlipX(nx<npc.x);npc.x=nx;npc.y=ny;}}
               sprite.setPosition(npc.x,npc.y).setDepth(npc.y);shadow.setPosition(npc.x,npc.y-3).setDepth(npc.y-1);label.setPosition(npc.x,npc.y-sprite.displayHeight-12);
