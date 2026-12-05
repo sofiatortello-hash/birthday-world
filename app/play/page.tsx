@@ -821,6 +821,21 @@ export default function PlayPage() {
               ground.fillStyle(0x536c4c).fillRoundedRect(bx-44,by-8,88,16,4);
               for(let j=0;j<9;j++){const fx=bx-39+j*9,fy=by-3+(j%2)*5;ground.fillStyle(0x90aa68).fillRect(fx,fy,3,8);ground.fillStyle(season==="winter"?0xe1e8dd:season==="autumn"?0xe2a15d:j%2?0xe6a9b0:0xf0d58f).fillRect(fx-3,fy-4,8,5);ground.fillStyle(0xffe7a8).fillRect(fx,fy-3,2,2);}
             }
+            // Low garden beds are painted onto the ground, preserving existing walkability.
+            for(const [cx,cy] of [[560,570],[650,870],[1250,550],[1550,870],[580,1050],[1150,1050]]){
+              if(obstacles.some(([ox,oy,w,h])=>Math.abs(cx-ox)<w/2+75&&Math.abs(cy-oy)<h/2+45))continue;
+              ground.fillStyle(grass[3],.65).fillEllipse(cx,cy,124,62);
+              ground.fillStyle(0x8b765e,.8).fillEllipse(cx,cy,110,49);
+              ground.fillStyle(season==="winter"?0xa7bdba:0x688052).fillEllipse(cx,cy,100,40);
+              for(let j=0;j<22;j++){
+                const angle=noise(cx+j*3)*Math.PI*2,rad=Math.sqrt(noise(cy+j*3+1));
+                const fx=Math.round(cx+Math.cos(angle)*rad*45),fy=Math.round(cy+Math.sin(angle)*rad*16);
+                ground.fillStyle(season==="winter"?0x829c98:0x466747).fillRect(fx,fy,2,6).fillRect(fx-3,fy+2,3,2);
+                const colors=season==="winter"?[0xe7eeeb,0xc2d8e4]:season==="autumn"?[0xd99a55,0xb76f59]:[0xe7a4b8,0xf2d28d,0xb6a8d7];
+                ground.fillStyle(colors[j%colors.length]).fillRect(fx-3,fy-3,8,4).fillRect(fx-1,fy-5,4,8);
+                ground.fillStyle(0xf5e0a0).fillRect(fx,fy-2,2,2);
+              }
+            }
             // Flush mosaic in the plaza: purely visual, never blocks movement.
             ground.fillStyle(0x8e8074).fillCircle(1020,730,42);
             ground.fillStyle(0xe1c8a2).fillCircle(1020,730,37);
