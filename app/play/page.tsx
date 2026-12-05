@@ -558,10 +558,11 @@ export default function PlayPage() {
   const [party, setParty] = useState<Party | null>(null);
   const saveKey = progressKey(party);
   const [birthdayYear, setBirthdayYear] = useState<number | null>(null);
-  const festivalDate=new Date();
-  const festivalMonth=festivalDate.getMonth()+1;
+  const [festivalDate,setFestivalDate]=useState<Date|null>(null);
+  useEffect(()=>{setFestivalDate(new Date());},[]);
+  const festivalMonth=festivalDate?festivalDate.getMonth()+1:12;
   const festivalSeason=festivalMonth>=3&&festivalMonth<=5?"spring":festivalMonth>=6&&festivalMonth<=8?"summer":festivalMonth>=9&&festivalMonth<=11?"autumn":"winter";
-  const festivalYear=festivalDate.getFullYear()-(festivalMonth<=2?1:0);
+  const festivalYear=(festivalDate?.getFullYear()??0)-(festivalMonth<=2?1:0);
   const festivalKey=festivalYear+"-"+festivalSeason;
   const festival={spring:{name:"Blossom Festival",place:"Flower Shop",task:"Share a spring bouquet",reward:60},summer:{name:"Ocean Festival",place:"Lake Dock",task:"Celebrate by the water",reward:70},autumn:{name:"Harvest Festival",place:"Produce Stand",task:"Share the harvest",reward:80},winter:{name:"Festival of Lights",place:"Birthday Fair",task:"Light a winter lantern",reward:70}}[festivalSeason];
   const birthdayClaimed = progress.birthdayClaimedYear === birthdayYear;
@@ -2058,7 +2059,7 @@ export default function PlayPage() {
                 {place.name === "Writing Desk" && <><p>Your adventure journal records the stories you have discovered.</p><p>Current mission: {mission}</p>{Object.entries(personalQuests).filter(([name])=>progress.personalQuests?.[name]).map(([name,q])=><p key={name}>{q.title}: {progress.personalQuests?.[name]==="complete"?"Completed":progress.personalQuests?.[name]==="found"?"Return to "+name:"Investigate "+q.place}</p>)}<p>Festival stamps: {(progress.fairWins??[]).length}/3</p><p>Dinosaur friends: {(progress.dinosaurFriends??[]).length}/5</p><p>Forest relics: {(progress.forestTreasures??[]).length}/3 · {progress.forestChestOpened?"Chest opened":"Chest locked"}</p><p>Endings discovered: {completedEndings.length} / {allEndings.length}</p>{pendingTasks.map(({story,task}) => <p key={story.host}>{story.title}: {task[1]}</p>)}</>}
                 {place.name === "Recipe Book" && <p>Lily's handwritten recipes include birthday cakes, cinnamon buns and berry pies. A note asks you to meet her in town for the birthday preparations.</p>}
                 {place.name === "Bed" && <><p>Rest to restore all your energy. Exploring and talking never require energy.</p><button className={optionClass} onClick={() => { setProgress(p=>({...p,energy:100})); setNight(!night); dismissPlace(); }}>{night ? "Sleep until morning" : "Rest until nightfall"}</button></>}
-                {place.name===festival.place && <section className="grid gap-2 rounded-xl border border-[#e5bd83] bg-[#49354b] p-3"><h3 className="font-bold">{festival.name}</h3><p>A seasonal celebration is taking place!</p><button className={optionClass} disabled={progress.seasonalClaims?.includes(festivalKey)} onClick={()=>setProgress(p=>p.seasonalClaims?.includes(festivalKey)?p:{...p,seasonalClaims:[...(p.seasonalClaims??[]),festivalKey],coins:p.coins+festival.reward})}>{progress.seasonalClaims?.includes(festivalKey)?"Festival gift claimed":festival.task+" (+"+festival.reward+" BC)"}</button></section>}
+                {festivalDate && place.name===festival.place && <section className="grid gap-2 rounded-xl border border-[#e5bd83] bg-[#49354b] p-3"><h3 className="font-bold">{festival.name}</h3><p>A seasonal celebration is taking place!</p><button className={optionClass} disabled={progress.seasonalClaims?.includes(festivalKey)} onClick={()=>setProgress(p=>p.seasonalClaims?.includes(festivalKey)?p:{...p,seasonalClaims:[...(p.seasonalClaims??[]),festivalKey],coins:p.coins+festival.reward})}>{progress.seasonalClaims?.includes(festivalKey)?"Festival gift claimed":festival.task+" (+"+festival.reward+" BC)"}</button></section>}
                 {place.name==="Birthday Fair" && <div className="grid gap-3 rounded-xl border border-[#e5bd83] bg-[#49354b] p-3">
                   <h3 className="font-bold">Birthday Fair</h3>
                   <p>Win each game once to earn 50 BC and a festival stamp. Replay for fun!</p>
