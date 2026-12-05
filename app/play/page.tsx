@@ -888,6 +888,23 @@ export default function PlayPage() {
                 for(let i=0;i<5;i++)g.fillStyle(i%2?0xe9b1a3:0xf4d38b).fillRect(wx+3+i*7,y+29,5,5);
               }
             };
+            // Foundation shadows and entrance paving share the sprite foot anchors.
+            for(const [x,y,w] of [[416,910,200],[760,578,224],[950,278,220],[1700,850,200],[580,260,170],[1220,560,170],[1580,380,190]]){
+              ground.fillStyle(0x34463c,.18).fillEllipse(x+9,y-9,w+22,37);
+              ground.fillStyle(0x34463c,.14).fillEllipse(x+5,y-5,w-12,22);
+              ground.fillStyle(0x9a856f).fillRoundedRect(x-27,y-2,54,32,5);
+              ground.fillStyle(0xd0bba0).fillRoundedRect(x-23,y+1,46,26,4);
+              for(let j=0;j<3;j++)ground.fillStyle(0xaa947c,.65).fillRect(x-20,y+7+j*7,40,2);
+              for(const side of [-1,1]){
+                const bx=x+side*(w/2-12),by=y+3;
+                ground.fillStyle(grass[3],.65).fillEllipse(bx,by,32,16);
+                for(let j=0;j<5;j++){
+                  const fx=bx-10+j*5,fy=by-4+(j%2)*3;
+                  ground.fillStyle(season==="winter"?0x9db4af:0x58754d).fillRect(fx,fy,3,6);
+                  ground.fillStyle(season==="winter"?0xe9efeb:j%2?0xe6a9b0:0xf0d58f).fillRect(fx-2,fy-3,6,4);
+                }
+              }
+            }
             if (this.textures.exists("village-house-rose")) { const sprite = this.add.image(416,910,"village-house-rose").setOrigin(0.5,1).setDepth(910); sprite.setScale(200/sprite.width); } else { house(416,838,200,144,0xa86a72); }
             if (this.textures.exists("village-bakery")) { const sprite = this.add.image(760,578,"village-bakery").setOrigin(0.5,1).setDepth(578); sprite.setScale(224/sprite.width); } else { house(760,506,224,144,0xb77954); }
             if (this.textures.exists("village-house-purple")) { const sprite = this.add.image(950,278,"village-house-purple").setOrigin(0.5,1).setDepth(278); sprite.setScale(220/sprite.width); } else { house(950,210,220,136,0x75658d); }
