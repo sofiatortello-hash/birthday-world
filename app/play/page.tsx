@@ -854,6 +854,12 @@ export default function PlayPage() {
               ground.fillStyle(0x79543e).fillRoundedRect(x-23,y-12,46,15,3);
               ground.fillStyle(0xc69a70).fillRect(x-20,y-10,40,4).fillRect(x-20,y-4,40,4);
               ground.fillStyle(0xe1ba89).fillRect(x-19,y-10,38,1);
+              ground.fillStyle(0x674936).fillRect(x-22,y-20,4,18).fillRect(x+18,y-20,4,18);
+              ground.fillStyle(0x946648).fillRoundedRect(x-23,y-23,46,11,2);
+              ground.fillStyle(0xd4a77b).fillRect(x-20,y-21,40,3).fillRect(x-20,y-16,40,2);
+              ground.fillStyle(0x59473f).fillRect(x-19,y-20,2,2).fillRect(x+17,y-20,2,2);
+              for(let j=0;j<4;j++)ground.fillStyle(0x936749,.55).fillRect(x-15+j*9,y-8,5,1);
+
             }
             for(const [x,y] of [[970,605],[1070,605],[970,855],[1070,855]]){
               ground.fillStyle(0x34463c,.2).fillEllipse(x,y+5,24,10);
@@ -911,6 +917,11 @@ export default function PlayPage() {
               lamp.fillStyle(0x59474d).fillRect(x-9,y-49,18,15);
               lamp.fillStyle(0xe6bd80).fillRect(x-6,y-46,12,10);
               lamp.fillStyle(0x775e57).fillRect(x-10,y-51,20,4).fillRect(x-2,y-46,3,10);
+              lamp.fillStyle(0xb38c65).fillRect(x-2,y-32,2,27).fillRect(x-7,y-50,14,2);
+              lamp.fillStyle(0x493e47).fillRect(x-7,y-55,14,4).fillRect(x-3,y-58,6,4);
+              lamp.fillStyle(0xffe4aa).fillRect(x-5,y-44,3,6);
+              lamp.fillStyle(0x94755e).fillRect(x-6,y-6,12,3);
+
             }
             this.windowLights=this.add.graphics().setDepth(1900);
             const house=(x:number,y:number,w:number,h:number,roof:number)=>{
