@@ -929,7 +929,12 @@ export default function PlayPage() {
             if(room==="beach"){
               floor.fillStyle(0xe6ca97).fillRect(0,0,960,600);
               floor.fillStyle(0x558f9e).fillRect(0,0,960,205);
+              for(let y=0;y<180;y+=12)floor.fillStyle(y<72?0x40798e:y<132?0x609da8:0x81b9ba).fillRect(0,y,960,12);
+              for(let i=0;i<100;i++){const x=(i*137)%950,y=12+(i*47)%160;floor.fillStyle(0xb5ded4,.32).fillRect(x,y,8+(i%5)*4,2);}
               for(let x=0;x<960;x+=24){floor.fillStyle(0xa8d4cc).fillRect(x,190+(x%48)/6,24,18);floor.fillStyle(0xf8e9ce).fillRect(x,208+(x%48)/6,24,4);}
+              for(let i=0;i<24;i++){const wave=this.add.rectangle(20+i*41,198+(i%3)*4,26,3,0xf8f0d7,.65).setDepth(2);this.tweens.add({targets:wave,y:wave.y+10,alpha:.15,duration:1400+(i%4)*180,yoyo:true,repeat:-1,ease:"Sine.inOut"});}
+              for(const [x,y] of [[65,275],[890,290],[95,480],[865,490]]){floor.fillStyle(0x9c9a84,.35).fillEllipse(x+5,y+7,46,16);floor.fillStyle(0x9d9b92).fillRect(x-17,y-9,34,15);floor.fillStyle(0xc4c1a9).fillRect(x-12,y-13,24,8);for(let j=0;j<4;j++)floor.fillStyle(0x8d9b69).fillRect(x-24+j*5,y-8-j%2*4,3,12);}
+              for(let i=0;i<12;i++){const glint=this.add.rectangle(35+(i*151)%880,20+(i*53)%150,8,2,0xe6f4df,.3).setDepth(2);this.tweens.add({targets:glint,alpha:.8,duration:900+i*95,yoyo:true,repeat:-1});}
               for(let i=0;i<65;i++)floor.fillStyle(0xc6a978,.6).fillRect(30+(i*137)%900,240+(i*83)%330,3,2);
               for(const [x,y] of [[180,340],[730,300],[820,440]]){floor.fillStyle(0xb97f83).fillRect(x-8,y-6,16,9);floor.fillStyle(0xf5d8c2).fillRect(x-5,y-9,10,8);}
               floor.fillStyle(0x6d9e91).fillRoundedRect(473,251,14,24,4);floor.fillStyle(0xd5b18a).fillRect(477,246,6,6);
