@@ -966,6 +966,11 @@ export default function PlayPage() {
               floor.fillStyle(0x6d9e91).fillRoundedRect(473,251,14,24,4);floor.fillStyle(0xd5b18a).fillRect(477,246,6,6);
             }
             if (forest) {
+              floor.fillStyle(0x52735b).fillRect(0,0,960,600);
+              for(let y=0;y<600;y+=24)for(let x=0;x<960;x+=24){
+                floor.fillStyle([0x52735b,0x58795e,0x4e6e56,0x607e61][((x*13+y*7)/24)%4|0]).fillRect(x,y,24,24);
+                if((x+y)%5===0)floor.fillStyle(0x91a77a,.5).fillRect(x+5,y+8,2,5).fillRect(x+9,y+11,3,2);
+              }
               floor.fillStyle(0x8b7553);
               floor.fillRect(444, 170, 72, 372);
               floor.fillRect(444, 154, 272, 68);
@@ -974,6 +979,20 @@ export default function PlayPage() {
               floor.fillStyle(0x84684c).fillRect(813,63,14,44);
               floor.fillStyle(0x86aa78).fillCircle(820,58,30);
               for(let i=0;i<7;i++)floor.fillStyle(0xf2d69a).fillCircle(790+i*10,58+(i%3)*12,3);
+              for(let i=0;i<85;i++){const x=448+(i*17)%62,y=175+(i*29)%360;floor.fillStyle(0xb59b70,.6).fillRect(x,y,3+(i%3),2);}
+              for(const [x,y] of [[70,90],[140,125],[300,80],[580,65],[900,75],[85,360],[890,350],[105,540],[850,540]]){
+                floor.fillStyle(0x344f43,.4).fillEllipse(x+8,y+8,74,24);
+                floor.fillStyle(0x735b49).fillRect(x-6,y-35,12,42);
+                floor.fillStyle(0x355d4d).fillRoundedRect(x-34,y-74,68,49,10);
+                floor.fillStyle(0x527c5d).fillRoundedRect(x-29,y-81,58,42,9);
+                floor.fillStyle(0x78976b).fillRoundedRect(x-22,y-78,32,15,5);
+              }
+              for(const [x,y] of [[160,300],[350,240],[570,430],[740,340],[810,470]]){
+                for(let j=0;j<3;j++){const xx=x+j*10,yy=y+(j%2)*5;floor.fillStyle(0xe1c9a4).fillRect(xx,yy,3,7);floor.fillStyle(0xb77e9a).fillRect(xx-4,yy-4,11,5);floor.fillStyle(0xf3d9bc).fillRect(xx,yy-3,2,2);}
+                const glow=this.add.circle(x+10,y,12,0xe8b6d9,.09).setDepth(2);this.tweens.add({targets:glow,alpha:.35,duration:1800+x,yoyo:true,repeat:-1});
+              }
+              for(let i=0;i<14;i++){const mote=this.add.rectangle(35+(i*137)%890,35+(i*79)%530,2,2,0xffe8a6,.5).setDepth(3);this.tweens.add({targets:mote,y:mote.y-12,alpha:.15,duration:1800+i*110,yoyo:true,repeat:-1});}
+
             }
             if (room === "market") {
               floor.fillStyle(0xc29b77).fillRect(55,65,850,465);
