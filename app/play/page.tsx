@@ -70,11 +70,11 @@ const animals = [
 
 type NPC = (typeof humans)[number] & { guest?: boolean };
 const regionalResidents:Partial<Record<Room,NPC[]>>={
- beach:[{name:"Marina",image:"characters/preset-12",x:310,y:390}],
- mountain:[{name:"Atlas",image:"characters/preset-18",x:620,y:430}],
- mushroom:[{name:"Faye",image:"characters/preset-24",x:320,y:240}],
- forgotten:[{name:"Echo",image:"characters/preset-31",x:620,y:410}],
- farm:[{name:"Clover",image:"characters/preset-40",x:320,y:430}]
+ beach:[{name:"Marina",image:"characters/marina",x:310,y:390}],
+ mountain:[{name:"Atlas",image:"characters/atlas",x:620,y:430}],
+ mushroom:[{name:"Faye",image:"characters/faye",x:320,y:240}],
+ forgotten:[{name:"Echo",image:"characters/echo",x:620,y:410}],
+ farm:[{name:"Clover",image:"characters/clover",x:320,y:430}]
 };
 const regionalDialogue:Record<string,[string,string]>={
  Marina:["The sea carries forgotten invitations. Look for three shells.","The ocean remembers your decision."],
