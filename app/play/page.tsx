@@ -767,16 +767,32 @@ export default function PlayPage() {
           if (expanded) {
             const ground = this.add.graphics();
             ground.fillStyle(grass[0]).fillRect(0,0,mapWidth,mapHeight);
-            for(let y=0;y<mapHeight;y+=32) for(let x=0;x<mapWidth;x+=32) {
-              if ((x*17+y*31)%7===0) ground.fillStyle(grass[1],.25).fillEllipse(x+16,y+16,46,28);
-              for(let j=0;j<3;j++){const gx=x+4+(x+y+j*11)%23,gy=y+4+(x*3+y+j*7)%23;ground.fillStyle(j%2?0x6e895f:0x91a778,0.65).fillRect(gx,gy,2,4).fillRect(gx+2,gy+2,3,2);}
-              if ((x*13+y*7)%11===0) ground.fillStyle(0xabc08a).fillRect(x+8,y+12,5,4);
+            // Deterministic scattered terrain details, independent of the tile grid.
+            const noise=(n:number)=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);};
+            for(let i=0;i<480;i++){
+              const x=noise(i*3)*mapWidth,y=noise(i*3+1)*mapHeight;
+              ground.fillStyle(grass[1+i%3],.24).fillEllipse(x,y,24+noise(i*3+2)*100,12+noise(i+900)*45);
+            }
+            for(let i=0;i<2200;i++){
+              const x=Math.floor(noise(i*5+2000)*mapWidth),y=Math.floor(noise(i*5+2001)*mapHeight);
+              ground.fillStyle(season==="winter"?0x91aeb4:grass[3],.55).fillRect(x,y,2,3).fillRect(x+2,y+2,3,2);
+              if(i%9===0)ground.fillStyle(season==="winter"?0xf2f8f7:0xb4c18b,.7).fillRect(x+3,y-2,3,2);
             }
             const road = (x:number,y:number,w:number,h:number) => {
-              ground.fillStyle(0x9b8067).fillRect(x,y,w,h);
-              ground.fillStyle(0xc7b28b).fillRect(x+6,y+6,w-12,h-12);
-              for(let yy=y+10;yy<y+h-10;yy+=24) for(let xx=x+10;xx<x+w-10;xx+=32)
-                {ground.fillStyle(0xb6a17e).fillRoundedRect(xx+(Math.floor(yy/24)%2)*3,yy,26,18,3);ground.fillStyle(0xd9c5a1,0.65).fillRect(xx+3,yy+2,18,2);}
+              ground.fillStyle(0xa38c70).fillRoundedRect(x,y,w,h,12);
+              ground.fillStyle(0xc9b595).fillRoundedRect(x+4,y+4,w-8,h-8,10);
+              const horizontal=w>h, length=horizontal?w:h;
+              for(let t=12;t<length-12;t+=9){
+                const d=Math.floor(noise(t+x+y)*9);
+                ground.fillStyle(0xb39b7e,.7);
+                if(horizontal)ground.fillRect(x+t,y+d-4,8,5).fillRect(x+t,y+h-d-1,8,5);
+                else ground.fillRect(x+d-4,y+t,5,8).fillRect(x+w-d-1,y+t,5,8);
+              }
+              for(let i=0;i<Math.floor(w*h/290);i++){
+                const xx=x+9+noise(i*4+x+y)*(w-18),yy=y+9+noise(i*4+x+y+1)*(h-18);
+                const size=3+Math.floor(noise(i*4+2)*8);
+                ground.fillStyle(i%3===0?0xe0cbaa:0xad9678,.35).fillRect(Math.floor(xx),Math.floor(yy),size,2);
+              }
             };
             road(80,690,1760,130); road(360,120,112,1000);
             road(700,120,120,650); road(1320,110,128,1010);
