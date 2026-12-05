@@ -943,7 +943,21 @@ export default function PlayPage() {
               floor.fillStyle(0x354b43).fillRect(0,0,960,600);
               floor.fillStyle(0x82765c).fillRect(445,165,70,435).fillRect(170,310,620,65);
               for(let i=0;i<24;i++){const x=55+(i*137)%850,y=65+(i*79)%220;floor.fillStyle(0xcdb69b).fillRect(x-5,y,10,25);floor.fillStyle([0xb47798,0xa58bbd,0xd39b76][i%3]).fillEllipse(x,y,44,25);floor.fillStyle(0xf2d9bd).fillRect(x-8,y-6,5,4);}
+              floor.fillStyle(0x647b69,.7).fillEllipse(480,180,124,76);
+              floor.lineStyle(3,0xa5c8ad,.7).strokeEllipse(480,180,104,62);
               for(let i=0;i<12;i++){const a=i*Math.PI/6;floor.fillStyle(0xe3c8a0).fillCircle(480+Math.cos(a)*48,180+Math.sin(a)*28,5);}
+              for(const [x,y] of [[75,110],[190,225],[800,120],[875,240],[100,475],[840,490]]){
+                floor.fillStyle(0x203d37,.5).fillEllipse(x+5,y+12,90,26);
+                floor.fillStyle(0x9b8c83).fillRect(x-10,y-30,20,45);
+                floor.fillStyle(0xdac3aa).fillRect(x-6,y-30,8,43);
+                floor.fillStyle(0x785c88).fillEllipse(x,y-32,86,44);
+                floor.fillStyle(0xb68bb3).fillEllipse(x,y-40,78,36);
+                for(let j=0;j<5;j++)floor.fillStyle(0xf0d5bd).fillRect(x-26+j*12,y-45+(j%2)*8,6,5);
+                const glow=this.add.circle(x,y-30,30,0xd4a7e5,.09).setDepth(2);
+                this.tweens.add({targets:glow,alpha:.25,duration:1900+x,yoyo:true,repeat:-1});
+              }
+              for(let i=0;i<18;i++){const mote=this.add.rectangle(40+(i*137)%880,50+(i*79)%490,3,3,i%2?0xbce8c6:0xe5c0f3,.6).setDepth(3);this.tweens.add({targets:mote,y:mote.y-14,alpha:.1,duration:1400+i*130,yoyo:true,repeat:-1});}
+
             }
             if(room==="mountain"){
               floor.fillStyle(0x777b83).fillRect(0,0,960,600);
@@ -952,8 +966,8 @@ export default function PlayPage() {
               for(const [x,y,c] of [[180,340,0x8bd5e5],[750,350,0xb99be4]]){floor.fillStyle(c).fillTriangle(x-12,y,x,y-35,x+12,y);floor.fillStyle(0xf0e9fa,.7).fillTriangle(x-5,y-5,x,y-30,x+2,y-5);}
               for(const [x,y] of [[75,105],[210,145],[330,65],[620,70],[790,125],[885,240],[90,470],[825,500]]){
                 floor.fillStyle(0x454957,.4).fillEllipse(x+8,y+10,94,30);
-                floor.fillStyle(0x515767).fillPoints([{x:x-42,y:y+8},{x:x-34,y:y-26},{x:x-9,y:y-43},{x:x+25,y:y-35},{x:x+42,y:y+8}],true);
-                floor.fillStyle(0x9397a3).fillPoints([{x:x-34,y:y-26},{x:x-9,y:y-43},{x:x+25,y:y-35},{x:x+4,y:y-18}],true);
+                floor.fillStyle(0x515767).fillPoints([new Phaser.Math.Vector2(x-42,y+8),new Phaser.Math.Vector2(x-34,y-26),new Phaser.Math.Vector2(x-9,y-43),new Phaser.Math.Vector2(x+25,y-35),new Phaser.Math.Vector2(x+42,y+8)],true);
+                floor.fillStyle(0x9397a3).fillPoints([new Phaser.Math.Vector2(x-34,y-26),new Phaser.Math.Vector2(x-9,y-43),new Phaser.Math.Vector2(x+25,y-35),new Phaser.Math.Vector2(x+4,y-18)],true);
                 floor.fillStyle(0x6e7484).fillTriangle(x-34,y-26,x+4,y-18,x-15,y+8);
                 for(let j=0;j<3;j++){const cx=x-15+j*13,cy=y+8;floor.fillStyle(j%2?0xb99be4:0x8bd5e5).fillTriangle(cx-5,cy,cx,cy-15-j*3,cx+5,cy);floor.fillStyle(0xe4e8f4,.65).fillRect(cx,cy-9,2,7);}
               }
