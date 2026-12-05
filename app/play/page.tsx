@@ -485,6 +485,7 @@ export default function PlayPage() {
   const [musicVolume,setMusicVolume]=useState(35);
   const musicGainRef=useRef<GainNode|null>(null);
   const [showAudio,setShowAudio]=useState(false);
+  const [showHudMenu,setShowHudMenu]=useState(false);
   const audioRef=useRef<AudioContext|null>(null);
   const gainRef=useRef<GainNode|null>(null);
   const audioEnabled=useRef(false);
@@ -2060,8 +2061,8 @@ export default function PlayPage() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,#3a2947,#171222_77%)]" />
       <div className="relative h-full w-full">
 
-        <header className="pointer-events-none absolute left-3 top-3 z-10 max-sm:hidden rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/90 px-3 py-2 shadow-lg backdrop-blur-sm sm:left-5 sm:top-5 sm:px-5 sm:py-3">
-        <h1 className="font-serif text-lg font-semibold tracking-wide sm:text-2xl">
+        <header className="pointer-events-none absolute left-3 top-3 z-10 max-sm:hidden rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/90 px-3 py-2 shadow-lg backdrop-blur-sm sm:left-5 sm:top-5 sm:px-3 sm:py-1.5">
+        <h1 className="font-serif text-lg font-semibold tracking-wide sm:text-lg">
           Birthday World
         </h1>
 
@@ -2073,9 +2074,9 @@ export default function PlayPage() {
         </p>
 
         </header>
-        <div className="absolute left-3 top-24 z-20 flex flex-wrap items-center gap-2 max-sm:top-24 rounded-lg bg-[#21192e]/90 px-2 py-1 text-xs sm:left-5 sm:top-28"><button onClick={()=>void toggleAudio()} aria-pressed={audioOn} className="rounded border border-[#d9ad83]/50 px-2 py-1">{audioOn?"Sound on":"Sound off"}</button><button className="rounded border border-[#d9ad83]/50 px-2 py-1" onClick={()=>setShowAudio(v=>!v)}>Volume</button>{showAudio&&<div className="grid gap-2"><label>Music {musicVolume}% <input aria-label="Music volume" type="range" min="0" max="100" value={musicVolume} onChange={e=>setMusicVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label><label>Effects {volume}% <input aria-label="Effects volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label></div>}</div>
+        <div className="absolute left-3 top-16 z-20 flex flex-wrap items-center gap-2 max-sm:top-14 rounded-lg bg-[#21192e]/90 px-2 py-1 text-xs sm:left-5 sm:top-20"><button onClick={()=>void toggleAudio()} aria-pressed={audioOn} className="rounded border border-[#d9ad83]/50 px-2 py-1">{audioOn?"Sound on":"Sound off"}</button><button className="rounded border border-[#d9ad83]/50 px-2 py-1" onClick={()=>setShowAudio(v=>!v)}>Volume</button>{showAudio&&<div className="grid gap-2"><label>Music {musicVolume}% <input aria-label="Music volume" type="range" min="0" max="100" value={musicVolume} onChange={e=>setMusicVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label><label>Effects {volume}% <input aria-label="Effects volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label></div>}</div>
 
-        {party && (
+        {party && birthdayYear !== null && (
           <section className="absolute bottom-16 left-3 z-10 max-h-[50dvh] w-[calc(100%-1.5rem)] max-w-sm overflow-auto rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-3 text-sm shadow-lg">
             <p className="font-bold">{birthdayYear !== null ? `Happy birthday, ${party.name}!` : `Welcome, ${party.name}!`}</p>
             {birthdayYear !== null && (
@@ -2098,17 +2099,19 @@ export default function PlayPage() {
           </section>
         )}
 
-        <div className="absolute right-3 top-3 z-10 flex max-sm:left-3 max-sm:max-w-none max-sm:justify-center max-w-[55%] flex-wrap items-center justify-end gap-1 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-1.5 text-xs shadow-lg sm:right-5 sm:top-5 sm:gap-2 sm:p-2 sm:text-sm">
+        <div className="absolute right-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-end gap-1 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-1.5 text-xs shadow-lg sm:right-5 sm:top-5 sm:gap-2 sm:p-2 sm:text-sm">
 
           <span className="font-bold">🪙 {coins} BC</span>
           <span title="Energy for optional activities" className="flex items-center gap-1"><span>Energy {energy}%</span><span className="h-2 w-12 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-[#a8d49b]" style={{width:`${energy}%`}} /></span></span>
 
           <span className="hidden sm:inline">{form === "cat" ? "🐱 Cat" : "Human"}</span>
 
+          <button className="rounded border border-[#d9ad83]/50 px-3 py-2" aria-expanded={showHudMenu} onClick={()=>setShowHudMenu(v=>!v)}>{showHudMenu?"Hide menu":"Menu"}</button>
+          {showHudMenu && <div className="basis-full flex flex-wrap justify-end gap-1">
           <button
             className={buttonClass}
             onClick={() => {
-              setShowMap(false);
+              setShowHudMenu(false);setShowMap(false);
               setShowJournal(false);
               setShowInventory(!showInventory);
               setShowAlbum(false);
@@ -2120,7 +2123,7 @@ export default function PlayPage() {
           <button
             className={buttonClass}
             onClick={() => {
-              setShowMap(false);
+              setShowHudMenu(false);setShowMap(false);
               setShowJournal(false);
               setShowAlbum(!showAlbum);
               setShowInventory(false);
@@ -2129,11 +2132,12 @@ export default function PlayPage() {
             Endings ({completedEndings.length}/{allEndings.length})
           </button>
 
-          <button className={buttonClass} onClick={()=>{setShowInventory(false);setShowAlbum(false);setShowMap(false);setShowJournal(v=>!v);}}>Journal</button>
-          <button className={buttonClass} onClick={()=>{setShowInventory(false);setShowAlbum(false);setShowJournal(false);setMapRegion(world==="animal"?"animal":room);setShowMap(v=>!v);}}>Map</button>
+          <button className={buttonClass} onClick={()=>{setShowInventory(false);setShowAlbum(false);setShowHudMenu(false);setShowMap(false);setShowJournal(v=>!v);}}>Journal</button>
+          <button className={buttonClass} onClick={()=>{setShowInventory(false);setShowAlbum(false);setShowJournal(false);setShowHudMenu(false);setMapRegion(world==="animal"?"animal":room);setShowMap(v=>!v);}}>Map</button>
           {fullscreenAvailable && <button type="button" className={buttonClass} onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
             {fullscreen ? "↙" : "⛶"}
           </button>}
+          </div>}
         </div>
 
         {notice && (
