@@ -885,6 +885,17 @@ export default function PlayPage() {
               sign.fillStyle(0xd4b18a).fillRoundedRect(x-16,y-39,32,15,2);
               sign.fillStyle(0x9c6c58).fillRect(x-10,y-33,20,3).fillRect(x+5,y-36,3,9);
             }
+            // Small irregular clusters of low shrubs, away from building entrances.
+            for(const [cx,cy] of [[220,580],[600,490],[1120,475],[1620,590],[1800,1080],[240,1060]]){
+              if(obstacles.some(([ox,oy,w,h])=>Math.abs(cx-ox)<w/2+45&&Math.abs(cy-oy)<h/2+25))continue;
+              for(let j=0;j<5;j++){
+                const x=cx-24+j*12,y=cy+Math.round(noise(cx+j)*10);
+                ground.fillStyle(0x405c49,.25).fillEllipse(x+3,y+4,28,12);
+                ground.fillStyle(season==="winter"?0x78969a:0x47684c).fillRoundedRect(x-12,y-15,25,22,6);
+                ground.fillStyle(season==="winter"?0xcbdedf:0x73915d).fillRoundedRect(x-10,y-16,20,13,5);
+                ground.fillStyle(season==="winter"?0xf0f5f4:season==="autumn"?0xc69b60:0x9ab575).fillRect(x-7,y-15,10,4);
+              }
+            }
             // Flush mosaic in the plaza: purely visual, never blocks movement.
             ground.fillStyle(0x8e8074).fillCircle(1020,730,42);
             ground.fillStyle(0xe1c8a2).fillCircle(1020,730,37);
@@ -1000,6 +1011,19 @@ export default function PlayPage() {
             this.ambientArt=this.add.graphics().setDepth(1950);
             // Decorative vegetation uses the same foot-depth convention as actors.
             for (const [x,y] of [[100,180],[180,310],[100,570],[170,920],[650,1050],[1150,1000],[1580,1040],[1810,950],[1810,240],[1550,180],[1200,120],[620,130]]) {
+              // Layered seasonal ground cover beneath each tree canopy.
+              ground.fillStyle(0x354638,.18).fillEllipse(x+7,y+2,92,32);
+              ground.fillStyle(season==="winter"?0xe3ecec:grass[3],.85).fillEllipse(x,y+1,76,27);
+              for(let j=0;j<12;j++){
+                const angle=j*Math.PI/6,px=Math.round(x+Math.cos(angle)*(29+noise(x+j)*12)),py=Math.round(y+Math.sin(angle)*12);
+                if(season==="winter"){
+                  ground.fillStyle(0x9fb9c2,.65).fillRect(px-4,py+2,9,3);
+                  ground.fillStyle(0xf0f5f4).fillRect(px-3,py-1,7,4).fillRect(px-1,py-3,4,3);
+                }else{
+                  ground.fillStyle(0x4f704e,.8).fillRect(px,py-4,2,6).fillRect(px-3,py-2,3,2);
+                  ground.fillStyle(season==="autumn"?0xc58b55:0xa9bf7c).fillRect(px+2,py,4,3);
+                }
+              }
               const treeKey = "village-" + (x % 3 === 0 ? (season === "winter" ? "pine-snow" : "pine") : "tree-" + season);
               if(this.textures.exists(treeKey)){ const sprite=this.add.image(x,y,treeKey).setOrigin(0.5,1).setDepth(y); sprite.setScale(86/sprite.width); obstacles.push([x,y-10,28,24]); continue; }
               const tree=this.add.graphics().setDepth(y);
