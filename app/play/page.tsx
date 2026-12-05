@@ -482,11 +482,14 @@ export default function PlayPage() {
   const [place, setPlace] = useState<Place | null>(null);
   const [audioOn,setAudioOn]=useState(false);
   const [volume,setVolume]=useState(35);
+  const [musicVolume,setMusicVolume]=useState(35);
+  const musicGainRef=useRef<GainNode|null>(null);
+  const [showAudio,setShowAudio]=useState(false);
   const audioRef=useRef<AudioContext|null>(null);
   const gainRef=useRef<GainNode|null>(null);
   const audioEnabled=useRef(false);
-  function tone(hz:number,length:number,level:number,type:OscillatorType="sine"){
-    const ctx=audioRef.current,master=gainRef.current;
+  function tone(hz:number,length:number,level:number,type:OscillatorType="sine",music=false){
+    const ctx=audioRef.current,master=music?musicGainRef.current:gainRef.current;
     if(!audioEnabled.current||!ctx||!master||ctx.state!=="running")return;
     const osc=ctx.createOscillator(),env=ctx.createGain(),t=ctx.currentTime;
     osc.type=type;osc.frequency.value=hz;env.gain.setValueAtTime(0.0001,t);
@@ -498,13 +501,14 @@ export default function PlayPage() {
   async function toggleAudio(){
     if(audioEnabled.current){audioEnabled.current=false;setAudioOn(false);if(gainRef.current&&audioRef.current)gainRef.current.gain.setTargetAtTime(0,audioRef.current.currentTime,.03);return;}
     try{
-      if(!audioRef.current){const ctx=new AudioContext();audioRef.current=ctx;gainRef.current=ctx.createGain();gainRef.current.connect(ctx.destination);}
+      if(!audioRef.current){const ctx=new AudioContext();audioRef.current=ctx;gainRef.current=ctx.createGain();gainRef.current.connect(ctx.destination);musicGainRef.current=ctx.createGain();musicGainRef.current.gain.value=0;musicGainRef.current.connect(ctx.destination);}
       await audioRef.current.resume();
-      audioEnabled.current=true;setAudioOn(true);gainRef.current!.gain.setTargetAtTime(volume/100,audioRef.current.currentTime,.03);
+      audioEnabled.current=true;setAudioOn(true);musicGainRef.current?.gain.setTargetAtTime(musicVolume/100,audioRef.current.currentTime,.03);gainRef.current!.gain.setTargetAtTime(volume/100,audioRef.current.currentTime,.03);
       tone(660,.18,.09,"triangle");
     }catch{setAudioOn(false);audioEnabled.current=false;}
   }
   useEffect(()=>{if(audioRef.current&&gainRef.current)gainRef.current.gain.setTargetAtTime(audioOn?volume/100:0,audioRef.current.currentTime,.03);},[volume,audioOn]);
+  useEffect(()=>{if(audioRef.current&&musicGainRef.current)musicGainRef.current.gain.setTargetAtTime(audioOn?musicVolume/100:0,audioRef.current.currentTime,.03);},[musicVolume,audioOn]);
   useEffect(()=>{
     if(!audioOn)return;
     const themes:Record<string,{notes:number[];beat:number;root:number}> = {
@@ -517,11 +521,11 @@ export default function PlayPage() {
     const theme=themes[room]??themes.town;
     const hz=(m:number)=>440*Math.pow(2,(m-69)/12);
     let i=0;
-    const play=()=>{if(document.hidden)return;const n=theme.notes[i%theme.notes.length];if(n){tone(hz(n),theme.beat/1000*.92,.055,"triangle");tone(hz(n+12),.22,.012,"sine");}if(i%4===0){const root=theme.root+(i%8===4?5:0);tone(hz(root),theme.beat/1000*3.5,.035);tone(hz(root+7),theme.beat/1000*2.8,.018);}i++;};
+    const play=()=>{if(document.hidden)return;const n=theme.notes[i%theme.notes.length];if(n){tone(hz(n),theme.beat/1000*.92,.055,"triangle",true);tone(hz(n+12),.22,.012,"sine",true);}if(i%4===0){const root=theme.root+(i%8===4?5:0);tone(hz(root),theme.beat/1000*3.5,.035,"sine",true);tone(hz(root+7),theme.beat/1000*2.8,.018,"sine",true);}i++;};
     play();const timer=window.setInterval(play,theme.beat);
     return()=>window.clearInterval(timer);
   },[audioOn,room]);
-  useEffect(()=>()=>{audioEnabled.current=false;void audioRef.current?.close();audioRef.current=null;gainRef.current=null;},[]);
+  useEffect(()=>()=>{audioEnabled.current=false;void audioRef.current?.close();audioRef.current=null;gainRef.current=null;musicGainRef.current=null;},[]);
   const [dayMinute,setDayMinute]=useState(480);
   const night=dayMinute>=1200||dayMinute<360;
   const setNight=(value:boolean)=>setDayMinute(value?1260:480);
@@ -1464,8 +1468,8 @@ export default function PlayPage() {
               : undefined;
 
           const nearbyPlace = places.find((marker) => Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) < 55);
-          const hint = nearbyPlace ? `Press E to inspect ${nearbyPlace.name}` : npc
-            ? `Press E to talk to ${npc.name}`
+          const hint = nearbyPlace ? `Interact: ${nearbyPlace.name}` : npc
+            ? `Talk to ${npc.name}`
             : "";
 
           if (hint !== this.lastNearby) {
@@ -1501,7 +1505,7 @@ export default function PlayPage() {
         pixelArt: true,
         backgroundColor: "#29283d",
         scale: {
-          mode: Phaser.Scale.FIT,
+          mode: Phaser.Scale.RESIZE,
           autoCenter: Phaser.Scale.CENTER_BOTH,
         },
         scene: BirthdayScene,
@@ -1905,7 +1909,7 @@ export default function PlayPage() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,#3a2947,#171222_77%)]" />
       <div className="relative h-full w-full">
 
-        <header className="pointer-events-none absolute left-3 top-3 z-10 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/90 px-3 py-2 shadow-lg backdrop-blur-sm sm:left-5 sm:top-5 sm:px-5 sm:py-3">
+        <header className="pointer-events-none absolute left-3 top-3 z-10 max-sm:hidden rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/90 px-3 py-2 shadow-lg backdrop-blur-sm sm:left-5 sm:top-5 sm:px-5 sm:py-3">
         <h1 className="font-serif text-lg font-semibold tracking-wide sm:text-2xl">
           Birthday World
         </h1>
@@ -1918,7 +1922,7 @@ export default function PlayPage() {
         </p>
 
         </header>
-        <div className="absolute left-3 top-24 z-20 flex items-center gap-2 rounded-lg bg-[#21192e]/90 px-2 py-1 text-xs sm:left-5 sm:top-28"><button onClick={()=>void toggleAudio()} aria-pressed={audioOn} className="rounded border border-[#d9ad83]/50 px-2 py-1">{audioOn?"Sound on":"Sound off"}</button><input aria-label="Sound volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))} className="w-16 accent-[#d9ad83]"/></div>
+        <div className="absolute left-3 top-24 z-20 flex flex-wrap items-center gap-2 max-sm:top-24 rounded-lg bg-[#21192e]/90 px-2 py-1 text-xs sm:left-5 sm:top-28"><button onClick={()=>void toggleAudio()} aria-pressed={audioOn} className="rounded border border-[#d9ad83]/50 px-2 py-1">{audioOn?"Sound on":"Sound off"}</button><button className="rounded border border-[#d9ad83]/50 px-2 py-1" onClick={()=>setShowAudio(v=>!v)}>Volume</button>{showAudio&&<div className="grid gap-2"><label>Music {musicVolume}% <input aria-label="Music volume" type="range" min="0" max="100" value={musicVolume} onChange={e=>setMusicVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label><label>Effects {volume}% <input aria-label="Effects volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label></div>}</div>
 
         {party && (
           <section className="absolute bottom-16 left-3 z-10 max-h-[50dvh] w-[calc(100%-1.5rem)] max-w-sm overflow-auto rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-3 text-sm shadow-lg">
@@ -1943,7 +1947,7 @@ export default function PlayPage() {
           </section>
         )}
 
-        <div className="absolute right-3 top-3 z-10 flex max-w-[55%] flex-wrap items-center justify-end gap-1 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-1.5 text-xs shadow-lg sm:right-5 sm:top-5 sm:gap-2 sm:p-2 sm:text-sm">
+        <div className="absolute right-3 top-3 z-10 flex max-sm:left-3 max-sm:max-w-none max-sm:justify-center max-w-[55%] flex-wrap items-center justify-end gap-1 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-1.5 text-xs shadow-lg sm:right-5 sm:top-5 sm:gap-2 sm:p-2 sm:text-sm">
 
           <span className="font-bold">🪙 {coins} BC</span>
           <span title="Energy for optional activities" className="flex items-center gap-1"><span>Energy {energy}%</span><span className="h-2 w-12 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-[#a8d49b]" style={{width:`${energy}%`}} /></span></span>
@@ -2081,7 +2085,7 @@ export default function PlayPage() {
         )}
 
         {world === "town" && Object.keys(decisions).length > 0 && (
-          <section aria-label="Story journal" className="absolute left-3 top-24 z-10 max-w-[55%] rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/90 p-2 text-xs sm:left-5 sm:max-w-xs">
+          <section aria-label="Story journal" className="absolute left-3 top-36 z-10 max-w-[55%] sm:top-36 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/90 p-2 text-xs sm:left-5 sm:max-w-xs">
             <h2 className="font-bold">Story journal</h2>
             <ul className="mt-1 text-sm">
               {townStories.flatMap((story) => {
@@ -2177,7 +2181,7 @@ export default function PlayPage() {
             className="absolute inset-0 touch-none overflow-hidden"
           />
 
-          {touchDevice && !place && !activeNPC && !activeEnding && <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex items-end justify-between px-5" style={{paddingBottom:"env(safe-area-inset-bottom)"}}><div role="group" aria-label="Movement joystick" className="pointer-events-auto relative h-24 w-24 touch-none select-none rounded-full border-2 border-[#e5c29a]/60 bg-[#29283d]/65" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveStick(e);}} onPointerUp={releaseStick} onPointerCancel={releaseStick} onLostPointerCapture={releaseStick}><div className="absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-[#ffe2b0] bg-[#a9858d]/90" style={{transform:`translate(calc(-50% + ${stick.x*25}px),calc(-50% + ${stick.y*25}px))`}}/></div><div className="pointer-events-auto flex items-end gap-3"><button aria-label="Hold to run" aria-pressed={runHeld} className={`h-14 w-14 touch-none rounded-full border-2 border-[#e5c29a] text-xs font-bold ${runHeld?"bg-[#e5c29a] text-[#29283d]":"bg-[#49354b]/90 text-[#ffe2b0]"}`} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);touchRun.current=true;setRunHeld(true);}} onPointerUp={releaseRun} onPointerCancel={releaseRun} onLostPointerCapture={releaseRun}>Run</button><button className="pointer-events-auto h-16 w-16 touch-none rounded-full border-2 border-[#e5c29a] bg-[#49354b]/90 text-xs font-bold text-[#ffe2b0]" onPointerDown={e=>{e.preventDefault();touchAction.current=true;}}>Interact</button></div></div>}
+          {touchDevice && !place && !activeNPC && !activeEnding && !showMap && !showJournal && !showInventory && !showAlbum && <div className="pointer-events-none absolute inset-x-0 bottom-24 z-20 flex items-end justify-between px-5" style={{paddingBottom:"env(safe-area-inset-bottom)"}}><div role="group" aria-label="Movement joystick" className="pointer-events-auto relative h-24 w-24 touch-none select-none rounded-full border-2 border-[#e5c29a]/60 bg-[#29283d]/65" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveStick(e);}} onPointerUp={releaseStick} onPointerCancel={releaseStick} onLostPointerCapture={releaseStick}><div className="absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-[#ffe2b0] bg-[#a9858d]/90" style={{transform:`translate(calc(-50% + ${stick.x*25}px),calc(-50% + ${stick.y*25}px))`}}/></div><div className="pointer-events-auto flex items-end gap-3"><button aria-label="Hold to run" aria-pressed={runHeld} className={`h-14 w-14 touch-none rounded-full border-2 border-[#e5c29a] text-xs font-bold ${runHeld?"bg-[#e5c29a] text-[#29283d]":"bg-[#49354b]/90 text-[#ffe2b0]"}`} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);touchRun.current=true;setRunHeld(true);}} onPointerUp={releaseRun} onPointerCancel={releaseRun} onLostPointerCapture={releaseRun}>Run</button><button className="pointer-events-auto h-16 w-16 touch-none rounded-full border-2 border-[#e5c29a] bg-[#49354b]/90 text-xs font-bold text-[#ffe2b0]" onPointerDown={e=>{e.preventDefault();touchAction.current=true;}}>Interact</button></div></div>}
           {world === "town" && room==="town" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl transition-colors duration-1000" style={{background:night?"rgba(24,25,70,.38)":dusk?"rgba(205,104,63,.20)":dawn?"rgba(247,180,120,.14)":"transparent"}} />}
           {world==="town" && <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-[#29283d]/85 px-3 py-1 text-xs text-[#ffe2b0]">{String(Math.floor(dayMinute/60)).padStart(2,"0")}:{String(dayMinute%60).padStart(2,"0")} · {night?"Night":dusk?"Sunset":dawn?"Sunrise":"Day"}</div>}
 
@@ -2321,7 +2325,7 @@ export default function PlayPage() {
           )}
 
           {nearby && !place && !activeNPC && !activeEnding && (
-            <div className="pointer-events-none absolute left-1/2 top-[22%] -translate-x-1/2 rounded-lg bg-[#29283d] px-5 py-3 text-sm">
+            <div className="pointer-events-none absolute left-1/2 top-[32%] sm:top-[22%] -translate-x-1/2 rounded-lg bg-[#29283d] px-5 py-3 text-sm">
               {nearby}
             </div>
           )}
@@ -2723,8 +2727,8 @@ export default function PlayPage() {
 
         </div>
 
-        <div className="absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-end justify-between gap-2 text-xs sm:inset-x-5 sm:bottom-5 sm:text-sm">
-          <div className="ml-10 flex flex-wrap gap-1.5 sm:ml-0">
+        <div className="absolute inset-x-3 bottom-3 z-[25] flex flex-wrap items-end justify-between gap-2 text-xs sm:inset-x-5 sm:bottom-5 sm:text-sm">
+          <div className="flex flex-wrap gap-1.5">
 
           <Link href="/" className={buttonClass}>
             Back to main menu
