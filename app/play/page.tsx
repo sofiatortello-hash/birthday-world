@@ -597,6 +597,8 @@ export default function PlayPage() {
     completedEndings,
   } = progress;
   const accessoryRef = useRef(progress.accessory);
+  const farmPlantRef=useRef(progress.farmPlantedAt);
+  useEffect(()=>{farmPlantRef.current=progress.farmPlantedAt;},[progress.farmPlantedAt]);
   useEffect(()=>{accessoryRef.current=progress.accessory;},[progress.accessory]);
   const energy = Math.max(0, Math.min(100, progress.energy ?? 100));
 
@@ -688,6 +690,7 @@ export default function PlayPage() {
         destinationPlace: Place | null = null;
         lastStepSound=0;
         windowLights?: Phaser.GameObjects.Graphics;
+        cropArt?: Phaser.GameObjects.Graphics;
         streetLights?: Phaser.GameObjects.Graphics;
         waterArt?: Phaser.GameObjects.Graphics;
         fountainWater?: Phaser.GameObjects.Graphics;
@@ -929,6 +932,19 @@ export default function PlayPage() {
               for(let i=0;i<4;i++){floor.fillStyle(0x8c644c).fillRect(110+i*65,170,48,115);for(let j=0;j<4;j++)floor.fillStyle(0xb28a62).fillRect(115+i*65,180+j*25,38,3);}
               floor.fillStyle(0xb98569).fillRect(670,165,140,90);floor.fillStyle(0x875b58).fillTriangle(650,170,740,100,830,170);
               floor.fillStyle(0x765344).fillRect(725,215,30,40);
+              for(let y=180;y<250;y+=12)floor.fillStyle(0x986d58,.6).fillRect(675,y,130,2);
+              floor.fillStyle(0xe4c19a).fillRect(690,190,24,23).fillRect(765,190,24,23);
+              for(const x of [702,777])floor.fillStyle(0x765344).fillRect(x,190,2,23).fillRect(x-12,200,24,2);
+              for(const [x,y] of [[75,95],[200,95],[335,95],[865,115],[875,465]]){
+                floor.fillStyle(0x52744b,.3).fillEllipse(x+6,y+5,64,20);
+                floor.fillStyle(0x806048).fillRect(x-5,y-30,10,34);
+                floor.fillStyle(0x577d50).fillRoundedRect(x-28,y-65,56,43,10);
+                floor.fillStyle(0x85a45d).fillRoundedRect(x-23,y-67,44,30,8);
+                for(let j=0;j<4;j++)floor.fillStyle(0xc97764).fillRect(x-17+j*10,y-48+(j%2)*9,5,5);
+              }
+              for(let i=0;i<4;i++){const x=110+i*65;floor.lineStyle(3,0x70513d).strokeRect(x,170,48,115);}
+              this.cropArt=this.add.graphics().setDepth(3);
+
               floor.fillStyle(0xf4e2bd).fillEllipse(730,310,22,15);floor.fillStyle(0xf4e2bd).fillCircle(740,302,8);floor.fillStyle(0xd5a15a).fillRect(746,302,5,3);
             }
             if(room==="forgotten"){
@@ -1258,6 +1274,17 @@ export default function PlayPage() {
             setMessage("");
           }
 
+          if(this.cropArt){
+            const g=this.cropArt;g.clear();
+            const planted=farmPlantRef.current;
+            if(planted){const age=Math.max(0,Date.now()-planted),stage=age>=60000?3:age>=30000?2:1;
+              for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=134+i*65,y=192+j*25;
+                g.fillStyle(0x55754b).fillRect(x-1,y-stage*4,3,stage*4);
+                g.fillStyle(0x83a95e).fillRect(x-stage*3,y-stage*3,stage*3,3).fillRect(x+1,y-stage*4,stage*3,3);
+                if(stage===3)g.fillStyle(0xe9a25f).fillRect(x-3,y-12,7,6);
+              }
+            }
+          }
           if(this.streetLights){
             const g=this.streetLights;g.clear();
             if(nightRef.current)for(const [x,y] of [[340,680],[490,830],[850,680],[1190,830],[1300,420],[1470,680]]){
