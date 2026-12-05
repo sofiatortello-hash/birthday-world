@@ -976,9 +976,26 @@ export default function PlayPage() {
             for(const x of [409,462])for(const y of [477,530])ground.fillStyle(0x654c3d).fillRect(x,y-8,7,13);
             this.waterArt=this.add.graphics().setDepth(2);
             const fountain=this.add.graphics().setDepth(677);
-            fountain.fillStyle(0x9d8d85).fillEllipse(1020,652,76,50);
-            fountain.fillStyle(0x6d9da5).fillEllipse(1020,648,62,35);
-            fountain.fillStyle(0xd6c5b0).fillRect(1014,625,12,25);
+            fountain.fillStyle(0x34463c,.28).fillEllipse(1026,671,100,30);
+            fountain.fillStyle(0x665b65).fillEllipse(1020,657,94,57);
+            fountain.fillStyle(0x93838a).fillEllipse(1020,652,94,55);
+            fountain.fillStyle(0xd6c4ad).fillEllipse(1020,645,94,48);
+            fountain.fillStyle(0x6e6875).fillEllipse(1020,645,78,37);
+            fountain.fillStyle(0x477e8b).fillEllipse(1020,644,73,33);
+            fountain.fillStyle(0x77b7b8).fillEllipse(1020,642,65,25);
+            for(let j=0;j<9;j++){
+              const x=980+j*10,y=660+Math.round(Math.sin(j/8*Math.PI)*9);
+              fountain.fillStyle(0xb7a6a0).fillRect(x,y,8,7);
+              fountain.fillStyle(0xe1cdb5).fillRect(x,y,8,2);
+            }
+            fountain.fillStyle(0x756c77).fillEllipse(1020,644,28,12);
+            fountain.fillStyle(0xb4a4a1).fillRect(1014,609,12,34);
+            fountain.fillStyle(0xe1cdb5).fillRect(1014,609,4,31);
+            fountain.fillStyle(0x8e7f88).fillEllipse(1020,611,36,17);
+            fountain.fillStyle(0xd6c4ad).fillEllipse(1020,606,36,15);
+            fountain.fillStyle(0x5596a3).fillEllipse(1020,606,27,9);
+            fountain.fillStyle(0xd9c6ae).fillRect(1017,592,6,13);
+            fountain.fillStyle(0xf0ddbc).fillRect(1015,590,10,5);
             this.fountainWater=this.add.graphics().setDepth(678);
             this.ambientArt=this.add.graphics().setDepth(1950);
             // Decorative vegetation uses the same foot-depth convention as actors.
@@ -1431,7 +1448,7 @@ export default function PlayPage() {
             const g=this.waterArt;g.clear();
             for(let i=0;i<7;i++){const x=365+(i*23)%145,y=405+(i*17)%56;const shift=Math.sin(_time/650+i)*5;g.fillStyle(0xc4ded5,0.35+0.15*Math.sin(_time/500+i)).fillRect(x+shift,y,12,2);}
             const f=this.fountainWater;f?.clear();
-            for(let i=0;i<5;i++){const phase=(_time/700+i/5)%1;const x=1020+Math.sin(i*2.4)*phase*21,y=625+phase*22;f?.fillStyle(0xd4eee7,1-phase*.7).fillCircle(x,y,2);}
+            for(let i=0;i<12;i++){const phase=(_time/850+i/12)%1;const side=i%2?1:-1;const x=1020+side*(5+phase*20),y=603+phase*39;f?.fillStyle(0xc7efed,1-phase*.65).fillRect(Math.round(x),Math.round(y),2,4);} for(let i=0;i<5;i++){const p=(_time/1200+i/5)%1;f?.fillStyle(0xd4eee7,.5*(1-p)).fillRect(1000+i*9,640+p*9,5+p*8,1);}
           }
           if(this.ambientArt){
             const g=this.ambientArt;g.clear();
