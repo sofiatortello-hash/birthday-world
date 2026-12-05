@@ -1348,6 +1348,7 @@ export default function PlayPage() {
           const running=this.keys.SHIFT.isDown||touchRun.current;
           const speed = (running?255:175) * Math.min(delta, 50) / 1000;
           for(const {npc,sprite,indicator,homeX,homeY,shadow,label} of this.residents){
+            const oldX=npc.x,oldY=npc.y;
             if(expanded && !npc.guest && this.destinationNPC!==npc && !this.destination){
               const phase=minuteRef.current>=360&&minuteRef.current<720?0:minuteRef.current>=720&&minuteRef.current<1080?1:2;
               const routines:Record<string,number[][]>={
@@ -1364,8 +1365,12 @@ export default function PlayPage() {
               sprite.setPosition(npc.x,npc.y).setDepth(npc.y);shadow.setPosition(npc.x,npc.y-3).setDepth(npc.y-1);label.setPosition(npc.x,npc.y-sprite.displayHeight-12);
             }
             const distance=Math.hypot(this.player.x-npc.x,this.player.y-npc.y);
+            const moving=Math.hypot(npc.x-oldX,npc.y-oldY)>.01;
+            const seed=homeX+homeY;
+            sprite.setY(npc.y+(moving?-Math.abs(Math.sin(_time/95))*3:Math.sin(_time/850+seed)*.8));
+            sprite.setAngle(moving?Math.sin(_time/95)*2:0);
             indicator.clear();
-            if(distance<115){sprite.setFlipX(this.player.x<npc.x);const y=npc.y-sprite.displayHeight-33+Math.sin(_time/220)*3;indicator.fillStyle(0x493849).fillRoundedRect(npc.x-10,y-9,20,14,4);for(let j=0;j<3;j++)indicator.fillStyle(0xffe0a6).fillRect(npc.x-5+j*4,y-3,2,2);}
+            if(distance<115){sprite.setFlipX(this.player.x<npc.x);const y=npc.y-sprite.displayHeight-33+Math.sin(_time/220)*3;indicator.fillStyle(0x493849).fillRoundedRect(npc.x-10,y-9,20,14,4);if(distance<65){indicator.fillStyle(0xf3b4c1).fillRect(npc.x-5,y-4,4,4).fillRect(npc.x+1,y-4,4,4).fillRect(npc.x-3,y,6,3).fillRect(npc.x-1,y+3,2,2);}else for(let j=0;j<3;j++)indicator.fillStyle(0xffe0a6,.45+.55*Math.max(0,Math.sin(_time/220-j))).fillRect(npc.x-5+j*4,y-3,2,2);}
           }
 
           let dx = 0;
