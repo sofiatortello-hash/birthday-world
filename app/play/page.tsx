@@ -674,7 +674,7 @@ export default function PlayPage() {
     const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : regionalResidents[room]??[]).map(scalePlace);
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
-    const zoom = expanded ? 1.25 : 1;
+    const zoom = expanded ? 1.05 : 1;
     const blocked = (px: number, py: number) => obstacles.some(([x, y, w, h]) => Math.abs(px - x) < w / 2 && Math.abs(py - y) < h / 2);
 
     async function startGame() {
@@ -768,7 +768,7 @@ export default function PlayPage() {
             const ground = this.add.graphics();
             ground.fillStyle(grass[0]).fillRect(0,0,mapWidth,mapHeight);
             for(let y=0;y<mapHeight;y+=32) for(let x=0;x<mapWidth;x+=32) {
-              ground.fillStyle(grass[((x*17+y*31)>>>5)%4]).fillRect(x,y,32,32);
+              if ((x*17+y*31)%7===0) ground.fillStyle(grass[1],.25).fillEllipse(x+16,y+16,46,28);
               for(let j=0;j<3;j++){const gx=x+4+(x+y+j*11)%23,gy=y+4+(x*3+y+j*7)%23;ground.fillStyle(j%2?0x6e895f:0x91a778,0.65).fillRect(gx,gy,2,4).fillRect(gx+2,gy+2,3,2);}
               if ((x*13+y*7)%11===0) ground.fillStyle(0xabc08a).fillRect(x+8,y+12,5,4);
             }
@@ -1243,7 +1243,7 @@ export default function PlayPage() {
               npc.y - height - 12,
               npc.name,
               {
-                fontSize: "13px",
+                fontSize: "11px",
                 color: "#f5d5a3",
                 backgroundColor: "#29283d",
                 padding: { x: 5, y: 3 },
@@ -2361,12 +2361,13 @@ export default function PlayPage() {
 
               <div className="max-h-full w-full max-w-3xl overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
 
-                <div className="mb-4 flex items-center gap-4">
+                <div className="mb-4 flex items-center gap-4 rounded-xl border border-[#d9ad83]/40 bg-gradient-to-br from-[#48364e] to-[#25243b] p-3">
 
                   <img
+                    key={activeNPC.image}
                     src={`/assets/${activeNPC.image}.png`}
                     alt={activeNPC.name}
-                    className="h-20 w-20 object-contain"
+                    className="h-28 w-28 shrink-0 object-contain [image-rendering:pixelated] sm:h-40 sm:w-40" onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="1";e.currentTarget.src="/assets/characters/preset-5.png";}}}
                   />
 
                   <div>
