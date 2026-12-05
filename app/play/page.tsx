@@ -1245,6 +1245,31 @@ export default function PlayPage() {
               cauldron.fillStyle(0x8cba8b).fillEllipse(480,214,87,22);
               for(let i=0;i<5;i++) cauldron.fillStyle(0xc4e6a1,0.7).fillCircle(450+i*14,195-(i%3)*13,5);
             }
+            if(room==="library"){
+              for(const x of [320,640]){
+                floor.fillStyle(0x513d38).fillRect(x-43,72,86,58);
+                floor.fillStyle(0x9e7657).fillRect(x-39,76,78,50);
+                for(let row=0;row<2;row++){
+                  const y=79+row*24;
+                  for(let j=0;j<9;j++){
+                    const h=13+j%4*2,px=x-35+j*8;
+                    floor.fillStyle([0x87647e,0x647f73,0xc3a06d,0x995e55][(j+row)%4]).fillRect(px,y+20-h,6,h);
+                    floor.fillStyle(0xe2c89b,.8).fillRect(px+1,y+17-h,4,2);
+                  }
+                  floor.fillStyle(0x604638).fillRect(x-39,y+20,78,4);
+                }
+              }
+              for(const x of [210,750]){
+                floor.fillStyle(0x644c43,.25).fillEllipse(x,475,72,24);
+                floor.fillStyle(0x76534b).fillRoundedRect(x-30,440,60,32,6);
+                floor.fillStyle(0xa77c72).fillRoundedRect(x-25,443,50,22,4);
+                floor.fillStyle(0xd5b69a).fillRect(x-21,446,42,3);
+              }
+              floor.fillStyle(0x62483c).fillRect(465,145,30,25);
+              floor.fillStyle(0xd5b17d).fillRect(478,129,4,25);
+              floor.fillStyle(0xe7c98e).fillTriangle(465,138,480,120,495,138);
+              floor.fillStyle(0xffdf98,.13).fillEllipse(480,164,110,65);
+            }
             if(room==="bakery"){
               for(const x of [320,640]){
                 floor.fillStyle(0x65483c).fillRoundedRect(x-43,76,86,45,3);
