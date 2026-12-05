@@ -688,6 +688,7 @@ export default function PlayPage() {
         destinationPlace: Place | null = null;
         lastStepSound=0;
         windowLights?: Phaser.GameObjects.Graphics;
+        streetLights?: Phaser.GameObjects.Graphics;
         waterArt?: Phaser.GameObjects.Graphics;
         fountainWater?: Phaser.GameObjects.Graphics;
         ambientArt?: Phaser.GameObjects.Graphics;
@@ -803,6 +804,16 @@ export default function PlayPage() {
             ground.fillStyle(0x9aabb0).fillCircle(1020,730,30);
             for(let j=0;j<8;j++){const angle=j*Math.PI/4;ground.fillStyle(0xe9d9b6).fillRect(1017+Math.cos(angle)*21,727+Math.sin(angle)*21,6,6);}
             ground.fillStyle(0xf2d18c).fillRect(1016,714,8,32).fillRect(1004,726,32,8);
+            this.streetLights=this.add.graphics().setDepth(3);
+            for(const [x,y] of [[340,680],[490,830],[850,680],[1190,830],[1300,420],[1470,680]]){
+              if(obstacles.some(([ox,oy,w,h])=>Math.abs(x-ox)<w/2+15&&Math.abs(y-oy)<h/2+15))continue;
+              const lamp=this.add.graphics().setDepth(y);
+              lamp.fillStyle(0x354638,.28).fillEllipse(x+5,y,24,9);
+              lamp.fillStyle(0x574c50).fillRect(x-3,y-37,6,37).fillRect(x-8,y-3,16,4);
+              lamp.fillStyle(0x59474d).fillRect(x-9,y-49,18,15);
+              lamp.fillStyle(0xe6bd80).fillRect(x-6,y-46,12,10);
+              lamp.fillStyle(0x775e57).fillRect(x-10,y-51,20,4).fillRect(x-2,y-46,3,10);
+            }
             this.windowLights=this.add.graphics().setDepth(1900);
             const house=(x:number,y:number,w:number,h:number,roof:number)=>{
               const g=this.add.graphics().setDepth(y+h/2);
@@ -1181,6 +1192,16 @@ export default function PlayPage() {
             setMessage("");
           }
 
+          if(this.streetLights){
+            const g=this.streetLights;g.clear();
+            if(nightRef.current)for(const [x,y] of [[340,680],[490,830],[850,680],[1190,830],[1300,420],[1470,680]]){
+              if(obstacles.some(([ox,oy,w,h])=>Math.abs(x-ox)<w/2+15&&Math.abs(y-oy)<h/2+15))continue;
+              const pulse=.9+.1*Math.sin(_time/850+x);
+              g.fillStyle(0xffd38a,.07*pulse).fillEllipse(x,y,100,54);
+              g.fillStyle(0xffd38a,.11*pulse).fillEllipse(x,y,66,36);
+              g.fillStyle(0xffe4a6,.12*pulse).fillEllipse(x,y,36,20);
+            }
+          }
           if(this.windowLights){
             const g=this.windowLights;g.clear();
             if(nightRef.current)for(const [x,y,w] of [[416,838,200],[760,506,224],[950,210,220],[1700,780,200]])for(const side of [-1,1]){const wx=x+side*w*.3;g.fillStyle(0xffce76,0.12).fillEllipse(wx,y+20,64,52);g.fillStyle(0xffdf8a,0.22).fillRect(wx-14,y+9,28,24);}
