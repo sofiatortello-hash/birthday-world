@@ -851,6 +851,30 @@ export default function PlayPage() {
               ground.fillStyle(0xc28b68).fillRect(x-11,y-7,22,4);
               for(let j=0;j<5;j++){const fx=x-8+j*4;ground.fillStyle(0x55754b).fillRect(fx,y-15,3,9);ground.fillStyle(season==="winter"?0xe4ece8:j%2?0xe7a4b8:0xf2d28d).fillRect(fx-2,y-17+(j%2)*3,6,5);}
             }
+            // Festive pennants and painted welcome signs, purely decorative.
+            for(const [x,y] of [[1020,600],[1180,870]]){
+              const banner=this.add.graphics().setDepth(y);
+              banner.fillStyle(0x4d5140,.18).fillEllipse(x,y+4,130,12);
+              for(const side of [-1,1]){
+                banner.fillStyle(0x795b46).fillRect(x+side*65-2,y-62,4,62);
+                banner.fillStyle(0xc49a69).fillRect(x+side*65-2,y-62,2,58);
+                banner.fillStyle(0xe0b77b).fillRect(x+side*65-4,y-65,8,5);
+              }
+              for(let j=0;j<12;j++){
+                const px=x-60+j*10,py=y-59+Math.sin(j/11*Math.PI)*12;
+                banner.fillStyle(0x73584b).fillRect(px,py,11,2);
+                const colors=[0xd58d9c,0xe8c47c,0x9ab8ae,0xb4a0cc];
+                for(let k=0;k<9;k++)banner.fillStyle(colors[j%4]).fillRect(px+Math.floor(k/2),py+2+k,9-k,1);
+              }
+            }
+            for(const [x,y] of [[830,590],[1250,850]]){
+              ground.fillStyle(0x34463c,.2).fillEllipse(x,y+5,34,12);
+              const sign=this.add.graphics().setDepth(y);
+              sign.fillStyle(0x795b46).fillRect(x-3,y-29,6,29);
+              sign.fillStyle(0x674b42).fillRoundedRect(x-19,y-42,38,21,3);
+              sign.fillStyle(0xd4b18a).fillRoundedRect(x-16,y-39,32,15,2);
+              sign.fillStyle(0x9c6c58).fillRect(x-10,y-33,20,3).fillRect(x+5,y-36,3,9);
+            }
             // Flush mosaic in the plaza: purely visual, never blocks movement.
             ground.fillStyle(0x8e8074).fillCircle(1020,730,42);
             ground.fillStyle(0xe1c8a2).fillCircle(1020,730,37);
