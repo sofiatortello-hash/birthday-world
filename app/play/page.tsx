@@ -950,7 +950,25 @@ export default function PlayPage() {
               floor.fillStyle(0x9c9386).fillRect(430,100,100,500).fillRect(150,315,660,80);
               for(let i=0;i<70;i++)floor.fillStyle(0x565d68,.5).fillRect(20+(i*137)%920,30+(i*83)%540,12,6);
               for(const [x,y,c] of [[180,340,0x8bd5e5],[750,350,0xb99be4]]){floor.fillStyle(c).fillTriangle(x-12,y,x,y-35,x+12,y);floor.fillStyle(0xf0e9fa,.7).fillTriangle(x-5,y-5,x,y-30,x+2,y-5);}
-              floor.fillStyle(0x4d4b60).fillRect(430,85,100,45);floor.fillStyle(0xe0c68d).fillRect(470,90,20,30);
+              for(const [x,y] of [[75,105],[210,145],[330,65],[620,70],[790,125],[885,240],[90,470],[825,500]]){
+                floor.fillStyle(0x454957,.4).fillEllipse(x+8,y+10,94,30);
+                floor.fillStyle(0x515767).fillPoints([{x:x-42,y:y+8},{x:x-34,y:y-26},{x:x-9,y:y-43},{x:x+25,y:y-35},{x:x+42,y:y+8}],true);
+                floor.fillStyle(0x9397a3).fillPoints([{x:x-34,y:y-26},{x:x-9,y:y-43},{x:x+25,y:y-35},{x:x+4,y:y-18}],true);
+                floor.fillStyle(0x6e7484).fillTriangle(x-34,y-26,x+4,y-18,x-15,y+8);
+                for(let j=0;j<3;j++){const cx=x-15+j*13,cy=y+8;floor.fillStyle(j%2?0xb99be4:0x8bd5e5).fillTriangle(cx-5,cy,cx,cy-15-j*3,cx+5,cy);floor.fillStyle(0xe4e8f4,.65).fillRect(cx,cy-9,2,7);}
+              }
+              floor.fillStyle(0x464858).fillRect(420,75,120,58);
+              floor.fillStyle(0x8e8b9c).fillRect(428,80,104,46);
+              floor.fillStyle(0xc5b6c8).fillRect(436,84,88,6);
+              floor.fillStyle(0x59566e).fillRect(447,92,66,30);
+              floor.fillStyle(0xe0c68d).fillRect(470,90,20,30);
+              for(const x of [439,521]){floor.fillStyle(0xaaa4bb).fillRect(x-5,68,10,55);floor.fillStyle(0xd6c9df).fillRect(x-8,65,16,5);}
+              for(const [x,y,c] of [[180,325,0x8bd5e5],[750,335,0xb99be4],[480,104,0xf0d18f]]){
+                const glow=this.add.circle(x,y,23,c,.12).setDepth(2);
+                this.tweens.add({targets:glow,alpha:.32,scale:1.25,duration:1800+x,yoyo:true,repeat:-1,ease:"Sine.inOut"});
+              }
+              for(let i=0;i<12;i++){const spark=this.add.rectangle(35+(i*151)%890,45+(i*73)%500,2,2,0xd7d8ff,.5).setDepth(3);this.tweens.add({targets:spark,y:spark.y-10,alpha:.1,duration:1500+i*140,yoyo:true,repeat:-1});}
+
             }
             if(room==="beach"){
               floor.fillStyle(0xe6ca97).fillRect(0,0,960,600);
