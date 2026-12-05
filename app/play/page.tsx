@@ -1270,6 +1270,26 @@ export default function PlayPage() {
               floor.fillStyle(0xe7c98e).fillTriangle(465,138,480,120,495,138);
               floor.fillStyle(0xffdf98,.13).fillEllipse(480,164,110,65);
             }
+            if(room==="library"){
+              for(const x of [320,640]){
+                floor.fillStyle(0x503a36).fillRect(x-44,72,88,65);
+                floor.fillStyle(0xa17b59).fillRect(x-40,76,80,57);
+                for(let row=0;row<2;row++){
+                  const y=80+row*27;
+                  floor.fillStyle(0x654b40).fillRect(x-36,y,72,23);
+                  for(let j=0;j<9;j++){
+                    const px=x-34+j*8,h=14+(j*7%8);
+                    floor.fillStyle([0x91677b,0x73918a,0xb99461,0x97644f][(j+row)%4]).fillRect(px,y+22-h,6,h);
+                    floor.fillStyle(0xe2c18b,.8).fillRect(px+1,y+17,4,2);
+                  }
+                  floor.fillStyle(0xc39a70).fillRect(x-39,y+23,78,3);
+                }
+              }
+              // Open-book motif woven into the reading-room carpet.
+              floor.fillStyle(0xe5d1a6).fillRect(458,387,21,23).fillRect(481,387,21,23);
+              floor.fillStyle(0x88654f).fillRect(479,387,2,23);
+              for(let j=0;j<4;j++)floor.fillStyle(0xb49a78).fillRect(462,391+j*4,13,1).fillRect(485,391+j*4,13,1);
+            }
             if(room==="bakery"){
               for(const x of [320,640]){
                 floor.fillStyle(0x65483c).fillRoundedRect(x-43,76,86,45,3);
@@ -1386,6 +1406,8 @@ export default function PlayPage() {
                       }
 
                     }else if(room==="library"){
+                      g.fillStyle(0x604638).fillRect(xx-2,y-16,24,29);
+                      g.fillStyle(0xc39a70).fillRect(xx-2,y+11,24,3);
                       for(let j=0;j<4;j++){g.fillStyle([0x8c667e,0x76928b,0xc3a06d,0x9e7560][j]).fillRect(xx+j*5,y-13+(j%2)*3,4,23-(j%2)*3);g.fillStyle(0xe5cda2,.7).fillRect(xx+j*5,y-5,4,2);}
                     }else if(room==="florist"){
                       g.fillStyle(0xc58d70).fillRect(xx+3,y,14,12);
