@@ -678,7 +678,7 @@ export default function PlayPage() {
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall"].includes(room);
     const decorativeObstacles: Partial<Record<Room,number[][]>> = {market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24]],florist:[[110,459,26,22],[850,459,26,22]],hall:[[115,447,38,34],[845,447,38,34]],magic:[[110,450,40,20],[850,450,40,20]]};
     const zoom = expanded ? 1.05 : 1;
-    const blocked = (px: number, py: number) => [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
+    const blocked = (px: number, py: number) => (fixedInterior && (px < 65 || px > mapWidth-65 || py < 145 || py > 530)) || [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
 
     async function startGame() {
       const Phaser = (await import("phaser")).default;
