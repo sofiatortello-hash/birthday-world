@@ -676,7 +676,7 @@ export default function PlayPage() {
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall"].includes(room);
-    const decorativeObstacles: Partial<Record<Room,number[][]>> = {home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24]],florist:[[110,459,26,22],[850,459,26,22]],hall:[[115,447,38,34],[845,447,38,34]],magic:[[110,450,40,20],[850,450,40,20]]};
+    const decorativeObstacles: Partial<Record<Room,number[][]>> = {home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22]],hall:[[115,447,38,34],[845,447,38,34]],magic:[[110,450,40,20],[850,450,40,20]]};
     const zoom = expanded ? 1.05 : 1;
     const blocked = (px: number, py: number) => (fixedInterior && (px < 65 || px > mapWidth-65 || py < 145 || py > 530)) || [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
 
@@ -1389,6 +1389,31 @@ export default function PlayPage() {
               for(let j=0;j<4;j++)floor.fillStyle(0xb49a78).fillRect(462,391+j*4,13,1).fillRect(485,391+j*4,13,1);
             }
             if(room==="bakery"){
+              const oven=this.add.graphics().setDepth(235);
+              oven.fillStyle(0x65483e,.3).fillEllipse(155,233,94,17);
+              oven.fillStyle(0x78594d).fillRoundedRect(111,151,88,84,6);
+              oven.fillStyle(0xc39b7c).fillRoundedRect(116,156,78,72,4);
+              oven.fillStyle(0x49383b).fillRoundedRect(126,175,58,42,7);
+              oven.fillStyle(0xa86a49).fillRoundedRect(132,181,46,30,5);
+              oven.fillStyle(0xe4b16c).fillEllipse(155,203,32,12);
+              oven.fillStyle(0xe5c7a1).fillRect(137,171,36,4);
+              for(let j=0;j<3;j++)oven.fillStyle(0x725348).fillCircle(139+j*16,163,3);
+              for(const [x,y] of [[300,410],[650,455]]){
+                const cafe=this.add.graphics().setDepth(y+38);
+                cafe.fillStyle(0x62483e,.25).fillEllipse(x,y+30,108,22);
+                for(const dx of [-39,39]){
+                  cafe.fillStyle(0x79543e).fillRoundedRect(x+dx-10,y-14,20,35,3);
+                  cafe.fillStyle(0xc9957e).fillRoundedRect(x+dx-8,y-4,16,18,3);
+                }
+                cafe.fillStyle(0x79543e).fillRect(x-5,y+7,10,25);
+                cafe.fillStyle(0x936649).fillEllipse(x,y+3,65,42);
+                cafe.fillStyle(0xd8ad80).fillEllipse(x,y-2,65,38);
+                cafe.fillStyle(0xf3e0c4).fillEllipse(x-13,y-3,18,12);
+                cafe.fillStyle(0xb77c50).fillEllipse(x-13,y-5,12,8);
+                cafe.fillStyle(0xf2d8b9).fillRoundedRect(x+8,y-10,12,12,3);
+                cafe.fillStyle(0x80533d).fillEllipse(x+14,y-9,9,5);
+              }
+
               for(const x of [320,640]){
                 floor.fillStyle(0x65483c).fillRoundedRect(x-43,76,86,45,3);
                 floor.fillStyle(0xd8b28a).fillRect(x-39,80,78,37);
