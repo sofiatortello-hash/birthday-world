@@ -675,8 +675,10 @@ export default function PlayPage() {
     const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : regionalResidents[room]??[]).map(scalePlace);
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
+    const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall"].includes(room);
+    const decorativeObstacles: Partial<Record<Room,number[][]>> = {market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24]],florist:[[110,459,26,22],[850,459,26,22]],hall:[[115,447,38,34],[845,447,38,34]],magic:[[110,450,40,20],[850,450,40,20]]};
     const zoom = expanded ? 1.05 : 1;
-    const blocked = (px: number, py: number) => obstacles.some(([x, y, w, h]) => Math.abs(px - x) < w / 2 && Math.abs(py - y) < h / 2);
+    const blocked = (px: number, py: number) => [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
 
     async function startGame() {
       const Phaser = (await import("phaser")).default;
@@ -1612,7 +1614,17 @@ export default function PlayPage() {
           this.accessoryArt=this.add.graphics();
           this.player.setOrigin(0.5, 1);
           this.player.setDepth(spawn.y);
-          this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
+          if(fixedInterior){
+            const fitRoom=()=>{
+              const camera=this.cameras.main;
+              camera.removeBounds();
+              camera.setZoom(Math.min(this.scale.width/mapWidth,this.scale.height/mapHeight)*.92);
+              camera.centerOn(mapWidth/2,mapHeight/2);
+            };
+            fitRoom();
+            this.scale.on("resize",fitRoom);
+            this.events.once("shutdown",()=>this.scale.off("resize",fitRoom));
+          }else this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
 
           this.cursors =
             this.input.keyboard!.createCursorKeys();
@@ -1768,8 +1780,8 @@ export default function PlayPage() {
 
           const length = Math.hypot(dx, dy) || 1;
 
-          const nextX = Phaser.Math.Clamp(this.player.x + dx / length * speed, 35, mapWidth - 35);
-          const nextY = Phaser.Math.Clamp(this.player.y + dy / length * speed, 50, mapHeight - 50);
+          const nextX = Phaser.Math.Clamp(this.player.x + dx / length * Math.min(speed,12), 35, mapWidth - 35);
+          const nextY = Phaser.Math.Clamp(this.player.y + dy / length * Math.min(speed,12), 50, mapHeight - 50);
           if (!blocked(nextX, this.player.y)) this.player.x = nextX;
           if (!blocked(this.player.x, nextY)) this.player.y = nextY;
 
