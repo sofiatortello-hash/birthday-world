@@ -676,7 +676,7 @@ export default function PlayPage() {
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall"].includes(room);
-    const decorativeObstacles: Partial<Record<Room,number[][]>> = {market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24]],florist:[[110,459,26,22],[850,459,26,22]],hall:[[115,447,38,34],[845,447,38,34]],magic:[[110,450,40,20],[850,450,40,20]]};
+    const decorativeObstacles: Partial<Record<Room,number[][]>> = {home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24]],florist:[[110,459,26,22],[850,459,26,22]],hall:[[115,447,38,34],[845,447,38,34]],magic:[[110,450,40,20],[850,450,40,20]]};
     const zoom = expanded ? 1.05 : 1;
     const blocked = (px: number, py: number) => (fixedInterior && (px < 65 || px > mapWidth-65 || py < 145 || py > 530)) || [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
 
@@ -1416,6 +1416,29 @@ export default function PlayPage() {
               floor.fillRect(370, 286, 220, 128);
               floor.lineStyle(6, 0xc08c73);
               floor.strokeRect(384, 300, 192, 100);
+              // Cozy furniture with independent depth and matching collision footprints.
+              const sofa=this.add.graphics().setDepth(443);
+              sofa.fillStyle(0x352b38,.3).fillEllipse(735,440,145,20);
+              sofa.fillStyle(0x634653).fillRoundedRect(670,377,130,65,8);
+              sofa.fillStyle(0xa87987).fillRoundedRect(676,381,118,30,6);
+              sofa.fillStyle(0xc69aa0).fillRoundedRect(682,407,51,26,5).fillRoundedRect(737,407,51,26,5);
+              sofa.fillStyle(0x916575).fillRoundedRect(670,401,14,37,5).fillRoundedRect(786,401,14,37,5);
+              sofa.fillStyle(0xe5c29b).fillRoundedRect(690,389,23,19,3);
+              sofa.fillStyle(0x82978b).fillRoundedRect(757,389,23,19,3);
+              sofa.fillStyle(0x614638).fillRect(680,439,8,6).fillRect(782,439,8,6);
+              const cabinet=this.add.graphics().setDepth(226);
+              cabinet.fillStyle(0x65473b).fillRoundedRect(92,170,76,56,3);
+              cabinet.fillStyle(0xb98d68).fillRect(97,175,66,44);
+              cabinet.fillStyle(0x8a604a).fillRect(129,177,3,40);
+              cabinet.fillStyle(0xe6c18a).fillCircle(124,199,3).fillCircle(137,199,3);
+              cabinet.fillStyle(0xe0b68c).fillRect(90,167,80,7);
+              const hearth=this.add.graphics().setDepth(181);
+              hearth.fillStyle(0x765752).fillRoundedRect(440,126,80,55,4);
+              hearth.fillStyle(0xa78170).fillRect(445,130,70,46);
+              hearth.fillStyle(0x44323a).fillRoundedRect(458,143,44,33,8);
+              hearth.fillStyle(0xd78a50).fillTriangle(465,173,495,173,480,147);
+              hearth.fillStyle(0xffd18a).fillTriangle(473,173,488,173,481,158);
+              hearth.fillStyle(0xd6ad8a).fillRect(436,124,88,7);
               // Woven rug, warm timber trim and a personal birthday gallery.
               floor.fillStyle(0x583d48,.25).fillRoundedRect(365,290,230,132,6);
               floor.fillStyle(0x9e7077).fillRoundedRect(370,286,220,128,5);
