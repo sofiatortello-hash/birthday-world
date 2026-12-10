@@ -676,7 +676,7 @@ export default function PlayPage() {
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall"].includes(room);
-    const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34]],magic:[[110,450,40,20],[850,450,40,20]]};
+    const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34],[240,340,120,58],[730,345,100,55]],magic:[[110,450,40,20],[850,450,40,20]]};
     const zoom = expanded ? 1.05 : 1;
     const blocked = (px: number, py: number) => (fixedInterior && (px < 65 || px > mapWidth-65 || py < 145 || py > 530)) || [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
 
@@ -1298,6 +1298,31 @@ export default function PlayPage() {
               }
             }
             if(room==="hall"){
+              const desk=this.add.graphics().setDepth(369);
+              desk.fillStyle(0x48343b,.25).fillEllipse(240,369,130,18);
+              desk.fillStyle(0x674839).fillRoundedRect(180,311,120,58,4);
+              desk.fillStyle(0xc29a70).fillRect(185,316,110,30);
+              desk.fillStyle(0x96704e).fillRect(185,348,110,16);
+              desk.fillStyle(0xe2bd86).fillRect(190,350,100,3);
+              desk.fillStyle(0xf0dfb8).fillRect(202,321,24,19);
+              for(let j=0;j<4;j++)desk.fillStyle(0xa88b70).fillRect(205,324+j*4,17,1);
+              desk.fillStyle(0x594653).fillRect(264,321,17,15);
+              desk.fillStyle(0xd9b77b).fillRect(268,317,9,5);
+              const display=this.add.graphics().setDepth(373);
+              display.fillStyle(0x62483d).fillRoundedRect(680,305,100,68,4);
+              display.fillStyle(0x8a9caa).fillRect(685,310,90,45);
+              for(let j=0;j<3;j++){
+                const x=700+j*30;
+                display.fillStyle(0xe4bf76).fillEllipse(x,326,17,13).fillRect(x-2,331,4,10).fillRect(x-7,341,14,4);
+                display.fillStyle(0xffe3a3).fillRect(x-4,322,3,6);
+              }
+              display.fillStyle(0xd4b58b).fillRect(685,355,90,5);
+              display.fillStyle(0xeff4ee,.22).fillTriangle(686,311,720,311,686,347);
+              floor.fillStyle(0x64483c).fillCircle(480,99,24);
+              floor.fillStyle(0xd8b681).fillCircle(480,99,20);
+              floor.fillStyle(0xf1dfbb).fillCircle(480,99,16);
+              floor.lineStyle(2,0x59433d).lineBetween(480,99,480,88).lineBetween(480,99,490,103);
+
               for(const x of [320,640]){
                 floor.fillStyle(0x674b48).fillRect(x-29,77,58,5);
                 floor.fillStyle(0xc9a46e).fillRect(x-32,76,6,7).fillRect(x+26,76,6,7);
