@@ -676,7 +676,7 @@ export default function PlayPage() {
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall"].includes(room);
-    const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34],[240,340,120,58],[730,345,100,55]],magic:[[110,450,40,20],[850,450,40,20],[235,390,100,48],[755,460,96,44]]};
+    const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40],[190,350,100,50],[780,340,100,48],[330,455,70,50]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34],[240,340,120,58],[730,345,100,55]],magic:[[110,450,40,20],[850,450,40,20],[235,390,100,48],[755,460,96,44]]};
     const zoom = expanded ? 1.05 : 1;
     const blocked = (px: number, py: number) => (fixedInterior && (px < 65 || px > mapWidth-65 || py < 145 || py > 530)) || [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
 
@@ -1248,6 +1248,32 @@ export default function PlayPage() {
               for(let i=0;i<5;i++) cauldron.fillStyle(0xc4e6a1,0.7).fillCircle(450+i*14,195-(i%3)*13,5);
             }
             if(room==="market"){
+              const gifts=this.add.graphics().setDepth(375);
+              gifts.fillStyle(0x684a3b).fillRoundedRect(140,325,100,50,4);
+              gifts.fillStyle(0xcba17a).fillRect(144,329,92,30);
+              for(let j=0;j<3;j++){
+                const x=150+j*29;
+                gifts.fillStyle([0xc8879e,0x87aaa1,0xc6a0d6][j]).fillRect(x,331,24,24);
+                gifts.fillStyle(0xf4d49c).fillRect(x+10,331,4,24).fillRect(x,340,24,4);
+                gifts.fillEllipse(x+8,330,9,5).fillEllipse(x+16,330,9,5);
+              }
+              const clothing=this.add.graphics().setDepth(364);
+              clothing.fillStyle(0x765441).fillRect(730,288,5,76).fillRect(825,288,5,76).fillRect(730,288,100,5);
+              for(let j=0;j<3;j++){
+                const x=748+j*28;
+                clothing.lineStyle(2,0xd5b48a).lineBetween(x,293,x,303);
+                clothing.fillStyle([0xc48fa5,0x92b6a8,0x9a9dc8][j]).fillTriangle(x-13,308,x+13,308,x,300).fillRoundedRect(x-9,307,18,30,3);
+              }
+              clothing.fillStyle(0x9b7657).fillRect(730,355,100,9);
+              const cafe=this.add.graphics().setDepth(480);
+              cafe.fillStyle(0x59433c,.25).fillEllipse(330,480,78,14);
+              cafe.fillStyle(0x79543e).fillRect(326,451,8,27);
+              cafe.fillStyle(0xd5ad83).fillEllipse(330,449,70,39);
+              cafe.fillStyle(0xf0dcc1).fillEllipse(316,449,18,12);
+              cafe.fillStyle(0xb77b4c).fillEllipse(316,447,12,8);
+              cafe.fillStyle(0xf3dfc3).fillRoundedRect(338,438,12,14,3);
+              cafe.fillStyle(0x79543e).fillEllipse(344,440,9,5);
+
               for(const x of [320,640]){
                 floor.fillStyle(0x65483a).fillRect(x-48,78,96,49);
                 floor.fillStyle(0xb58b61).fillRect(x-44,82,88,41);
