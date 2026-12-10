@@ -676,7 +676,7 @@ export default function PlayPage() {
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall"].includes(room);
-    const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34],[240,340,120,58],[730,345,100,55]],magic:[[110,450,40,20],[850,450,40,20]]};
+    const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34],[240,340,120,58],[730,345,100,55]],magic:[[110,450,40,20],[850,450,40,20],[235,390,100,48],[755,460,96,44]]};
     const zoom = expanded ? 1.05 : 1;
     const blocked = (px: number, py: number) => (fixedInterior && (px < 65 || px > mapWidth-65 || py < 145 || py > 530)) || [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
 
@@ -1272,6 +1272,28 @@ export default function PlayPage() {
               }
             }
             if(room==="magic"){
+              const altar=this.add.graphics().setDepth(414);
+              altar.fillStyle(0x382b43,.3).fillEllipse(235,414,108,16);
+              altar.fillStyle(0x59405c).fillRoundedRect(185,366,100,48,4);
+              altar.fillStyle(0x9b7898).fillRect(190,370,90,30);
+              altar.fillStyle(0xe8d6ae).fillRect(198,375,16,19).fillRect(215,375,16,19);
+              altar.fillStyle(0x73566d).fillRect(214,375,2,19);
+              for(let j=0;j<4;j++)altar.fillStyle(0xa28a79).fillRect(201,378+j*4,10,1).fillRect(218,378+j*4,10,1);
+              for(const x of [244,270]){
+                altar.fillStyle(0xe9d3aa).fillRect(x-3,378,6,16);
+                const flame=this.add.circle(x,374,3,0xffd48c).setDepth(415);
+                this.tweens.add({targets:flame,alpha:.45,scale:.7,duration:430,yoyo:true,repeat:-1});
+              }
+              const ingredients=this.add.graphics().setDepth(482);
+              ingredients.fillStyle(0x59405c).fillRoundedRect(707,438,96,44,4);
+              ingredients.fillStyle(0x967695).fillRect(712,442,86,29);
+              for(let j=0;j<4;j++){
+                const x=721+j*22;
+                ingredients.fillStyle(0x47394f).fillRoundedRect(x-7,446,14,20,3);
+                ingredients.fillStyle([0x9cceac,0xc2a0d9,0xd9ad79,0x8fbccf][j]).fillRect(x-5,452,10,12);
+                ingredients.fillStyle(0xc9a780).fillRect(x-4,443,8,5);
+              }
+
               for(const x of [320,640]){
                 floor.fillStyle(0x493951).fillRoundedRect(x-43,76,86,53,4);
                 floor.fillStyle(0x886b91).fillRect(x-39,80,78,45);
