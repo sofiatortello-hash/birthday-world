@@ -83,7 +83,7 @@ const regionalDialogue:Record<string,[string,string]>={
  Echo:["An album and a clock hold the village's memories.","Thank you for listening to our story."],
  Clover:["Plant seeds or feed the chicken, then sell your produce.","Your harvest helps our village thrive."]
 };
-type Party = { gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
+type Party = { avatar: string; gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
 
 function readParty(): Party | null {
   if (new URLSearchParams(window.location.search).get("mode") !== "party") return null;
@@ -106,7 +106,7 @@ function readParty(): Party | null {
       });
   const guestNames = selectedGuests.flatMap((guest) => typeof guest?.name === "string" && guest.name.trim() ? [guest.name] : []);
 
-  return { gameId, name: profile.name, birthday: profile.birthday, guests, guestNames };
+  return { gameId, avatar: typeof profile.avatar === 'string' && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : 'preset-1', name: profile.name, birthday: profile.birthday, guests, guestNames };
 }
 
 const witches = ["Agatha", "Hazel", "Morgana", "Salem"];
@@ -742,7 +742,7 @@ export default function PlayPage() {
             "player",
             form === "cat"
               ? "/assets/animals/player-cat.png"
-              : "/assets/characters/preset-1.png"
+              : `/assets/characters/${party?.avatar ?? "preset-1"}.png`
           );
 
           for (const key of ["house-rose", "bakery", "house-purple", "gift-shop", "house-blue", "house-gold", "library", "flower-shop", "town-hall", "tree-" + season, season === "winter" ? "pine-snow" : "pine"]) {
