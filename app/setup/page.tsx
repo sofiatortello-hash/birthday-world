@@ -11,6 +11,7 @@ export default function SetupPage() {
   const [newGame, setNewGame] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [avatar, setAvatar] = useState("preset-5");
+  const [avatarFilter, setAvatarFilter] = useState("all");
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
   const [guests, setGuests] = useState<string>("5");
@@ -230,8 +231,13 @@ export default function SetupPage() {
               <fieldset className="space-y-3">
                 <legend className="font-bold">Choose your character</legend>
                 <img src={`/assets/characters/${avatar}.png`} alt="Selected character" className="mx-auto h-32 w-32 object-contain [image-rendering:pixelated]" />
+                <div className="flex flex-wrap gap-2" aria-label="Character collection">
+                  {["all","1–20","21–40","41–60"].map(group=><button key={group} type="button" aria-pressed={avatarFilter===group} onClick={()=>setAvatarFilter(group)} className={`rounded border px-3 py-2 ${avatarFilter===group?"border-[#f5d5a3] bg-[#79536a]":"border-[#64516a]"}`}>{group==="all"?"All characters":group}</button>)}
+                  <button type="button" className="rounded border border-[#d9ad83] px-3 py-2" onClick={()=>setAvatar(`preset-${1+Math.floor(Math.random()*60)}`)}>Randomize</button>
+                </div>
+                <p className="text-center text-sm">Character {avatar.slice(7)} of 60</p>
                 <div className="grid max-h-64 grid-cols-4 gap-2 overflow-y-auto p-1 sm:grid-cols-6">
-                  {Array.from({length:60},(_,i)=>`preset-${i+1}`).map(id=>(
+                  {Array.from({length:60},(_,i)=>`preset-${i+1}`).filter((_,i)=>avatarFilter==="all" || (avatarFilter==="1–20"?i<20:avatarFilter==="21–40"?i>=20&&i<40:i>=40)).map(id=>(
                     <button key={id} type="button" aria-label={`Character ${id.slice(7)}`} aria-pressed={avatar===id} onClick={()=>setAvatar(id)} className={`rounded border-2 p-1 ${avatar===id?"border-[#f5d5a3] bg-[#79536a]":"border-[#64516a] bg-[#38334b]"}`}>
                       <img loading="lazy" src={`/assets/characters/${id}.png`} alt="" className="h-14 w-full object-contain [image-rendering:pixelated]" />
                     </button>
