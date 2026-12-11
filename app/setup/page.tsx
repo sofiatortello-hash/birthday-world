@@ -10,6 +10,7 @@ export default function SetupPage() {
   const [gameId, setGameId] = useState<string>();
   const [newGame, setNewGame] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [avatar, setAvatar] = useState("preset-5");
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
   const [guests, setGuests] = useState<string>("5");
@@ -33,6 +34,7 @@ export default function SetupPage() {
 
         setGameId(profile.gameId);
         setName(profile.name || "");
+        setAvatar(typeof profile.avatar === "string" && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : "preset-5");
         setBirthday(profile.birthday || "");
         const count = profile.guests;
         setGuests(typeof count === "number" && Number.isInteger(count) && count >= 0 && count <= 20 ? String(count) : "5");
@@ -65,6 +67,7 @@ export default function SetupPage() {
 
     const profile = {
       name,
+      avatar,
       birthday,
       guests,
       gameId: newGame ? crypto.randomUUID() : gameId,
@@ -120,6 +123,7 @@ export default function SetupPage() {
               Welcome, {name}!
             </h1>
 
+            <img src={`/assets/characters/${avatar}.png`} alt="Your character" className="mx-auto h-28 w-28 object-contain [image-rendering:pixelated]" />
             <p>Your birthday: {birthday}</p>
 
             <p>Number of guests: {guests}</p>
@@ -223,6 +227,17 @@ export default function SetupPage() {
                 </span>
               </label>
 
+              <fieldset className="space-y-3">
+                <legend className="font-bold">Choose your character</legend>
+                <img src={`/assets/characters/${avatar}.png`} alt="Selected character" className="mx-auto h-32 w-32 object-contain [image-rendering:pixelated]" />
+                <div className="grid max-h-64 grid-cols-4 gap-2 overflow-y-auto p-1 sm:grid-cols-6">
+                  {Array.from({length:60},(_,i)=>`preset-${i+1}`).map(id=>(
+                    <button key={id} type="button" aria-label={`Character ${id.slice(7)}`} aria-pressed={avatar===id} onClick={()=>setAvatar(id)} className={`rounded border-2 p-1 ${avatar===id?"border-[#f5d5a3] bg-[#79536a]":"border-[#64516a] bg-[#38334b]"}`}>
+                      <img loading="lazy" src={`/assets/characters/${id}.png`} alt="" className="h-14 w-full object-contain [image-rendering:pixelated]" />
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               {saveError && <p role="alert">Your profile could not be saved. Check that browser storage is enabled and try again.</p>}
 
               <button
