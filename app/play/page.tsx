@@ -83,7 +83,7 @@ const regionalDialogue:Record<string,[string,string]>={
  Echo:["An album and a clock hold the village's memories.","Thank you for listening to our story."],
  Clover:["Plant seeds or feed the chicken, then sell your produce.","Your harvest helps our village thrive."]
 };
-type Party = { avatar: string; gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
+type Party = { avatarTone: string; avatar: string; gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
 
 function readParty(): Party | null {
   if (new URLSearchParams(window.location.search).get("mode") !== "party") return null;
@@ -106,7 +106,7 @@ function readParty(): Party | null {
       });
   const guestNames = selectedGuests.flatMap((guest) => typeof guest?.name === "string" && guest.name.trim() ? [guest.name] : []);
 
-  return { gameId, avatar: typeof profile.avatar === 'string' && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : 'preset-1', name: profile.name, birthday: profile.birthday, guests, guestNames };
+  return { gameId, avatarTone: ["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].includes(profile.avatarTone) ? profile.avatarTone : "ffffff", avatar: typeof profile.avatar === 'string' && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : 'preset-1', name: profile.name, birthday: profile.birthday, guests, guestNames };
 }
 
 const witches = ["Agatha", "Hazel", "Morgana", "Salem"];
@@ -1771,6 +1771,7 @@ export default function PlayPage() {
 
           const spawn = world === "animal" ? { x: 480, y: 350 } : room === "town" ? townReturn.current ?? { x: 208 * factor, y: 510 * factor } : { x: 480, y: 475 };
           this.player = this.add.image(spawn.x, spawn.y, "player");
+          if(form !== "cat" && party?.avatarTone) this.player.setTint(parseInt(party.avatarTone,16));
 
           this.player.setScale(
             (form === "cat" ? 55 : 72) /
