@@ -96,21 +96,27 @@ function customAvatarUrl(c:CustomColors,style=0,outfit=0,accessory=0){
 <path fill="${c.skin}" d="M10 10h12v2h2v5h1v3h-3v2h-3v2h-1v3h-4v-3h-1v-2h-3v-2H7v-3h1v-5h2zM7 28h4v6H8v-1H7zM21 28h4v5h-1v1h-3z"/>
 <path fill="${c.hair}" d="${fringes[style]??fringes[0]}"/>
 <path fill="${c.eyes}" d="M11 14h3v1h1v3h-4zM18 14h3v4h-4v-3h1z"/>
+<path fill="#302639" d="M10 14h4v1h-4zM18 14h4v1h-4z"/><path fill="#ffffff" opacity="0.55" d="M13 17h1v1h-1zM20 17h1v1h-1z"/>
 <path fill="#9c555c" opacity="0.38" d="M10 18h2v2h-2zM20 18h2v2h-2z"/>
+<path fill="#eaa4a1" opacity="0.55" d="M9 18h3v1H9zM20 18h3v1h-3z"/>
 <path fill="#ffffff" opacity="0.85" d="M12 15h1v1h-1zM18 15h1v1h-1z"/>
 <path fill="#ffffff" opacity="0.18" d="M10 6h9v1h-9zM9 7h3v1H9z"/>
+<path fill="#ffffff" opacity="0.24" d="M12 4h7v1h-7zM9 8h2v2H9zM20 5h3v1h-3z"/><path fill="#302639" opacity="0.23" d="M7 10h1v8H7zM24 10h1v8h-1z"/>
 <path fill="#302639" opacity="0.15" d="M10 21h12v2h-4v3h-4v-3h-4z"/>
 <path fill="#302639" opacity="0.22" d="M8 13h1v5H8zM23 13h1v5h-1zM10 21h2v1h-2zM20 21h2v1h-2z"/>
 <path fill="#fff4df" opacity="0.35" d="M10 12h2v1h-2zM13 11h5v1h-5z"/>
 <path fill="#b86d70" d="M15 20h2v1h-2z"/>
+<path fill="#a75f68" opacity="0.65" d="M14 19h1v1h-1zM17 19h1v1h-1z"/>
 <path fill="#fff4df" opacity="0.65" d="M15 19h1v1h-1z"/>
 <path fill="${c.clothes}" d="${outfits[outfit]??outfits[0]}"/>
 <path fill="#f5d5a3" d="${outfitDetails[outfit]??outfitDetails[0]}"/>
 <path fill="#302639" opacity="0.18" d="M11 32h10v2H11zM11 34h2v2h-2zM19 34h2v2h-2z"/>
 <path fill="#ffffff" opacity="0.18" d="M12 26h3v1h-3zM12 27h1v3h-1z"/>
+<path fill="#ffffff" opacity="0.18" d="M10 28h1v3h-1zM21 28h1v2h-1z"/><path fill="#302639" opacity="0.18" d="M10 31h1v2h-1zM21 31h1v2h-1z"/>
 <path fill="#302639" d="M11 36h4v3h-4zM17 36h4v3h-4z"/>
 <path fill="#786176" d="M11 36h3v1h-3zM17 36h3v1h-3z"/>
 <path fill="#d9ad83" d="M12 37h1v1h-1zM18 37h1v1h-1z"/>
+<path fill="#ffffff" opacity="0.22" d="M11 38h3v1h-3zM17 38h3v1h-3z"/>
 <path fill="${accessoryColors[accessory]}" d="${avatarAccessories[accessory]??""}"/>
 </svg>`);
 }
