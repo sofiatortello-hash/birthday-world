@@ -3,6 +3,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import {renderIllustratedSprite} from "../character/renderSprite";
+import {normalizeAppearance} from "../character/profile";
 
 type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten" | "farm";
 type Place = { name: string; x: number; y: number };
@@ -124,7 +126,7 @@ function customAvatarUrl(c:CustomColors,style=0,outfit=0,accessory=0){
 <path fill="${accessoryColors[accessory]}" d="${avatarAccessories[accessory]??""}"/>
 </svg>`);
 }
-type Party = { accessory?:number; outfit?:number; hairStyle?:number; customColors?: CustomColors; avatarTone: string; avatar: string; gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
+type Party = { illustratedSprite?:string; accessory?:number; outfit?:number; hairStyle?:number; customColors?: CustomColors; avatarTone: string; avatar: string; gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
 
 function readParty(): Party | null {
   if (new URLSearchParams(window.location.search).get("mode") !== "party") return null;
@@ -720,6 +722,12 @@ export default function PlayPage() {
     try {
       const savedParty = readParty();
       setParty(savedParty);
+      if(savedParty){
+        const profile=JSON.parse(localStorage.getItem("birthdayWorldProfile")??"null");
+        if(profile?.appearanceMode==="illustrated"){
+          renderIllustratedSprite(normalizeAppearance(profile.illustratedAppearance).look).then(sprite=>setParty(current=>current===savedParty?{...current,illustratedSprite:sprite}:current)).catch(error=>console.warn("Illustrated character unavailable; using preset.",error));
+        }
+      }
       const today = new Date();
       const dateSuffix = `-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
       if (savedParty?.birthday.endsWith(dateSuffix)) setBirthdayYear(today.getFullYear());
@@ -851,7 +859,7 @@ export default function PlayPage() {
             "player",
             form === "cat"
               ? "/assets/animals/player-cat.png"
-              : party?.customColors ? customAvatarUrl(equippedOutfit ? {...party.customColors,clothes:equippedOutfit.color} : party.customColors,party.hairStyle,equippedOutfit?.style ?? party.outfit,party.accessory) : `/assets/characters/${party?.avatar ?? "preset-1"}.png`
+              : party?.illustratedSprite ? party.illustratedSprite : party?.customColors ? customAvatarUrl(equippedOutfit ? {...party.customColors,clothes:equippedOutfit.color} : party.customColors,party.hairStyle,equippedOutfit?.style ?? party.outfit,party.accessory) : `/assets/characters/${party?.avatar ?? "preset-1"}.png`
           );
 
           for (const key of ["house-rose", "bakery", "house-purple", "gift-shop", "house-blue", "house-gold", "library", "flower-shop", "town-hall", "tree-" + season, season === "winter" ? "pine-snow" : "pine"]) {
