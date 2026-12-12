@@ -4,6 +4,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { normalizeAppearance, type IllustratedAppearance } from "../character/profile";
+import { starterLook } from "../character/layers";
 
 const colors={skin:"#e8b894",hair:"#56372a",eyes:"#654321",clothes:"#779b83"};
 type Colors=typeof colors;
@@ -57,6 +59,7 @@ export default function SetupPage() {
   const [hairStyle,setHairStyle]=useState(0);
   const [customColors,setCustomColors]=useState<Colors>(colors);
   const [avatarTone,setAvatarTone]=useState("ffffff");
+  const [illustratedAppearance,setIllustratedAppearance]=useState<IllustratedAppearance>({version:1,look:{...starterLook}});
   const [appearanceMode, setAppearanceMode] = useState<"preset" | "custom">("preset");
   const [avatarFilter, setAvatarFilter] = useState("all");
   const [name, setName] = useState("");
@@ -80,6 +83,7 @@ export default function SetupPage() {
       if (stored) {
         const profile = JSON.parse(stored);
 
+        setIllustratedAppearance(profile.illustratedAppearance ? normalizeAppearance(profile.illustratedAppearance) : {version:1,look:{...starterLook}});
         setGameId(profile.gameId);
         setName(profile.name || "");
         setAvatarTone(["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].includes(profile.avatarTone)?profile.avatarTone:"ffffff");
@@ -124,6 +128,7 @@ export default function SetupPage() {
       avatar,
       avatarTone,
       appearanceMode,
+      illustratedAppearance,
       customColors,
       hairStyle,
       outfit,
