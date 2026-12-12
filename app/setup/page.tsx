@@ -14,11 +14,11 @@ const accessories=["","M7 4h18v3H7zM10 0h12v4H10z","M10 15h5v4h-5zM17 15h5v4h-5z
 const accessoryColors=["#d9ad83","#302639","#302639","#e8bc65","#d99da5","#a58bc2","#b97979","#658cb8","#779b83","#d99da5","#e8bc65"];
 function CustomPreview({c,style=0,outfit=0,accessory=0}:{c:Colors;style?:number;outfit?:number;accessory?:number}){
 return <svg viewBox="0 0 32 40" className="mx-auto h-40 w-32" shapeRendering="crispEdges" aria-label="Custom pixel character" role="img">
-<path fill="#302639" d="M8 2h16v3h3v18h-4v4h4v10h-5v3h-5v-3h-2v3h-5v-3H5V27h4v-4H5V5h3z"/>
+<path fill="#302639" d="M11 2h10v1h4v3h2v5h1v8h-2v4h-4v2h3v2h2v7h-2v3h-3v3h-6v-3h-1v3H9v-3H6v-3H5v-7h2v-2h3v-2H6v-4H4v-8h1V6h2V3h4z"/>
 <path fill={c.hair} d={style===7||style===8||style===11?"M9 4h14v3h2v5H7V7h2z":"M9 4h14v3h2v14h-3V11H10v10H7V7h2z"}/>
-<path fill={c.skin} d="M10 10h12v13h-4v4h-4v-4h-4zM7 28h4v7H7zM21 28h4v7h-4z"/>
+<path fill={c.skin} d="M10 10h12v2h2v5h1v3h-3v2h-3v2h-1v3h-4v-3h-1v-2h-3v-2H7v-3h1v-5h2zM7 28h4v6H8v-1H7zM21 28h4v5h-1v1h-3z"/>
 <path fill={c.hair} d={fringes[style]??fringes[0]}/>
-<path fill={c.eyes} d="M12 15h2v3h-2zM18 15h2v3h-2z"/>
+<path fill={c.eyes} d="M11 14h3v1h1v3h-4zM18 14h3v4h-4v-3h1z"/>
 <path fill="#9c555c" opacity="0.38" d="M10 18h2v2h-2zM20 18h2v2h-2z"/>
 <path fill="#ffffff" opacity="0.85" d="M12 15h1v1h-1zM18 15h1v1h-1z"/>
 <path fill="#ffffff" opacity="0.18" d="M10 6h9v1h-9zM9 7h3v1H9z"/>
