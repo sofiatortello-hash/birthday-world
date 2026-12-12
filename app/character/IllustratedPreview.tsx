@@ -1,0 +1,7 @@
+import {resolveLayers, type IllustratedLook, type IllustratedAsset} from "./layers";
+export default function IllustratedPreview({look,catalog,owned=[]}:{look:IllustratedLook;catalog:readonly IllustratedAsset[];owned?:readonly string[]}){
+ const layers=resolveLayers(look,catalog,owned);
+ return <div role="img" aria-label="Illustrated character preview" className="relative mx-auto aspect-square w-full max-w-64 overflow-hidden rounded-xl bg-[#e9dce5]">
+ {layers.map(asset=><img key={asset.id} src={asset.src} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-contain"/>)}
+ </div>;
+}
