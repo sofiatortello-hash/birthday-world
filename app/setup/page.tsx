@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { normalizeAppearance, type IllustratedAppearance } from "../character/profile";
 import { starterLook, illustratedCatalog } from "../character/layers";
 import IllustratedEditor from "../character/IllustratedEditor";
+import IllustratedPreview from "../character/IllustratedPreview";
 
 const colors={skin:"#e8b894",hair:"#56372a",eyes:"#654321",clothes:"#779b83"};
 type Colors=typeof colors;
@@ -61,7 +62,7 @@ export default function SetupPage() {
   const [customColors,setCustomColors]=useState<Colors>(colors);
   const [avatarTone,setAvatarTone]=useState("ffffff");
   const [illustratedAppearance,setIllustratedAppearance]=useState<IllustratedAppearance>({version:1,look:{...starterLook}});
-  const [appearanceMode, setAppearanceMode] = useState<"preset" | "custom">("preset");
+  const [appearanceMode, setAppearanceMode] = useState<"preset" | "custom" | "illustrated">("preset");
   const [avatarFilter, setAvatarFilter] = useState("all");
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
@@ -92,7 +93,7 @@ export default function SetupPage() {
         setOutfit(Number.isInteger(profile.outfit)&&profile.outfit>=0&&profile.outfit<25?profile.outfit:0);
         setHairStyle(Number.isInteger(profile.hairStyle)&&profile.hairStyle>=0&&profile.hairStyle<30?profile.hairStyle:0);
         setCustomColors(Object.fromEntries(Object.entries(colors).map(([k,v])=>[k,typeof profile.customColors?.[k]==="string" && /^#[0-9a-f]{6}$/i.test(profile.customColors[k])?profile.customColors[k]:v])) as Colors);
-        setAppearanceMode(profile.appearanceMode === "custom" ? "custom" : "preset");
+        setAppearanceMode(profile.appearanceMode === "illustrated" ? "illustrated" : profile.appearanceMode === "custom" ? "custom" : "preset");
         setAvatar(typeof profile.avatar === "string" && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : "preset-5");
         setBirthday(profile.birthday || "");
         const count = profile.guests;
@@ -189,7 +190,7 @@ export default function SetupPage() {
               Welcome, {name}!
             </h1>
 
-            {appearanceMode==="custom"?<CustomPreview c={customColors} style={hairStyle} outfit={outfit} accessory={accessory}/>:<img src={`/assets/characters/${avatar}.png`} alt="Your character" className="mx-auto h-28 w-28 object-contain [image-rendering:pixelated]" />}
+            {appearanceMode==="illustrated"?<IllustratedPreview look={illustratedAppearance.look} catalog={illustratedCatalog}/>:appearanceMode==="custom"?<CustomPreview c={customColors} style={hairStyle} outfit={outfit} accessory={accessory}/>:<img src={`/assets/characters/${avatar}.png`} alt="Your character" className="mx-auto h-28 w-28 object-contain [image-rendering:pixelated]" />}
             <p>Your birthday: {birthday}</p>
 
             <p>Number of guests: {guests}</p>
@@ -295,8 +296,8 @@ export default function SetupPage() {
 
               <fieldset className="space-y-3">
                 <legend className="font-bold">Choose your character</legend>
-                <details className="rounded-xl border border-[#d9ad83] p-3"><summary className="cursor-pointer font-bold">Experimental illustrated wardrobe</summary><p className="my-2 text-sm">Preview and save a future illustrated look. Your current character remains active in gameplay.</p><IllustratedEditor catalog={illustratedCatalog} initialLook={illustratedAppearance.look} onConfirm={look=>setIllustratedAppearance(normalizeAppearance({version:1,look}))}/></details>
-                <div className="flex gap-2">{(["preset","custom"] as const).map(mode=><button type="button" key={mode} aria-pressed={appearanceMode===mode} onClick={()=>setAppearanceMode(mode)} className={`rounded border px-3 py-2 ${appearanceMode===mode?"bg-[#79536a]":"border-[#64516a]"}`}>{mode==="preset"?"Illustrated characters":"Classic custom editor"}</button>)}</div>
+                <details className="rounded-xl border border-[#d9ad83] p-3"><summary className="cursor-pointer font-bold">Experimental illustrated wardrobe</summary><p className="my-2 text-sm">Preview an illustrated look and confirm it to use it in gameplay.</p><IllustratedEditor catalog={illustratedCatalog} initialLook={illustratedAppearance.look} onConfirm={look=>{setIllustratedAppearance(normalizeAppearance({version:1,look}));setAppearanceMode("illustrated");}}/></details>
+                <div className="flex gap-2">{(["preset","custom","illustrated"] as const).map(mode=><button type="button" key={mode} aria-pressed={appearanceMode===mode} onClick={()=>setAppearanceMode(mode)} className={`rounded border px-3 py-2 ${appearanceMode===mode?"bg-[#79536a]":"border-[#64516a]"}`}>{mode==="preset"?"Illustrated characters":mode==="custom"?"Classic custom editor":"Mix and match (Beta)"}</button>)}</div>
                 {appearanceMode==="custom"?<div className="space-y-3"><div className="rounded-xl border border-[#d9ad83] p-3 text-sm"><p className="font-bold">Official Birthday World artwork</p><p>The illustrated collection matches Lily and Oliver. The classic editor is still available while illustrated clothing and hair layers are being developed.</p><button type="button" className="mt-2 rounded border border-[#d9ad83] px-3 py-2" onClick={()=>setAppearanceMode("preset")}>Choose an illustrated character</button></div><CustomPreview c={customColors} style={hairStyle} outfit={outfit} accessory={accessory}/><button type="button" className="w-full rounded border border-[#d9ad83] px-3 py-2" onClick={()=>{const pick=(a:string[])=>a[Math.floor(Math.random()*a.length)];setHairStyle(Math.floor(Math.random()*30));setOutfit(Math.floor(Math.random()*25));setAccessory(Math.floor(Math.random()*16));setCustomColors({skin:pick(["#f7dcc8","#e8b894","#cb946b","#a87350","#805139","#513329"]),hair:pick(["#292329","#56372a","#a85e38","#e8cc83","#bcb6bd","#bd83bc"]),eyes:pick(["#302639","#654321","#57825d","#527fae","#a187b9","#b28b4e"]),clothes:pick(["#779b83","#d99da5","#658cb8","#a58bc2","#e8bc65","#b97979"])});}}>Randomize classic character</button><button type="button" className="w-full rounded border border-[#64516a] px-3 py-2" onClick={()=>{setHairStyle(0);setOutfit(0);setAccessory(0);setCustomColors(colors);}}>Reset appearance</button><label className="block">Hairstyle<select value={hairStyle} onChange={e=>setHairStyle(Number(e.target.value))} className={inputStyle}>{["Side fringe","Short fringe","Swept fringe","Center fringe","Curtain fringe","Asymmetric fringe","Long hair","Short hair","Top bun","Twin tails","Double buns","Spiky hair","Soft waves","Side sweep","Layered bob","Long straight","Side part","Tousled hair","Rounded bob","Fluffy crop","Layered fringe","Long twin tails","Swept bangs","High bun","Twin buns","Deep side fringe","Classic bob","Long layered hair","Asymmetric bangs","Textured spikes"].map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label><label className="block">Outfit<select value={outfit} onChange={e=>setOutfit(Number(e.target.value))} className={inputStyle}>{["Classic","Party dress","Casual shorts","Winter coat","Adventure jacket","Sportswear","Summer dress","Long coat","Overalls","School uniform","Poncho","Evening dress","Festival cape","Skirt outfit","Explorer suit","Garden outfit","Sailor shirt","Tea party dress","Striped cardigan","Workshop uniform","Picnic outfit","Knitted sweater","Ballroom dress","Travel outfit","Artist smock"].map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label><label className="block">Accessory<select value={accessory} onChange={e=>setAccessory(Number(e.target.value))} className={inputStyle}>{["None","Top hat","Glasses","Crown","Hair bow","Headband","Scarf","Headphones","Cap","Bow tie","Flower clip","Decorative headband","Blue sunglasses","Pendant necklace","Star hairpin","Garden hat"].map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label><div className="grid grid-cols-2 gap-3">{(Object.keys(colors) as (keyof Colors)[]).map(k=><label key={k} className="capitalize">{k}<input type="color" value={customColors[k]} onChange={e=>setCustomColors(old=>({...old,[k]:e.target.value}))} className="block h-10 w-full"/></label>)}</div><p className="text-xs">Custom pixel character: your selected colors are used during gameplay.</p></div>:<>
                 <img src={`/assets/characters/${avatar}.png`} alt="Selected character" className="mx-auto h-32 w-32 object-contain [image-rendering:pixelated]" />
                 <div className="flex flex-wrap gap-2" aria-label="Character collection">
