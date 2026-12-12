@@ -17,4 +17,103 @@ export function selectLayer(look:IllustratedLook, slot:LayerSlot, id:string|null
   if(id!==null && (slot==="top"||slot==="bottom")) delete next.dress;
   return next;
 }
-export const illustratedCatalog: IllustratedAsset[] = [];
+export const illustratedCatalog: IllustratedAsset[] = [
+  {
+    "id": "body-light",
+    "slot": "body",
+    "src": "/assets/illustrated/body-light.png",
+    "price": 0
+  },
+  {
+    "id": "body-warm",
+    "slot": "body",
+    "src": "/assets/illustrated/body-warm.png",
+    "price": 0
+  },
+  {
+    "id": "body-tan",
+    "slot": "body",
+    "src": "/assets/illustrated/body-tan.png",
+    "price": 0
+  },
+  {
+    "id": "body-deep",
+    "slot": "body",
+    "src": "/assets/illustrated/body-deep.png",
+    "price": 0
+  },
+  {
+    "id": "hair-blonde",
+    "slot": "frontHair",
+    "src": "/assets/illustrated/hair-blonde.png",
+    "price": 0
+  },
+  {
+    "id": "hair-floral",
+    "slot": "frontHair",
+    "src": "/assets/illustrated/hair-floral.png",
+    "price": 0
+  },
+  {
+    "id": "hair-lavender",
+    "slot": "frontHair",
+    "src": "/assets/illustrated/hair-lavender.png",
+    "price": 0
+  },
+  {
+    "id": "hair-tousled",
+    "slot": "frontHair",
+    "src": "/assets/illustrated/hair-tousled.png",
+    "price": 0
+  },
+  {
+    "id": "outfit-artist",
+    "slot": "dress",
+    "src": "/assets/illustrated/outfit-artist.png",
+    "price": 0
+  },
+  {
+    "id": "outfit-baker",
+    "slot": "dress",
+    "src": "/assets/illustrated/outfit-baker.png",
+    "price": 0
+  },
+  {
+    "id": "outfit-explorer",
+    "slot": "dress",
+    "src": "/assets/illustrated/outfit-explorer.png",
+    "price": 0
+  },
+  {
+    "id": "outfit-florist",
+    "slot": "dress",
+    "src": "/assets/illustrated/outfit-florist.png",
+    "price": 0
+  },
+  {
+    "id": "hat-beret",
+    "slot": "hat",
+    "src": "/assets/illustrated/hat-beret.png",
+    "price": 0
+  },
+  {
+    "id": "hat-explorer",
+    "slot": "hat",
+    "src": "/assets/illustrated/hat-explorer.png",
+    "price": 0
+  },
+  {
+    "id": "hat-flower",
+    "slot": "hat",
+    "src": "/assets/illustrated/hat-flower.png",
+    "price": 0
+  },
+  {
+    "id": "accessory-bow",
+    "slot": "accessory",
+    "src": "/assets/illustrated/accessory-bow.png",
+    "price": 0
+  }
+];
+export const starterLook: IllustratedLook = {body:'body-light',frontHair:'hair-blonde',dress:'outfit-florist'};
+
