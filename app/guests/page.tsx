@@ -144,8 +144,8 @@ export default function GuestsPage() {
     setReady(true);
   }, []);
 
-  function addGuest(newGuest: Guest) {
-    if (guests.length >= limit || !newGuest.name.trim() || (newGuest.presetId && isSelected(newGuest))) {
+  function addGuest(newGuest: Guest, custom = false) {
+    if (guests.length >= limit || !newGuest.name.trim() || (!custom && newGuest.presetId && isSelected(newGuest))) {
       return;
     }
 
@@ -310,9 +310,17 @@ export default function GuestsPage() {
                     className="space-y-4"
                     onSubmit={(e) => {
                       e.preventDefault();
-                      addGuest(guest);
+                      addGuest({...guest, presetId: guest.presetId ?? "preset-5"}, true);
                     }}
                   >
+                    <fieldset>
+                      <legend className="font-bold">Guest appearance</legend>
+                      <img src={`/assets/characters/${guest.presetId ?? "preset-5"}.png`} alt="Guest preview" className="mx-auto h-28 w-28 object-contain [image-rendering:pixelated]" />
+                      <div className="grid max-h-48 grid-cols-5 gap-2 overflow-y-auto sm:grid-cols-8">
+                        {presets.map(person=><button type="button" key={person.presetId} aria-label={person.name} aria-pressed={(guest.presetId ?? "preset-5")===person.presetId} onClick={()=>setGuest(old=>({...old,presetId:person.presetId}))} className={`rounded border-2 p-1 ${(guest.presetId ?? "preset-5")===person.presetId?"border-[#f5d5a3] bg-[#79536a]":"border-[#64516a]"}`}><img loading="lazy" src={`/assets/characters/${person.presetId}.png`} alt="" className="h-12 w-full object-contain [image-rendering:pixelated]" /></button>)}
+                      </div>
+                      <p className="mt-2 text-xs text-[#d99da5]">Individual color fields are saved but do not recolor the in-game sprite yet.</p>
+                    </fieldset>
                     <label className="block">
                       Guest name
                       <input
@@ -445,12 +453,15 @@ export default function GuestsPage() {
                   key={index}
                   className="flex items-center justify-between border border-[#d9ad83] bg-[#38334b] p-3"
                 >
-                  <div>
+                  <div className="flex items-center gap-3">
+                    <img src={`/assets/characters/${person.presetId ?? "preset-5"}.png`} alt="" className="h-14 w-14 object-contain [image-rendering:pixelated]" />
+                    <div>
                     <p className="font-bold">{person.name}</p>
 
                     <p className="text-sm text-[#d99da5]">
                       {person.relationship} · {person.personality}
                     </p>
+                    </div>
                   </div>
 
                   <button
