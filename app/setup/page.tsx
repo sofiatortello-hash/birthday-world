@@ -8,7 +8,9 @@ import { useRouter } from "next/navigation";
 const colors={skin:"#e8b894",hair:"#56372a",eyes:"#654321",clothes:"#779b83"};
 type Colors=typeof colors;
 const fringes=["M9 7h14v5h-7V9h-3v4H9z","M9 7h14v3H9z","M9 7h14v5h-4V9h-5v5H9z","M9 7h14v4h-5v3h-4v-3H9z","M9 7h14v6h-3V9h-8v4H9z","M9 7h14v3h-3v4h-3v-3h-8z","M6 5h20v20h-4V10H10v15H6z","M8 4h16v7H8z","M10 1h12v5H10zM8 5h16v6H8z","M5 7h5v17H5zM22 7h5v17h-5zM9 5h14v6H9z","M6 3h5v4H6zM21 3h5v4h-5zM8 5h16v7H8z","M8 3h4v3h4V2h4v4h4v6H8z"];
-function CustomPreview({c,style=0}:{c:Colors;style?:number}){
+const outfits=["M11 25h10v11H11zM8 26h3v5H8zM21 26h3v5h-3z","M11 25h10v5h3v6H8v-6h3z","M11 25h10v8H11zM10 33h5v4h-5zM17 33h5v4h-5z","M10 25h12v11H10zM7 26h3v8H7zM22 26h3v8h-3z","M11 25h10v11H11zM8 25h3v9H8zM21 25h3v9h-3z","M10 25h12v6H10zM9 31h6v5H9zM17 31h6v5h-6z","M12 25h8v5h3v7H9v-7h3z","M10 25h12v12H10zM7 26h3v7H7zM22 26h3v7h-3z","M11 25h10v12H11zM8 27h3v4H8zM21 27h3v4h-3z","M10 25h12v9H10zM12 34h3v3h-3zM17 34h3v3h-3z","M9 25h14v6H9zM11 31h10v6H11z","M11 25h10v5h2v7H9v-7h2z","M10 25h12v12H10zM6 26h4v4H6zM22 26h4v4h-4z","M11 25h10v7H11zM8 32h16v5H8z","M10 25h12v11H10zM8 25h2v10H8zM22 25h2v10h-2z"];
+const outfitDetails=["M15 27h2v2h-2z","M10 33h12v1H10z","M11 30h10v1H11z","M15 25h2v11h-2z","M11 28h3v3h-3zM18 28h3v3h-3z","M10 26h12v1H10z","M12 29h8v1h-8z","M15 26h2v10h-2z","M12 25h2v6h-2zM18 25h2v6h-2z","M15 25h2v5h-2z","M10 29h12v1H10z","M13 26h6v1h-6z","M10 26h12v2H10z","M11 32h10v1H11z","M11 28h10v2H11z"];
+function CustomPreview({c,style=0,outfit=0}:{c:Colors;style?:number;outfit?:number}){
 return <svg viewBox="0 0 32 40" className="mx-auto h-40 w-32" shapeRendering="crispEdges" aria-label="Custom pixel character" role="img">
 <path fill="#302639" d="M8 2h16v3h3v18h-4v4h4v10h-5v3h-5v-3h-2v3h-5v-3H5V27h4v-4H5V5h3z"/>
 <path fill={c.hair} d={style===7||style===8||style===11?"M9 4h14v3h2v5H7V7h2z":"M9 4h14v3h2v14h-3V11H10v10H7V7h2z"}/>
@@ -16,8 +18,8 @@ return <svg viewBox="0 0 32 40" className="mx-auto h-40 w-32" shapeRendering="cr
 <path fill={c.hair} d={fringes[style]??fringes[0]}/>
 <path fill={c.eyes} d="M12 15h2v3h-2zM18 15h2v3h-2z"/>
 <path fill="#b86d70" d="M14 20h4v1h-4z"/>
-<path fill={c.clothes} d="M11 25h10v11H11zM8 26h3v5H8zM21 26h3v5h-3z"/>
-<path fill="#f5d5a3" d="M15 27h2v2h-2z"/>
+<path fill={c.clothes} d={outfits[outfit]??outfits[0]}/>
+<path fill="#f5d5a3" d={outfitDetails[outfit]??outfitDetails[0]}/>
 <path fill="#302639" d="M11 36h4v3h-4zM17 36h4v3h-4z"/>
 </svg>}
 export default function SetupPage() {
@@ -26,6 +28,7 @@ export default function SetupPage() {
   const [newGame, setNewGame] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [avatar, setAvatar] = useState("preset-5");
+  const [outfit,setOutfit]=useState(0);
   const [hairStyle,setHairStyle]=useState(0);
   const [customColors,setCustomColors]=useState<Colors>(colors);
   const [avatarTone,setAvatarTone]=useState("ffffff");
@@ -55,6 +58,7 @@ export default function SetupPage() {
         setGameId(profile.gameId);
         setName(profile.name || "");
         setAvatarTone(["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].includes(profile.avatarTone)?profile.avatarTone:"ffffff");
+        setOutfit(Number.isInteger(profile.outfit)&&profile.outfit>=0&&profile.outfit<15?profile.outfit:0);
         setHairStyle(Number.isInteger(profile.hairStyle)&&profile.hairStyle>=0&&profile.hairStyle<12?profile.hairStyle:0);
         setCustomColors(Object.fromEntries(Object.entries(colors).map(([k,v])=>[k,typeof profile.customColors?.[k]==="string" && /^#[0-9a-f]{6}$/i.test(profile.customColors[k])?profile.customColors[k]:v])) as Colors);
         setAppearanceMode(profile.appearanceMode === "custom" ? "custom" : "preset");
@@ -96,6 +100,7 @@ export default function SetupPage() {
       appearanceMode,
       customColors,
       hairStyle,
+      outfit,
       birthday,
       guests,
       gameId: newGame ? crypto.randomUUID() : gameId,
@@ -151,7 +156,7 @@ export default function SetupPage() {
               Welcome, {name}!
             </h1>
 
-            {appearanceMode==="custom"?<CustomPreview c={customColors} style={hairStyle}/>:<img src={`/assets/characters/${avatar}.png`} alt="Your character" className="mx-auto h-28 w-28 object-contain [image-rendering:pixelated]" />}
+            {appearanceMode==="custom"?<CustomPreview c={customColors} style={hairStyle} outfit={outfit}/>:<img src={`/assets/characters/${avatar}.png`} alt="Your character" className="mx-auto h-28 w-28 object-contain [image-rendering:pixelated]" />}
             <p>Your birthday: {birthday}</p>
 
             <p>Number of guests: {guests}</p>
@@ -258,7 +263,7 @@ export default function SetupPage() {
               <fieldset className="space-y-3">
                 <legend className="font-bold">Choose your character</legend>
                 <div className="flex gap-2">{(["preset","custom"] as const).map(mode=><button type="button" key={mode} aria-pressed={appearanceMode===mode} onClick={()=>setAppearanceMode(mode)} className={`rounded border px-3 py-2 ${appearanceMode===mode?"bg-[#79536a]":"border-[#64516a]"}`}>{mode==="preset"?"Ready-made":"Create your own"}</button>)}</div>
-                {appearanceMode==="custom"?<div className="space-y-3"><CustomPreview c={customColors} style={hairStyle}/><label className="block">Hairstyle<select value={hairStyle} onChange={e=>setHairStyle(Number(e.target.value))} className={inputStyle}>{["Side fringe","Short fringe","Swept fringe","Center fringe","Curtain fringe","Asymmetric fringe","Long hair","Short hair","Top bun","Twin tails","Double buns","Spiky hair"].map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label><div className="grid grid-cols-2 gap-3">{(Object.keys(colors) as (keyof Colors)[]).map(k=><label key={k} className="capitalize">{k}<input type="color" value={customColors[k]} onChange={e=>setCustomColors(old=>({...old,[k]:e.target.value}))} className="block h-10 w-full"/></label>)}</div><p className="text-xs">Custom pixel character: your selected colors are used during gameplay.</p></div>:<>
+                {appearanceMode==="custom"?<div className="space-y-3"><CustomPreview c={customColors} style={hairStyle} outfit={outfit}/><label className="block">Hairstyle<select value={hairStyle} onChange={e=>setHairStyle(Number(e.target.value))} className={inputStyle}>{["Side fringe","Short fringe","Swept fringe","Center fringe","Curtain fringe","Asymmetric fringe","Long hair","Short hair","Top bun","Twin tails","Double buns","Spiky hair"].map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label><label className="block">Outfit<select value={outfit} onChange={e=>setOutfit(Number(e.target.value))} className={inputStyle}>{["Classic","Party dress","Casual shorts","Winter coat","Adventure jacket","Sportswear","Summer dress","Long coat","Overalls","School uniform","Poncho","Evening dress","Festival cape","Skirt outfit","Explorer suit"].map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label><div className="grid grid-cols-2 gap-3">{(Object.keys(colors) as (keyof Colors)[]).map(k=><label key={k} className="capitalize">{k}<input type="color" value={customColors[k]} onChange={e=>setCustomColors(old=>({...old,[k]:e.target.value}))} className="block h-10 w-full"/></label>)}</div><p className="text-xs">Custom pixel character: your selected colors are used during gameplay.</p></div>:<>
                 <img src={`/assets/characters/${avatar}.png`} alt="Selected character" className="mx-auto h-32 w-32 object-contain [image-rendering:pixelated]" />
                 <div className="flex flex-wrap gap-2" aria-label="Character collection">
                   {["all","1–20","21–40","41–60"].map(group=><button key={group} type="button" aria-pressed={avatarFilter===group} onClick={()=>setAvatarFilter(group)} className={`rounded border px-3 py-2 ${avatarFilter===group?"border-[#f5d5a3] bg-[#79536a]":"border-[#64516a]"}`}>{group==="all"?"All characters":group}</button>)}
