@@ -2948,6 +2948,20 @@ export default function PlayPage() {
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=80 && <button className={optionClass} onClick={()=>setMessage("Whatever adventure you choose, you'll always have a friend here.")}>Promise to stay friends</button>}
                   <div className="my-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-[#d99bb5]" style={{width:`${progress.relationships?.[relationshipKey(activeNPC)]??0}%`}} /></div>
                   <button className={optionClass} disabled={(progress.greeted??[]).includes(relationshipKey(activeNPC))} onClick={()=>{const key=relationshipKey(activeNPC);setProgress(p=>(p.greeted??[]).includes(key)?p:{...p,greeted:[...(p.greeted??[]),key],relationships:{...p.relationships,[key]:Math.min(100,(p.relationships?.[key]??0)+10)}});setMessage("It's lovely to spend some time together.");}}>Get to know each other (+10 friendship)</button>
+                  {activeNPC.guest && (() => {
+                    const key = "guest-quest:"+relationshipKey(activeNPC);
+                    const personality=activeNPC.personality ?? "Happy";
+                    const tasks:Record<string,[string,string]>={Happy:["A birthday surprise","Wrapped Gift"],Shy:["A little kindness","Flower Bouquet"],Funny:["The mystery present","Wrapped Gift"],Quiet:["Flowers for a peaceful day","Flower Bouquet"],Adventurous:["An explorer's surprise","Wrapped Gift"],Mysterious:["A secret package","Wrapped Gift"]};
+                    const [title,item]=tasks[personality]??tasks.Happy;
+                    const status=progress.personalQuests?.[key];
+                    return <div className="grid gap-2 rounded border border-[#d9ad83]/40 p-3">
+                      <p className="font-bold">{title}</p>
+                      <button className={optionClass} disabled={status==="complete" || (status==="started"&&!inventory.includes(item))} onClick={()=>{
+                        if(!status){setProgress(p=>({...p,personalQuests:{...p.personalQuests,[key]:"started"}}));setMessage("Could you bring me a "+item+"? You can find it at the Birthday Market.");}
+                        else if(status==="started"){setProgress(p=>{const index=p.inventory.indexOf(item);if(index<0||p.personalQuests?.[key]!=="started")return p;const friend=relationshipKey(activeNPC);return {...p,coins:p.coins+65,inventory:p.inventory.filter((_,i)=>i!==index),personalQuests:{...p.personalQuests,[key]:"complete"},relationships:{...p.relationships,[friend]:Math.min(100,(p.relationships?.[friend]??0)+25)}};});setMessage("Thank you! You made my day. (+65 BC, +25 friendship)");}
+                      }}>{status==="complete"?"Quest completed":status==="started"?"Deliver "+item:"Accept personal quest"}</button>
+                    </div>;
+                  })()}
                   {activeNPC.guest && <button className={optionClass} onClick={()=>setMessage(["Happy","Shy","Quiet"].includes(activeNPC.personality ?? "Happy")?"I really love receiving flowers.":"I love the excitement of opening a wrapped surprise!")}>Ask about favorite gifts</button>}
                   {["Wrapped Gift","Flower Bouquet"].filter(item=>inventory.includes(item)).map(item=><button key={item} className={optionClass} disabled={(progress.relationships?.[relationshipKey(activeNPC)]??0)>=100} onClick={()=>giveSocialGift(activeNPC,item)}>Give {item}</button>)}
                 </div>}
