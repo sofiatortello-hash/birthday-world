@@ -2905,12 +2905,20 @@ export default function PlayPage() {
 
                 <div className="mb-4 flex items-center gap-4 rounded-xl border border-[#d9ad83]/40 bg-gradient-to-br from-[#48364e] to-[#25243b] p-3">
 
+                  <div className="relative shrink-0">
                   <img
                     key={activeNPC.image}
                     src={`/assets/${activeNPC.image}.png`}
                     alt={activeNPC.name}
                     className="h-28 w-28 shrink-0 object-contain [image-rendering:pixelated] sm:h-40 sm:w-40" onError={e=>{if(!e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="1";e.currentTarget.src="/assets/characters/preset-5.png";}}}
                   />
+                  {(() => {
+                    const line=message.toLowerCase();
+                    const moods:Record<string,string[]>={Happy:["♪","Joy"],Shy:["…","Shy"],Funny:["♪","Playful"],Quiet:["…","Calm"],Adventurous:["✦","Curious"],Mysterious:["✦","Mysterious"]};
+                    const reaction=/thank|favorite|grateful|love|memories/.test(line)?["♥","Affection"]: /surprise|secret|discover|mystery/.test(line)?["✦","Curiosity"]: /nervous|quiet|peaceful/.test(line)?["…","Thoughtful"]: /happy|excited|celebrat|joke|glad/.test(line)?["♪","Joy"]: activeNPC.guest ? (moods[activeNPC.personality??"Happy"]??["♪","Friendly"]):["…","Talking"];
+                    return <span key={message+reaction[1]} role="img" aria-label={reaction[1]} title={reaction[1]} className="absolute right-0 top-0 rounded-lg border-2 border-[#d9ad83] bg-[#29283d] px-2 py-1 text-xl text-[#f5d5a3] motion-safe:animate-bounce">{reaction[0]}</span>;
+                  })()}
+                  </div>
 
                   <div>
 
