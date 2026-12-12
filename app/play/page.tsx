@@ -2078,13 +2078,15 @@ export default function PlayPage() {
 
   function giveSocialGift(npc:NPC,item:string) {
     const key=relationshipKey(npc);
-    const points=item==="Flower Bouquet" && npc.name==="Lily" ? 30 : 20;
+    const favorite = npc.guest ? (["Happy","Shy","Quiet"].includes(npc.personality ?? "Happy") ? "Flower Bouquet" : "Wrapped Gift") : npc.name==="Lily" ? "Flower Bouquet" : null;
+    const preferred = item===favorite;
+    const points=preferred ? 30 : 20;
     setProgress(p=>{
       const index=p.inventory.indexOf(item);
       if(index<0 || (p.relationships?.[key]??0)>=100)return p;
       return {...p,inventory:p.inventory.filter((_,i)=>i!==index),relationships:{...p.relationships,[key]:Math.min(100,(p.relationships?.[key]??0)+points)}};
     });
-    setMessage(item==="Flower Bouquet"&&npc.name==="Lily"?"Flowers! My favorite. Thank you so much!":"That's so thoughtful of you. Thank you!");
+    setMessage(preferred ? (item==="Flower Bouquet" ? "Flowers! My favorite. Thank you so much!" : "A surprise just for me? You know me so well!") : "That's so thoughtful of you. Thank you!");
   }
 
   function finishRegionalFinale(ending:typeof regionalFinales[number]){
@@ -2946,6 +2948,7 @@ export default function PlayPage() {
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=80 && <button className={optionClass} onClick={()=>setMessage("Whatever adventure you choose, you'll always have a friend here.")}>Promise to stay friends</button>}
                   <div className="my-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-[#d99bb5]" style={{width:`${progress.relationships?.[relationshipKey(activeNPC)]??0}%`}} /></div>
                   <button className={optionClass} disabled={(progress.greeted??[]).includes(relationshipKey(activeNPC))} onClick={()=>{const key=relationshipKey(activeNPC);setProgress(p=>(p.greeted??[]).includes(key)?p:{...p,greeted:[...(p.greeted??[]),key],relationships:{...p.relationships,[key]:Math.min(100,(p.relationships?.[key]??0)+10)}});setMessage("It's lovely to spend some time together.");}}>Get to know each other (+10 friendship)</button>
+                  {activeNPC.guest && <button className={optionClass} onClick={()=>setMessage(["Happy","Shy","Quiet"].includes(activeNPC.personality ?? "Happy")?"I really love receiving flowers.":"I love the excitement of opening a wrapped surprise!")}>Ask about favorite gifts</button>}
                   {["Wrapped Gift","Flower Bouquet"].filter(item=>inventory.includes(item)).map(item=><button key={item} className={optionClass} disabled={(progress.relationships?.[relationshipKey(activeNPC)]??0)>=100} onClick={()=>giveSocialGift(activeNPC,item)}>Give {item}</button>)}
                 </div>}
                 <div className="grid gap-2">
