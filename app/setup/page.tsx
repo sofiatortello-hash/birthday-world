@@ -18,6 +18,7 @@ return <svg viewBox="0 0 32 40" className="mx-auto h-40 w-32" shapeRendering="cr
 <path fill={c.hair} d={style===7||style===8||style===11?"M9 4h14v3h2v5H7V7h2z":"M9 4h14v3h2v14h-3V11H10v10H7V7h2z"}/>
 <path fill={c.skin} d="M10 10h12v2h2v5h1v3h-3v2h-3v2h-1v3h-4v-3h-1v-2h-3v-2H7v-3h1v-5h2zM7 28h4v6H8v-1H7zM21 28h4v5h-1v1h-3z"/>
 <path fill={c.hair} d={fringes[style]??fringes[0]}/>
+<path fill="#ffffff" opacity="0.22" d={[6,9,15,21,27].includes(style)?"M6 12h2v9H6zM24 12h2v9h-2z":[8,23].includes(style)?"M12 2h8v1h-8z":[10,24].includes(style)?"M7 4h3v1H7zM22 4h3v1h-3z":"M10 8h3v1h-3zM19 7h3v1h-3z"}/>
 <path fill={c.eyes} d="M11 14h3v1h1v3h-4zM18 14h3v4h-4v-3h1z"/>
 <path fill="#302639" d="M10 14h4v1h-4zM18 14h4v1h-4z"/><path fill="#ffffff" opacity="0.55" d="M13 17h1v1h-1zM20 17h1v1h-1z"/>
 <path fill="#9c555c" opacity="0.38" d="M10 18h2v2h-2zM20 18h2v2h-2z"/>
@@ -33,6 +34,7 @@ return <svg viewBox="0 0 32 40" className="mx-auto h-40 w-32" shapeRendering="cr
 <path fill="#fff4df" opacity="0.65" d="M15 19h1v1h-1z"/>
 <path fill={c.clothes} d={outfits[outfit]??outfits[0]}/>
 <path fill="#f5d5a3" d={outfitDetails[outfit]??outfitDetails[0]}/>
+<path fill="#fff4df" opacity="0.65" d={[6,11,17,22].includes(outfit)?"M12 32h1v3h-1zM19 32h1v3h-1zM10 35h12v1H10z":[3,7,14,18,21,24].includes(outfit)?"M12 27h1v7h-1zM19 27h1v7h-1zM15 30h2v1h-2zM15 33h2v1h-2z":"M12 29h2v1h-2zM18 29h2v1h-2zM12 34h2v1h-2zM18 34h2v1h-2z"}/>
 <path fill="#302639" opacity="0.18" d="M11 32h10v2H11zM11 34h2v2h-2zM19 34h2v2h-2z"/>
 <path fill="#ffffff" opacity="0.18" d="M12 26h3v1h-3zM12 27h1v3h-1z"/>
 <path fill="#ffffff" opacity="0.18" d="M10 28h1v3h-1zM21 28h1v2h-1z"/><path fill="#302639" opacity="0.18" d="M10 31h1v2h-1zM21 31h1v2h-1z"/>
