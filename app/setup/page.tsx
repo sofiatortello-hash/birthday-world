@@ -11,6 +11,7 @@ export default function SetupPage() {
   const [newGame, setNewGame] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [avatar, setAvatar] = useState("preset-5");
+  const [avatarTone,setAvatarTone]=useState("ffffff");
   const [appearanceMode, setAppearanceMode] = useState<"preset" | "custom">("preset");
   const [avatarFilter, setAvatarFilter] = useState("all");
   const [name, setName] = useState("");
@@ -36,6 +37,7 @@ export default function SetupPage() {
 
         setGameId(profile.gameId);
         setName(profile.name || "");
+        setAvatarTone(["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].includes(profile.avatarTone)?profile.avatarTone:"ffffff");
         setAppearanceMode(profile.appearanceMode === "custom" ? "custom" : "preset");
         setAvatar(typeof profile.avatar === "string" && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : "preset-5");
         setBirthday(profile.birthday || "");
@@ -71,6 +73,7 @@ export default function SetupPage() {
     const profile = {
       name,
       avatar,
+      avatarTone,
       appearanceMode,
       birthday,
       guests,
@@ -239,6 +242,10 @@ export default function SetupPage() {
                   {["all","1–20","21–40","41–60"].map(group=><button key={group} type="button" aria-pressed={avatarFilter===group} onClick={()=>setAvatarFilter(group)} className={`rounded border px-3 py-2 ${avatarFilter===group?"border-[#f5d5a3] bg-[#79536a]":"border-[#64516a]"}`}>{group==="all"?"All characters":group}</button>)}
                   <button type="button" className="rounded border border-[#d9ad83] px-3 py-2" onClick={()=>setAvatar(`preset-${1+Math.floor(Math.random()*60)}`)}>Randomize</button>
                 </div>
+                <fieldset className="flex flex-wrap gap-2">
+                  <legend className="text-sm">Overall sprite tint (not skin color)</legend>
+                  {["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].map(tone=><button type="button" key={tone} aria-label={`Tint ${tone}`} aria-pressed={avatarTone===tone} onClick={()=>setAvatarTone(tone)} style={{backgroundColor:"#"+tone}} className={`h-9 w-9 rounded-full border-2 ${avatarTone===tone?"border-[#d9ad83] ring-2 ring-white":"border-[#64516a]"}`}/>)}
+                </fieldset>
                 <p className="text-center text-sm">Character {avatar.slice(7)} of 60</p>
                 <div className="grid max-h-64 grid-cols-4 gap-2 overflow-y-auto p-1 sm:grid-cols-6">
                   {Array.from({length:60},(_,i)=>`preset-${i+1}`).filter((_,i)=>avatarFilter==="all" || (avatarFilter==="1–20"?i<20:avatarFilter==="21–40"?i>=20&&i<40:i>=40)).map(id=>(
