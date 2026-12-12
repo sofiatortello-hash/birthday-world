@@ -19,10 +19,17 @@ return <svg viewBox="0 0 32 40" className="mx-auto h-40 w-32" shapeRendering="cr
 <path fill={c.skin} d="M10 10h12v13h-4v4h-4v-4h-4zM7 28h4v7H7zM21 28h4v7h-4z"/>
 <path fill={c.hair} d={fringes[style]??fringes[0]}/>
 <path fill={c.eyes} d="M12 15h2v3h-2zM18 15h2v3h-2z"/>
-<path fill="#b86d70" d="M14 20h4v1h-4z"/>
+<path fill="#9c555c" opacity="0.38" d="M10 18h2v2h-2zM20 18h2v2h-2z"/>
+<path fill="#ffffff" opacity="0.85" d="M12 15h1v1h-1zM18 15h1v1h-1z"/>
+<path fill="#ffffff" opacity="0.18" d="M10 6h9v1h-9zM9 7h3v1H9z"/>
+<path fill="#302639" opacity="0.15" d="M10 21h12v2h-4v3h-4v-3h-4z"/>
+<path fill="#b86d70" d="M15 20h2v1h-2z"/>
 <path fill={c.clothes} d={outfits[outfit]??outfits[0]}/>
 <path fill="#f5d5a3" d={outfitDetails[outfit]??outfitDetails[0]}/>
+<path fill="#302639" opacity="0.18" d="M11 32h10v2H11zM11 34h2v2h-2zM19 34h2v2h-2z"/>
+<path fill="#ffffff" opacity="0.18" d="M12 26h3v1h-3zM12 27h1v3h-1z"/>
 <path fill="#302639" d="M11 36h4v3h-4zM17 36h4v3h-4z"/>
+<path fill="#786176" d="M11 36h3v1h-3zM17 36h3v1h-3z"/>
 <path fill={accessoryColors[accessory]} d={accessories[accessory]??""}/>
 </svg>}
 export default function SetupPage() {
