@@ -2948,6 +2948,13 @@ export default function PlayPage() {
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=80 && <button className={optionClass} onClick={()=>setMessage("Whatever adventure you choose, you'll always have a friend here.")}>Promise to stay friends</button>}
                   <div className="my-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-[#d99bb5]" style={{width:`${progress.relationships?.[relationshipKey(activeNPC)]??0}%`}} /></div>
                   <button className={optionClass} disabled={(progress.greeted??[]).includes(relationshipKey(activeNPC))} onClick={()=>{const key=relationshipKey(activeNPC);setProgress(p=>(p.greeted??[]).includes(key)?p:{...p,greeted:[...(p.greeted??[]),key],relationships:{...p.relationships,[key]:Math.min(100,(p.relationships?.[key]??0)+10)}});setMessage("It's lovely to spend some time together.");}}>Get to know each other (+10 friendship)</button>
+                  {activeNPC.guest && (progress.relationships?.[relationshipKey(activeNPC)]??0)>=80 && (() => {
+                    const key="celebration:"+relationshipKey(activeNPC);
+                    const moments:Record<string,[string,string]>={Happy:["Make a birthday wish","Let's wish for another year full of happy memories!"],Shy:["Share a quiet celebration","This little celebration means more to me than you know."],Funny:["Tell a birthday joke","The best birthday cake is the one nobody makes me share!"],Quiet:["Enjoy a peaceful moment","Even a quiet moment can become a beautiful memory."],Adventurous:["Promise a new adventure","Next time, let's discover somewhere neither of us has been."],Mysterious:["Share a secret wish","Some wishes are best kept between friends and the stars."]};
+                    const [title,line]=moments[activeNPC.personality??"Happy"]??moments.Happy;
+                    const done=(progress.friendshipMemories??[]).includes(key);
+                    return <button className={optionClass} disabled={done} onClick={()=>{setProgress(p=>(p.friendshipMemories??[]).includes(key)||(p.relationships?.[relationshipKey(activeNPC)]??0)<80?p:{...p,coins:p.coins+50,friendshipMemories:[...(p.friendshipMemories??[]),key]});setMessage(line+" (+50 BC)");}}>{done?"Special celebration remembered":title}</button>;
+                  })()}
                   {activeNPC.guest && (() => {
                     const key = "guest-quest:"+relationshipKey(activeNPC);
                     const personality=activeNPC.personality ?? "Happy";
