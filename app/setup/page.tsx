@@ -11,6 +11,7 @@ export default function SetupPage() {
   const [newGame, setNewGame] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [avatar, setAvatar] = useState("preset-5");
+  const [appearanceMode, setAppearanceMode] = useState<"preset" | "custom">("preset");
   const [avatarFilter, setAvatarFilter] = useState("all");
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState("");
@@ -35,6 +36,7 @@ export default function SetupPage() {
 
         setGameId(profile.gameId);
         setName(profile.name || "");
+        setAppearanceMode(profile.appearanceMode === "custom" ? "custom" : "preset");
         setAvatar(typeof profile.avatar === "string" && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : "preset-5");
         setBirthday(profile.birthday || "");
         const count = profile.guests;
@@ -69,6 +71,7 @@ export default function SetupPage() {
     const profile = {
       name,
       avatar,
+      appearanceMode,
       birthday,
       guests,
       gameId: newGame ? crypto.randomUUID() : gameId,
@@ -230,6 +233,7 @@ export default function SetupPage() {
 
               <fieldset className="space-y-3">
                 <legend className="font-bold">Choose your character</legend>
+                <p className="text-sm text-[#d99da5]">Choose a ready-made character. Individual hair and clothing options are not available yet.</p>
                 <img src={`/assets/characters/${avatar}.png`} alt="Selected character" className="mx-auto h-32 w-32 object-contain [image-rendering:pixelated]" />
                 <div className="flex flex-wrap gap-2" aria-label="Character collection">
                   {["all","1–20","21–40","41–60"].map(group=><button key={group} type="button" aria-pressed={avatarFilter===group} onClick={()=>setAvatarFilter(group)} className={`rounded border px-3 py-2 ${avatarFilter===group?"border-[#f5d5a3] bg-[#79536a]":"border-[#64516a]"}`}>{group==="all"?"All characters":group}</button>)}
