@@ -84,11 +84,11 @@ const regionalDialogue:Record<string,[string,string]>={
  Clover:["Plant seeds or feed the chicken, then sell your produce.","Your harvest helps our village thrive."]
 };
 type CustomColors = {skin:string;hair:string;eyes:string;clothes:string};
-const fringes=["M9 7h14v5h-7V9h-3v4H9z","M9 7h14v3H9z","M9 7h14v5h-4V9h-5v5H9z","M9 7h14v4h-5v3h-4v-3H9z","M9 7h14v6h-3V9h-8v4H9z","M9 7h14v3h-3v4h-3v-3h-8z"];
+const fringes=["M9 7h14v5h-7V9h-3v4H9z","M9 7h14v3H9z","M9 7h14v5h-4V9h-5v5H9z","M9 7h14v4h-5v3h-4v-3H9z","M9 7h14v6h-3V9h-8v4H9z","M9 7h14v3h-3v4h-3v-3h-8z","M6 5h20v20h-4V10H10v15H6z","M8 4h16v7H8z","M10 1h12v5H10zM8 5h16v6H8z","M5 7h5v17H5zM22 7h5v17h-5zM9 5h14v6H9z","M6 3h5v4H6zM21 3h5v4h-5zM8 5h16v7H8z","M8 3h4v3h4V2h4v4h4v6H8z"];
 function customAvatarUrl(c:CustomColors,style=0){
   return "data:image/svg+xml;base64,"+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 32 40" shape-rendering="crispEdges">
 <path fill="#302639" d="M8 2h16v3h3v18h-4v4h4v10h-5v3h-5v-3h-2v3h-5v-3H5V27h4v-4H5V5h3z"/>
-<path fill="${c.hair}" d="M9 4h14v3h2v14h-3V11H10v10H7V7h2z"/>
+<path fill="${c.hair}" d="${style===7||style===8||style===11?"M9 4h14v3h2v5H7V7h2z":"M9 4h14v3h2v14h-3V11H10v10H7V7h2z"}"/>
 <path fill="${c.skin}" d="M10 10h12v13h-4v4h-4v-4h-4zM7 28h4v7H7zM21 28h4v7h-4z"/>
 <path fill="${c.hair}" d="${fringes[style]??fringes[0]}"/>
 <path fill="${c.eyes}" d="M12 15h2v3h-2zM18 15h2v3h-2z"/>
@@ -123,7 +123,7 @@ function readParty(): Party | null {
 
   const defaults:CustomColors={skin:"#e8b894",hair:"#56372a",eyes:"#654321",clothes:"#779b83"};
   const customColors=profile.appearanceMode==="custom"?Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,typeof profile.customColors?.[k]==="string"&&/^#[0-9a-f]{6}$/i.test(profile.customColors[k])?profile.customColors[k]:v])) as CustomColors:undefined;
-  return { gameId, hairStyle:Number.isInteger(profile.hairStyle)&&profile.hairStyle>=0&&profile.hairStyle<6?profile.hairStyle:0, customColors, avatarTone: ["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].includes(profile.avatarTone) ? profile.avatarTone : "ffffff", avatar: typeof profile.avatar === 'string' && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : 'preset-1', name: profile.name, birthday: profile.birthday, guests, guestNames };
+  return { gameId, hairStyle:Number.isInteger(profile.hairStyle)&&profile.hairStyle>=0&&profile.hairStyle<12?profile.hairStyle:0, customColors, avatarTone: ["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].includes(profile.avatarTone) ? profile.avatarTone : "ffffff", avatar: typeof profile.avatar === 'string' && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : 'preset-1', name: profile.name, birthday: profile.birthday, guests, guestNames };
 }
 
 const witches = ["Agatha", "Hazel", "Morgana", "Salem"];
