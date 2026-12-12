@@ -401,6 +401,8 @@ type Progress = {
   cafeShiftDone?: boolean;
   energy?: number;
   wardrobe?: string[];
+  purchasedOutfits?: string[];
+  equippedOutfit?: string;
   accessory?: string;
   relationships?: Record<string, number>;
   greeted?: string[];
@@ -467,6 +469,13 @@ const guestLines: Record<string,[string,string]> = {
  Mysterious:["Something curious is waiting in this town.","Every birthday holds a secret worth discovering."]
 };
 const relationshipKey = (npc:NPC) => `${npc.guest?"guest":"resident"}:${npc.name}:${npc.image}`;
+const shopOutfits = [
+{name:"Rose Garden Dress",price:120,style:17,color:"#b97991"},
+{name:"Midnight Explorer",price:150,style:23,color:"#464e78"},
+{name:"Winter Cardigan",price:110,style:18,color:"#91b9ce"},
+{name:"Royal Ballroom Dress",price:220,style:22,color:"#a58bc2"},
+{name:"Golden Birthday Suit",price:180,style:14,color:"#c79b55"}
+];
 const accessories = [{name:"Rose Bow",price:60,color:0xd98da5},{name:"Golden Crown",price:120,color:0xeac36a},{name:"Forest Bow",price:80,color:0x83b28a},{name:"Moon Crown",price:140,color:0xb8b5e8},{name:"Ruby Bow",price:90,color:0xb94f64},{name:"Ocean Bow",price:85,color:0x579ec5},{name:"Lavender Bow",price:75,color:0xa58bc2},{name:"Silver Crown",price:130,color:0xc8d3df},{name:"Sunflower Bow",price:70,color:0xe8bc65},{name:"Winter Bow",price:95,color:0xbce3ed}];
 const SAVE_KEY = "birthday-world-animal-v1";
 
@@ -642,6 +651,7 @@ export default function PlayPage() {
     secretUnlocked,
     completedEndings,
   } = progress;
+  const equippedOutfit = shopOutfits.find(o=>o.name===progress.equippedOutfit);
   const accessoryRef = useRef(progress.accessory);
   const farmPlantRef=useRef(progress.farmPlantedAt);
   useEffect(()=>{farmPlantRef.current=progress.farmPlantedAt;},[progress.farmPlantedAt]);
@@ -783,7 +793,7 @@ export default function PlayPage() {
             "player",
             form === "cat"
               ? "/assets/animals/player-cat.png"
-              : party?.customColors ? customAvatarUrl(party.customColors,party.hairStyle,party.outfit,party.accessory) : `/assets/characters/${party?.avatar ?? "preset-1"}.png`
+              : party?.customColors ? customAvatarUrl(equippedOutfit ? {...party.customColors,clothes:equippedOutfit.color} : party.customColors,party.hairStyle,equippedOutfit?.style ?? party.outfit,party.accessory) : `/assets/characters/${party?.avatar ?? "preset-1"}.png`
           );
 
           for (const key of ["house-rose", "bakery", "house-purple", "gift-shop", "house-blue", "house-gold", "library", "flower-shop", "town-hall", "tree-" + season, season === "winter" ? "pine-snow" : "pine"]) {
@@ -2089,7 +2099,7 @@ export default function PlayPage() {
       cancelled = true;
       game?.destroy(true);
     };
-  }, [world, form, loaded, party, room]);
+  }, [world, form, loaded, party, room, equippedOutfit]);
 
   function dismissPlace() {
     setBaking(null);
@@ -2784,7 +2794,7 @@ export default function PlayPage() {
                 {place.name === "Celebration Board" && <><p>Welcome to Birthday World! Visit the fair, meet the residents and help prepare the celebration.</p><p>Completed endings: {progress.completedEndings.length}</p></>}
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={() => enterRoom("market")}>Enter the birthday market</button>}
                 {place.name === "Cafe Corner" && <><p>Welcome to the market café. Help prepare a birthday table and earn 80 BC once per adventure.</p><button className={optionClass} disabled={progress.cafeShiftDone || energy<20} onClick={() => setProgress(p => p.cafeShiftDone || (p.energy??100)<20 ? p : {...p,coins:p.coins+80,energy:(p.energy??100)-20,cafeShiftDone:true})}>{progress.cafeShiftDone ? "Table ready — reward collected" : "Help arrange the birthday table (+80 BC, −20 energy)"}</button><button className={optionClass} disabled={energy>=100 || coins<10} onClick={()=>setProgress(p=>p.coins<10||(p.energy??100)>=100?p:{...p,coins:p.coins-10,energy:Math.min(100,(p.energy??100)+30)})}>Enjoy a hot chocolate (+30 energy, 10 BC)</button></>}
-                {place.name === "Clothing Counter" && <><p>Accessory Collection — buy once and equip anytime at this counter.</p><p className="text-sm">Owned: {accessories.filter(a=>(progress.wardrobe??[]).includes(a.name)).length}/{accessories.length}</p>{accessories.map(a=><button key={a.name} className={optionClass} disabled={!(progress.wardrobe??[]).includes(a.name)&&coins<a.price} onClick={()=>setProgress(p=>(p.wardrobe??[]).includes(a.name)?{...p,accessory:a.name}:p.coins<a.price?p:{...p,coins:p.coins-a.price,wardrobe:[...(p.wardrobe??[]),a.name],accessory:a.name})}>{a.name} — {progress.accessory===a.name?"Equipped":(progress.wardrobe??[]).includes(a.name)?"Equip":a.price+" BC"}</button>)}<button className={optionClass} onClick={()=>setProgress(p=>({...p,accessory:undefined}))}>Remove accessory</button></>}
+                {place.name === "Clothing Counter" && <><p className="font-bold">Outfit Collection</p>{!party?.customColors && <p>Custom characters can wear these outfits. Preset characters keep their original artwork.</p>}{shopOutfits.map(o=><button key={o.name} className={optionClass} disabled={!party?.customColors||(!(progress.purchasedOutfits??[]).includes(o.name)&&coins<o.price)} onClick={()=>setProgress(p=>(p.purchasedOutfits??[]).includes(o.name)?{...p,equippedOutfit:o.name}:p.coins<o.price?p:{...p,coins:p.coins-o.price,purchasedOutfits:[...(p.purchasedOutfits??[]),o.name],equippedOutfit:o.name})}>{o.name} — {progress.equippedOutfit===o.name?"Equipped":(progress.purchasedOutfits??[]).includes(o.name)?"Equip":o.price+" BC"}</button>)}<button className={optionClass} onClick={()=>setProgress(p=>({...p,equippedOutfit:undefined}))}>Wear original outfit</button><p>Accessory Collection — buy once and equip anytime at this counter.</p><p className="text-sm">Owned: {accessories.filter(a=>(progress.wardrobe??[]).includes(a.name)).length}/{accessories.length}</p>{accessories.map(a=><button key={a.name} className={optionClass} disabled={!(progress.wardrobe??[]).includes(a.name)&&coins<a.price} onClick={()=>setProgress(p=>(p.wardrobe??[]).includes(a.name)?{...p,accessory:a.name}:p.coins<a.price?p:{...p,coins:p.coins-a.price,wardrobe:[...(p.wardrobe??[]),a.name],accessory:a.name})}>{a.name} — {progress.accessory===a.name?"Equipped":(progress.wardrobe??[]).includes(a.name)?"Equip":a.price+" BC"}</button>)}<button className={optionClass} onClick={()=>setProgress(p=>({...p,accessory:undefined}))}>Remove accessory</button></>}
                 {place.name === "Gift Counter" && <><p>Choose a wrapped birthday gift. Price: 50 BC.</p><button className={optionClass} disabled={coins < 50 || inventory.includes("Wrapped Gift")} onClick={() => setProgress(p => p.coins < 50 || p.inventory.includes("Wrapped Gift") ? p : {...p,coins:p.coins-50,inventory:[...p.inventory,"Wrapped Gift"]})}>{inventory.includes("Wrapped Gift") ? "Gift purchased" : "Buy wrapped gift"}</button></>}
                 {place.name === "Flower Counter" && <><p>A bouquet of seasonal flowers. Price: 30 BC.</p><button className={optionClass} disabled={coins < 30 || inventory.includes("Flower Bouquet")} onClick={() => setProgress(p => p.coins < 30 || p.inventory.includes("Flower Bouquet") ? p : {...p,coins:p.coins-30,inventory:[...p.inventory,"Flower Bouquet"]})}>{inventory.includes("Flower Bouquet") ? "Bouquet purchased" : "Buy flowers"}</button></>}
                 {Object.entries(personalQuests).filter(([name,q])=>q.place===place.name&&progress.personalQuests?.[name]==="started").map(([name,q])=><button key={name} className={optionClass} onClick={()=>{setProgress(p=>p.personalQuests?.[name]!=="started"?p:{...p,personalQuests:{...p.personalQuests,[name]:"found"}});setNotice(q.clue+" Return to "+name+".");dismissPlace();}}>Investigate: {q.title}</button>)}
