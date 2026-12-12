@@ -470,6 +470,16 @@ const guestLines: Record<string,[string,string]> = {
 };
 const relationshipKey = (npc:NPC) => `${npc.guest?"guest":"resident"}:${npc.name}:${npc.image}`;
 const shopOutfits = [
+{"name":"Royal Emerald","price":230,"style":22,"color":"#397c66"},
+{"name":"Royal Ruby","price":230,"style":22,"color":"#a84258"},
+{"name":"Royal Sapphire","price":230,"style":22,"color":"#4164a1"},
+{"name":"Moon Mage","price":180,"style":12,"color":"#7770aa"},
+{"name":"Forest Fairy","price":170,"style":17,"color":"#8ab87b"},
+{"name":"Crystal Knight","price":210,"style":14,"color":"#91a9c2"},
+{"name":"Sunshine Party","price":130,"style":20,"color":"#eac36a"},
+{"name":"Confetti Suit","price":150,"style":14,"color":"#d78eb5"},
+{"name":"Birthday Velvet","price":190,"style":22,"color":"#9b527c"},
+{"name":"Cake Shop Uniform","price":100,"style":24,"color":"#e5b7a2"},
 {"name":"Cherry Picnic","price":100,"style":20,"color":"#d77c83"},
 {"name":"Blueberry Sweater","price":110,"style":21,"color":"#7588b9"},
 {"name":"Mint Garden Dress","price":120,"style":17,"color":"#86b9a0"},
