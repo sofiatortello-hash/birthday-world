@@ -68,7 +68,7 @@ const animals = [
   { name: "Milo", image: "animals/milo", x: 740, y: 460 },
 ];
 
-type NPC = (typeof humans)[number] & { guest?: boolean };
+type NPC = (typeof humans)[number] & { guest?: boolean; personality?: string; relationship?: string };
 const regionalResidents:Partial<Record<Room,NPC[]>>={
  beach:[{name:"Marina",image:"characters/marina",x:310,y:390}],
  mountain:[{name:"Atlas",image:"characters/atlas",x:620,y:430}],
@@ -102,7 +102,7 @@ function readParty(): Party | null {
           ? guest.presetId
           : undefined;
         if (humans.some((resident) => resident.image === `characters/${preset}` && resident.name === guest.name)) return [];
-        return [{ name: guest.name, image: `characters/${preset ?? "preset-5"}`, x: [270,310,450,570,640,720,810,880,150,260,330,460,550,650,740,850,170,300,580,900][index%20], y: [365,410,390,430,375,465,360,475,340,510,240,510,470,255,540,300,460,550,550,530][index%20], guest: true }];
+        return [{ name: guest.name, image: `characters/${preset ?? "preset-5"}`, x: [270,310,450,570,640,720,810,880,150,260,330,460,550,650,740,850,170,300,580,900][index%20], y: [365,410,390,430,375,465,360,475,340,510,240,510,470,255,540,300,460,550,550,530][index%20], guest: true, personality: typeof guest.personality === "string" ? guest.personality : "Happy", relationship: typeof guest.relationship === "string" ? guest.relationship : "Friend" }];
       });
   const guestNames = selectedGuests.flatMap((guest) => typeof guest?.name === "string" && guest.name.trim() ? [guest.name] : []);
 
@@ -424,6 +424,14 @@ const friendshipSecrets: Record<string,string> = {
  Luna:"I sometimes leave invitations by the lake for people who feel forgotten.",
  Theo:"I found strange footprints near the woods. They were much bigger than mine.",
  Hazel:"Even magic cannot decide how a love story ends. That choice belongs to you."
+};
+const guestLines: Record<string,[string,string]> = {
+ Happy:["I'm so excited to celebrate with you!","Let's make a wonderful birthday memory together."],
+ Shy:["I'm a little nervous, but I'm happy you invited me.","Thank you for making me feel welcome."],
+ Funny:["I came for the cake! Just kidding... mostly.","My birthday wish is unlimited snacks."],
+ Quiet:["It's lovely to spend a peaceful day here.","I enjoy the little moments we share."],
+ Adventurous:["Ready to discover something new today?","Let's explore beyond the village someday!"],
+ Mysterious:["Something curious is waiting in this town.","Every birthday holds a secret worth discovering."]
 };
 const relationshipKey = (npc:NPC) => `${npc.guest?"guest":"resident"}:${npc.name}:${npc.image}`;
 const accessories = [{name:"Rose Bow",price:60,color:0xd98da5},{name:"Golden Crown",price:120,color:0xeac36a},{name:"Forest Bow",price:80,color:0x83b28a}];
@@ -2910,7 +2918,7 @@ export default function PlayPage() {
 
                     <p className="mt-2 text-[#e6d4c7]">
                       {message ||
-                        (activeNPC.guest && party ? `I’m glad you invited me, ${party.name}!` : animalGreetings[activeNPC.name]) ||
+                        (activeNPC.guest && party ? `${party.name}, ${(guestLines[activeNPC.personality ?? "Happy"] ?? guestLines.Happy)[0]}` : animalGreetings[activeNPC.name]) ||
                         `Hello! I'm ${activeNPC.name}.`}
                     </p>
 
@@ -2920,6 +2928,7 @@ export default function PlayPage() {
 
                 {world==="town" && <div className="mb-3 rounded-lg bg-[#40354c] p-3">
                   <p>Friendship: {progress.relationships?.[relationshipKey(activeNPC)]??0}/100 · {friendshipLevel(progress.relationships?.[relationshipKey(activeNPC)]??0)}</p>
+                  {activeNPC.guest && <button className={optionClass} onClick={()=>setMessage((guestLines[activeNPC.personality ?? "Happy"] ?? guestLines.Happy)[1])}>Ask about their day</button>}
                   {(progress.relationships?.[relationshipKey(activeNPC)]??0)>=40 && <button className={optionClass} onClick={()=>setMessage((!activeNPC.guest && friendshipSecrets[activeNPC.name]) || "I'm really glad we became friends.")}>Share a personal story</button>}
                   {!activeNPC.guest && personalQuests[activeNPC.name] && (progress.relationships?.[relationshipKey(activeNPC)]??0)>=40 && <button className={optionClass} disabled={!!progress.personalQuests?.[activeNPC.name] && progress.personalQuests?.[activeNPC.name]!=="found"} onClick={()=>{const name=activeNPC.name;const quest=personalQuests[name];const status=progress.personalQuests?.[name];setProgress(p=>p.personalQuests?.[name]==="found"?{...p,coins:p.coins+quest.reward,personalQuests:{...p.personalQuests,[name]:"complete"}}:!p.personalQuests?.[name]?{...p,personalQuests:{...p.personalQuests,[name]:"started"}}:p);setMessage(status==="found"?"You found it! Thank you for helping me.":`Investigate ${quest.place} and return to me.`);}}>{progress.personalQuests?.[activeNPC.name]==="complete"?"Quest completed":progress.personalQuests?.[activeNPC.name]==="found"?"Report your discovery":progress.personalQuests?.[activeNPC.name]==="started"?"Investigation in progress":personalQuests[activeNPC.name].title}</button>}
                   {!activeNPC.guest && secretFinales.filter(e=>e.host===activeNPC.name&&progress.personalQuests?.[e.host]==="complete").map(e=><div key={e.id} className="grid gap-2"><p>Your discovery opens a new possibility. What will you do?</p><button className={optionClass} onClick={()=>finishSecretFinale(e)}>{e.choice}</button><button className={optionClass} onClick={()=>setMessage("We can decide another day. Your other adventures are still waiting.")}>Keep exploring for now</button></div>)}
