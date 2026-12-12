@@ -83,7 +83,21 @@ const regionalDialogue:Record<string,[string,string]>={
  Echo:["An album and a clock hold the village's memories.","Thank you for listening to our story."],
  Clover:["Plant seeds or feed the chicken, then sell your produce.","Your harvest helps our village thrive."]
 };
-type Party = { avatarTone: string; avatar: string; gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
+type CustomColors = {skin:string;hair:string;eyes:string;clothes:string};
+function customAvatarUrl(c:CustomColors){
+  return "data:image/svg+xml;base64,"+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 32 40" shape-rendering="crispEdges">
+<path fill="#302639" d="M8 2h16v3h3v18h-4v4h4v10h-5v3h-5v-3h-2v3h-5v-3H5V27h4v-4H5V5h3z"/>
+<path fill="${c.hair}" d="M9 4h14v3h2v14h-3V11H10v10H7V7h2z"/>
+<path fill="${c.skin}" d="M10 10h12v13h-4v4h-4v-4h-4zM7 28h4v7H7zM21 28h4v7h-4z"/>
+<path fill="${c.hair}" d="M9 7h14v5h-7V9h-3v4H9z"/>
+<path fill="${c.eyes}" d="M12 15h2v3h-2zM18 15h2v3h-2z"/>
+<path fill="#b86d70" d="M14 20h4v1h-4z"/>
+<path fill="${c.clothes}" d="M11 25h10v11H11zM8 26h3v5H8zM21 26h3v5h-3z"/>
+<path fill="#f5d5a3" d="M15 27h2v2h-2z"/>
+<path fill="#302639" d="M11 36h4v3h-4zM17 36h4v3h-4z"/>
+</svg>`);
+}
+type Party = { customColors?: CustomColors; avatarTone: string; avatar: string; gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
 
 function readParty(): Party | null {
   if (new URLSearchParams(window.location.search).get("mode") !== "party") return null;
@@ -106,7 +120,9 @@ function readParty(): Party | null {
       });
   const guestNames = selectedGuests.flatMap((guest) => typeof guest?.name === "string" && guest.name.trim() ? [guest.name] : []);
 
-  return { gameId, avatarTone: ["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].includes(profile.avatarTone) ? profile.avatarTone : "ffffff", avatar: typeof profile.avatar === 'string' && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : 'preset-1', name: profile.name, birthday: profile.birthday, guests, guestNames };
+  const defaults:CustomColors={skin:"#e8b894",hair:"#56372a",eyes:"#654321",clothes:"#779b83"};
+  const customColors=profile.appearanceMode==="custom"?Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,typeof profile.customColors?.[k]==="string"&&/^#[0-9a-f]{6}$/i.test(profile.customColors[k])?profile.customColors[k]:v])) as CustomColors:undefined;
+  return { gameId, customColors, avatarTone: ["ffffff","ffe4d2","dceaff","ffe6f4","e3ffdc"].includes(profile.avatarTone) ? profile.avatarTone : "ffffff", avatar: typeof profile.avatar === 'string' && /^preset-([1-9]|[1-5][0-9]|60)$/.test(profile.avatar) ? profile.avatar : 'preset-1', name: profile.name, birthday: profile.birthday, guests, guestNames };
 }
 
 const witches = ["Agatha", "Hazel", "Morgana", "Salem"];
@@ -750,7 +766,7 @@ export default function PlayPage() {
             "player",
             form === "cat"
               ? "/assets/animals/player-cat.png"
-              : `/assets/characters/${party?.avatar ?? "preset-1"}.png`
+              : party?.customColors ? customAvatarUrl(party.customColors) : `/assets/characters/${party?.avatar ?? "preset-1"}.png`
           );
 
           for (const key of ["house-rose", "bakery", "house-purple", "gift-shop", "house-blue", "house-gold", "library", "flower-shop", "town-hall", "tree-" + season, season === "winter" ? "pine-snow" : "pine"]) {
@@ -1779,7 +1795,7 @@ export default function PlayPage() {
 
           const spawn = world === "animal" ? { x: 480, y: 350 } : room === "town" ? townReturn.current ?? { x: 208 * factor, y: 510 * factor } : { x: 480, y: 475 };
           this.player = this.add.image(spawn.x, spawn.y, "player");
-          if(form !== "cat" && party?.avatarTone) this.player.setTint(parseInt(party.avatarTone,16));
+          if(form !== "cat" && !party?.customColors && party?.avatarTone) this.player.setTint(parseInt(party.avatarTone,16));
 
           this.player.setScale(
             (form === "cat" ? 55 : 72) /
