@@ -92,6 +92,8 @@ const accessoryColors=["#d9ad83","#302639","#302639","#e8bc65","#d99da5","#a58bc
 function customAvatarUrl(c:CustomColors,style=0,outfit=0,accessory=0){
   return "data:image/svg+xml;base64,"+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 32 40" shape-rendering="crispEdges">
 <path fill="#302639" d="M11 2h10v1h4v3h2v5h1v8h-2v4h-4v2h3v2h2v7h-2v3h-3v3h-6v-3h-1v3H9v-3H6v-3H5v-7h2v-2h3v-2H6v-4H4v-8h1V6h2V3h4z"/>
+<path fill="#302639" stroke="#302639" stroke-width="1" d="${[6,9,15,21,27].includes(style)?"M5 8h5v19H5zM22 8h5v19h-5z":[8,23].includes(style)?"M11 0h10v5H11z":[10,24].includes(style)?"M5 2h7v6H5zM20 2h7v6h-7z":""}"/>
+<path fill="${c.hair}" d="${[6,9,15,21,27].includes(style)?"M5 8h5v19H5zM22 8h5v19h-5z":[8,23].includes(style)?"M11 0h10v5H11z":[10,24].includes(style)?"M5 2h7v6H5zM20 2h7v6h-7z":""}"/>
 <path fill="${c.hair}" d="${style===7||style===8||style===11?"M9 4h14v3h2v5H7V7h2z":"M9 4h14v3h2v14h-3V11H10v10H7V7h2z"}"/>
 <path fill="${c.skin}" d="M10 10h12v2h2v5h1v3h-3v2h-3v2h-1v3h-4v-3h-1v-2h-3v-2H7v-3h1v-5h2zM7 28h4v6H8v-1H7zM21 28h4v5h-1v1h-3z"/>
 <path fill="${c.hair}" d="${fringes[style]??fringes[0]}"/>
