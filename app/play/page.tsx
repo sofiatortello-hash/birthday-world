@@ -521,7 +521,7 @@ const shopOutfits = [
 {name:"Royal Ballroom Dress",price:220,style:22,color:"#a58bc2"},
 {name:"Golden Birthday Suit",price:180,style:14,color:"#c79b55"}
 ];
-const accessories = [{name:"Rose Bow",price:60,color:0xd98da5},{name:"Golden Crown",price:120,color:0xeac36a},{name:"Forest Bow",price:80,color:0x83b28a},{name:"Moon Crown",price:140,color:0xb8b5e8},{name:"Ruby Bow",price:90,color:0xb94f64},{name:"Ocean Bow",price:85,color:0x579ec5},{name:"Lavender Bow",price:75,color:0xa58bc2},{name:"Silver Crown",price:130,color:0xc8d3df},{name:"Sunflower Bow",price:70,color:0xe8bc65},{name:"Winter Bow",price:95,color:0xbce3ed}];
+const accessories = [{"name":"Pearl Crown","price":70,"color":15195345},{"name":"Rose Crown","price":75,"color":14257573},{"name":"Emerald Crown","price":80,"color":3767398},{"name":"Star Crown","price":85,"color":15385450},{"name":"Peach Bow","price":90,"color":14983562},{"name":"Mint Bow","price":95,"color":8829344},{"name":"Velvet Bow","price":100,"color":7028828},{"name":"Rainbow Bow","price":105,"color":11051227},{"name":"Wizard Hat","price":110,"color":7827626},{"name":"Garden Hat","price":115,"color":7838595},{"name":"Party Hat","price":120,"color":14126773},{"name":"Winter Hat","price":125,"color":9550286},{"name":"Ruby Glasses","price":130,"color":12144484},{"name":"Ocean Glasses","price":135,"color":5742277},{"name":"Golden Glasses","price":140,"color":15385450},{"name":"Moon Clip","price":145,"color":12105192},{"name":"Star Clip","price":150,"color":15252581},{"name":"Flower Clip","price":155,"color":14261669},{"name":"Silver Headband","price":160,"color":13161439},{"name":"Pink Headband","price":165,"color":14257573},{name:"Rose Bow",price:60,color:0xd98da5},{name:"Golden Crown",price:120,color:0xeac36a},{name:"Forest Bow",price:80,color:0x83b28a},{name:"Moon Crown",price:140,color:0xb8b5e8},{name:"Ruby Bow",price:90,color:0xb94f64},{name:"Ocean Bow",price:85,color:0x579ec5},{name:"Lavender Bow",price:75,color:0xa58bc2},{name:"Silver Crown",price:130,color:0xc8d3df},{name:"Sunflower Bow",price:70,color:0xe8bc65},{name:"Winter Bow",price:95,color:0xbce3ed}];
 const SAVE_KEY = "birthday-world-animal-v1";
 
 function progressKey(party: Party | null) {
@@ -2058,6 +2058,19 @@ export default function PlayPage() {
             if(accessory.name.endsWith("Crown")){
               this.accessoryArt.fillRect(x-11,y-7,22,8);
               for(const offset of [-8,0,8]) this.accessoryArt.fillTriangle(x+offset-4,y-7,x+offset+4,y-7,x+offset,y-15);
+            }else if(accessory.name.endsWith("Hat")){
+              this.accessoryArt.fillRect(x-15,y-3,30,5);
+              this.accessoryArt.fillTriangle(x-10,y-3,x+10,y-3,x,y-19);
+            }else if(accessory.name.endsWith("Glasses")){
+              this.accessoryArt.lineStyle(2,accessory.color);
+              this.accessoryArt.strokeRect(x-11,y+8,9,6);
+              this.accessoryArt.strokeRect(x+2,y+8,9,6);
+              this.accessoryArt.lineBetween(x-2,y+10,x+2,y+10);
+            }else if(accessory.name.endsWith("Clip")){
+              this.accessoryArt.fillRect(x+5,y-3,9,4);
+              this.accessoryArt.fillCircle(x+9,y-4,4);
+            }else if(accessory.name.endsWith("Headband")){
+              this.accessoryArt.fillRect(x-13,y-5,26,4);
             }else{
               this.accessoryArt.fillTriangle(x,y,x-12,y-7,x-12,y+7);
               this.accessoryArt.fillTriangle(x,y,x+12,y-7,x+12,y+7);
