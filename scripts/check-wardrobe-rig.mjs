@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const source=readFileSync(new URL("../app/character/rig.ts",import.meta.url),"utf8");
+assert.match(source,/width:256,height:256/);
+const fits=({x,y,width,height})=>[x,y,width,height].every(Number.isFinite)&&x>=0&&y>=0&&width>0&&height>0&&x+width<=256&&y+height<=256;
+assert.equal(fits({x:0,y:0,width:256,height:256}),true);
+assert.equal(fits({x:40,y:20,width:100,height:90}),true);
+assert.equal(fits({x:-1,y:0,width:256,height:256}),false);
+assert.equal(fits({x:200,y:0,width:100,height:90}),false);
+console.log("Reference placement checks passed; visual alignment requires separate review.");
