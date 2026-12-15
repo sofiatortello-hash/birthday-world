@@ -1,8 +1,9 @@
+import {type ArtworkPlacement} from "./rig";
 // Illustrated sprite contract: all assets share a 256x256 canvas and pose.
 export const layerOrder = ["backHair","body","eyes","brows","mouth","cheeks","bottom","shoes","top","dress","outerwear","frontHair","hat","accessory","bag"] as const;
 export type LayerSlot = typeof layerOrder[number];
 export type IllustratedLook = Partial<Record<LayerSlot,string>>;
-export type IllustratedAsset = { id:string; slot:LayerSlot; src:string; price:number };
+export type IllustratedAsset = { id:string; slot:LayerSlot; src:string; price:number; placement?:ArtworkPlacement };
 export function resolveLayers(look:IllustratedLook, catalog:readonly IllustratedAsset[], owned:readonly string[] = []){
   return layerOrder.flatMap(slot=>{
     if(look.dress && (slot==="top" || slot==="bottom")) return [];
