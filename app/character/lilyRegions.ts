@@ -20,3 +20,17 @@ export function tintLilyDress(source:ImageData,target:readonly [number,number,nu
  for(let i=0;i<result.data.length;i+=4){if(!mask.data[i+3])continue;const light=(source.data[i]*.299+source.data[i+1]*.587+source.data[i+2]*.114)/170;for(let c=0;c<3;c++)result.data[i+c]=Math.min(255,Math.round(target[c]*light));}
  return result;
 }
+
+export function tintLilyHair(source:ImageData,target:readonly [number,number,number]):ImageData{
+ if(source.width!==256||source.height!==256)throw Error("Expected original Lily sprite");
+ const result=new ImageData(new Uint8ClampedArray(source.data),256,256);
+ for(let y=30;y<161;y++)for(let x=49;x<211;x++){
+ const i=(y*256+x)*4;const [r,g,b,a]=source.data.slice(i,i+4);
+ const face=x>=139&&x<=190&&y>=99;
+ if(!a||face||r<75||r<g*1.38||g<b*1.12||g/r>.72||b/r>.59)continue;
+ if(y>132&&x>137&&x<193)continue;
+ const light=(r*.299+g*.587+b*.114)/112;
+ for(let c=0;c<3;c++)result.data[i+c]=Math.min(255,Math.round(target[c]*light));
+ }
+ return result;
+}
