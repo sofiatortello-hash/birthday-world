@@ -1,0 +1,3 @@
+export const wardrobeCategories=["Casual","Elegant","Fantasy","Seasonal","Adventure","Cozy"] as const;
+const names=[["Linen Shirt","Everyday Skirt","Denim Overalls","Garden Dress"],["Velvet Dress","Silk Blouse","Evening Suit","Pearl Gown"],["Forest Mage","Moon Cloak","Fairy Dress","Star Robe"],["Spring Coat","Summer Dress","Autumn Cardigan","Winter Coat"],["Trail Jacket","Explorer Outfit","Sailor Outfit","Mountain Coat"],["Knit Sweater","Soft Pajamas","Wool Cardigan","Cloud Hoodie"]] as const;
+export const wardrobePlan=wardrobeCategories.flatMap((category,i)=>names[i].map((name,j)=>({id:name.toLowerCase().replace(/ /g,"-"),name,category,price:j===0?0:100+j*50,artworkStatus:"pending" as const})));
