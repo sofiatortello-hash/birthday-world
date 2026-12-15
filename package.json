@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:art": "node scripts/check-illustrated-assets.mjs",
-    "check": "npm run test:art && tsc --noEmit && npm run build"
+    "check": "npm run test:wardrobe && npm run test:art && tsc --noEmit && npm run build",
+    "test:wardrobe": "node scripts/check-wardrobe.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
