@@ -450,6 +450,7 @@ const personalQuests: Record<string,{place:string;title:string;clue:string;rewar
  Luna:{place:"Lake Dock",title:"Forgotten Invitations",clue:"A bundle of invitations rests beneath a loose dock plank.",reward:80},
  Theo:{place:"Forest Trail",title:"Giant Footprints",clue:"Three enormous footprints lead toward the forest.",reward:100}
 };
+const explorationHints:Record<string,string> = {"Oliver":"Search the town square near the old clock.","Luna":"Explore the Lake Dock and inspect the wooden planks.","Theo":"Follow the Forest Trail and look for unusual tracks."};
 const forestTreasures = [
  {place:"Old Roots",name:"Amber Leaf",clue:"Where the oldest roots meet the western trail.",reward:20},
  {place:"Mossy Stone",name:"Moonstone",clue:"Look for a moss-covered stone north of the path.",reward:35},
@@ -3463,7 +3464,7 @@ export default function PlayPage() {
 
           </div>
           <div className="rounded-lg bg-[#21192e]/90 px-3 py-2 text-right text-[#e0c5cc]">
-            <p>{mission}</p><details className="mt-2 text-left"><summary className="cursor-pointer">Quest journal · {Object.values(progress.personalQuests??{}).filter(status=>status!=="complete").length} active</summary><div className="max-h-48 overflow-y-auto text-xs">{Object.entries(progress.personalQuests??{}).length===0&&<p>Talk to guests to discover personal quests.</p>}{Object.entries(progress.personalQuests??{}).map(([key,status])=><div key={key} className="border-t border-white/10 py-1"><p>{personalQuests[key]?.title??key.replace(/^guest-quest:/,"Guest: ")}</p><p>{status==="complete"?"Completed":status==="found"?"Return to your friend":"In progress"}</p>{status==="started"&&personalQuests[key]&&<p>{personalQuests[key].clue}</p>}</div>)}</div></details>
+            <p>{mission}</p><details className="mt-2 text-left"><summary className="cursor-pointer">Quest journal · {Object.values(progress.personalQuests??{}).filter(status=>status!=="complete").length} active</summary><div className="max-h-48 overflow-y-auto text-xs">{Object.entries(progress.personalQuests??{}).length===0&&<p>Talk to guests to discover personal quests.</p>}{Object.entries(progress.personalQuests??{}).map(([key,status])=><div key={key} className="border-t border-white/10 py-1"><p>{personalQuests[key]?.title??key.replace(/^guest-quest:/,"Guest: ")}</p><p>{status==="complete"?"Completed":status==="found"?"Return to your friend":"In progress"}</p>{status!=="complete"&&personalQuests[key]&&<p>Destination: {status==="found"?key:personalQuests[key].place} · {personalQuests[key].reward} BC</p>}{status==="started"&&personalQuests[key]&&<p>{explorationHints[key]??"Explore the indicated location."}</p>}</div>)}</div></details>
             <p className="text-[10px]">
 
           {saveError
