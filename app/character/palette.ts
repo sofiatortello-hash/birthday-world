@@ -11,3 +11,12 @@ export function replacePalette(source:ImageData,pairs:readonly PalettePair[]):Im
  }
  return new ImageData(data,source.width,source.height);
 }
+
+// A region mask must match the original sprite dimensions. Its alpha selects pixels.
+export function replaceRegionPalette(source:ImageData,mask:ImageData,pairs:readonly PalettePair[]):ImageData{
+ if(source.width!==mask.width||source.height!==mask.height)throw new Error("Mask dimensions must match sprite.");
+ const changed=replacePalette(source,pairs);
+ const data=new Uint8ClampedArray(source.data);
+ for(let i=0;i<data.length;i+=4){const weight=mask.data[i+3]/255;if(!weight||!data[i+3])continue;for(let c=0;c<3;c++)data[i+c]=Math.round(data[i+c]*(1-weight)+changed.data[i+c]*weight);}
+ return new ImageData(data,source.width,source.height);
+}
