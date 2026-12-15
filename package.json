@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:art": "node scripts/check-illustrated-assets.mjs",
+    "check": "npm run test:art && tsc --noEmit && npm run build"
   },
   "dependencies": {
     "next": "16.4.6",
