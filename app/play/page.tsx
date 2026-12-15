@@ -3461,7 +3461,7 @@ export default function PlayPage() {
 
           </div>
           <div className="rounded-lg bg-[#21192e]/90 px-3 py-2 text-right text-[#e0c5cc]">
-            <p>{mission}</p>
+            <p>{mission}</p><details className="mt-2 text-left"><summary className="cursor-pointer">Quest journal · {Object.values(progress.personalQuests??{}).filter(status=>status!=="complete").length} active</summary><div className="max-h-48 overflow-y-auto text-xs">{Object.entries(progress.personalQuests??{}).length===0&&<p>Talk to guests to discover personal quests.</p>}{Object.entries(progress.personalQuests??{}).map(([key,status])=><div key={key} className="border-t border-white/10 py-1"><p>{personalQuests[key]?.title??key.replace(/^guest-quest:/,"Guest: ")}</p><p>{status==="complete"?"Completed":status==="found"?"Return to your friend":"In progress"}</p>{status==="started"&&personalQuests[key]&&<p>{personalQuests[key].clue}</p>}</div>)}</div></details>
             <p className="text-[10px]">
 
           {saveError
