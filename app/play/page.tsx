@@ -6,7 +6,7 @@ import Link from "next/link";
 import {renderIllustratedSprite} from "../character/renderSprite";
 import {normalizeAppearance} from "../character/profile";
 
-type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten" | "farm";
+type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten" | "farm" | "academy";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
@@ -19,6 +19,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  academy:[{name:"Exit",x:480,y:520},{name:"Astral Library",x:200,y:240},{name:"Meditation Circle",x:480,y:390},{name:"Star Observatory",x:760,y:240}],
   farm:[{name:"Return to Town",x:480,y:520},{name:"Garden Plot",x:240,y:320},{name:"Chicken Coop",x:740,y:320},{name:"Produce Stand",x:480,y:180}],
   forgotten:[{name:"Return to Forest",x:480,y:520},{name:"Dusty Album",x:180,y:330},{name:"Broken Clock",x:750,y:350},{name:"Forgotten Spirit",x:480,y:180}],
   mushroom:[{name:"Return to Forest",x:480,y:520},{name:"Mooncap",x:190,y:330},{name:"Sunspore",x:760,y:350},{name:"Fairy Ring",x:480,y:180}],
@@ -34,6 +35,7 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410},{name:"Hidden Grove",x:820,y:100}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
+  academy:[[200,175,180,65],[760,175,180,65]],
   farm:[[740,210,140,90]],
   forgotten:[[180,150,170,100],[780,150,170,100]],
   mushroom:[[180,140,120,80],[780,140,120,80]],
@@ -811,7 +813,7 @@ export default function PlayPage() {
     const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : regionalResidents[room]??[]).map(scalePlace);
     const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
-    const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall"].includes(room);
+    const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall","academy"].includes(room);
     const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40],[190,350,100,50],[780,340,100,48],[330,455,70,50]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34],[240,340,120,58],[730,345,100,55]],magic:[[110,450,40,20],[850,450,40,20],[235,390,100,48],[755,460,96,44]]};
     const zoom = expanded ? 1.05 : 1;
     const blocked = (px: number, py: number) => (fixedInterior && (px < 65 || px > mapWidth-65 || py < 145 || py > 530)) || [...obstacles,...(fixedInterior ? decorativeObstacles[room]??[] : [])].some(([x, y, w, h]) => Math.abs(px - x) < w / 2 + 9 && Math.abs(py - y) < h / 2 + 5);
@@ -1761,8 +1763,8 @@ export default function PlayPage() {
               floor.fillStyle(0x936c54).fillRect(440,530,80,14);
               floor.fillStyle(0xd7b48a).fillRect(448,534,64,6);
             }
-            if(["home","bakery","library","florist","hall","magic"].includes(room)){
-              const palette=room==="magic"?[0x594469,0xb69ac8]:room==="florist"?[0x79947a,0xe6b7b6]:room==="library"?[0x765b55,0xc7a77e]:room==="hall"?[0x826487,0xe8c98e]:[0xa87678,0xe6c39b];
+            if(["home","bakery","library","florist","hall","magic","academy"].includes(room)){
+              const palette=room==="academy"?[0x34345c,0xe7cf91]:room==="magic"?[0x594469,0xb69ac8]:room==="florist"?[0x79947a,0xe6b7b6]:room==="library"?[0x765b55,0xc7a77e]:room==="hall"?[0x826487,0xe8c98e]:[0xa87678,0xe6c39b];
               if(room!=="home"){
                 floor.fillStyle(palette[0],.8).fillRoundedRect(350,340,260,135,8);
                 floor.lineStyle(3,palette[1]).strokeRoundedRect(360,350,240,115,6);
@@ -2620,7 +2622,7 @@ function usePotion(item: string) {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "hall" ? "Town Hall" : room==="farm" ? "Birthday Farm" : room==="forgotten" ? "The Forgotten Village" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "academy" ? "Astral Academy" : room === "hall" ? "Town Hall" : room==="farm" ? "Birthday Farm" : room==="forgotten" ? "The Forgotten Village" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -2911,6 +2913,10 @@ function usePotion(item: string) {
                 {place.name === "Library" && <button className={optionClass} onClick={()=>enterRoom("library")}>Enter the library</button>}
                 {place.name === "Flower Shop" && <button className={optionClass} onClick={()=>enterRoom("florist")}>Enter the flower shop</button>}
                 {place.name === "Town Hall" && <button className={optionClass} onClick={()=>enterRoom("hall")}>Enter town hall</button>}
+                {place.name === "Story Archive" && (progress.friendshipMemories??[]).includes("anime-training") && <button className={optionClass} onClick={()=>enterRoom("academy")}>Enter Astral Academy</button>}
+                {place.name==="Astral Library" && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes("astral-library")} onClick={()=>setProgress(p=>(p.friendshipMemories??[]).includes("astral-library")?p:{...p,coins:p.coins+30,friendshipMemories:[...(p.friendshipMemories??[]),"astral-library"]})}>Study the Star Codex (+30 BC)</button>}
+                {place.name==="Meditation Circle" && <button className={optionClass} onClick={()=>setProgress(p=>({...p,magicMana:magicRank(p.friendshipMemories).mana}))}>Restore mana</button>}
+                {place.name==="Star Observatory" && <><p>Six elemental stars illuminate the path to a forgotten realm.</p><p>Guardians defeated: {(progress.friendshipMemories??[]).filter(k=>k.startsWith("guardian-victory:")).length}/6</p></>}
                 {place.name === "Story Archive" && <><button className={optionClass} disabled={progress.archiveRead} onClick={()=>setProgress(p=>p.archiveRead?p:{...p,archiveRead:true,coins:p.coins+25})}>{progress.archiveRead?"Archive discovered":"Read the forgotten stories (+25 BC)"}</button><p>The village archive holds stories about mysterious potions and forgotten birthday wishes.</p><p>Ask the witches about potions, or follow Theo’s lantern toward the forest to discover hidden stories.</p></>}
                 {place.name==="Theatre Stage" && <><p>Welcome to the Town Hall theatre. Rehearse with Hazel before your debut.</p><button className={optionClass} disabled={["comedy","mystery","musical"].some(id=>!(progress.friendshipMemories??[]).includes("theatre-rehearsal:"+id))||(progress.friendshipMemories??[]).includes("theatre-debut")} onClick={()=>{setProgress(p=>["comedy","mystery","musical"].some(id=>!(p.friendshipMemories??[]).includes("theatre-rehearsal:"+id))||(p.friendshipMemories??[]).includes("theatre-debut")?p:{...p,coins:p.coins+100,friendshipMemories:[...(p.friendshipMemories??[]),"theatre-debut"]});}}>Perform your debut (+100 BC)</button></>}
                 {place.name==="Theatre Stage" && (progress.friendshipMemories??[]).includes("theatre-debut") && <div className="grid gap-2"><p className="font-bold">Special performances</p>{[{id:"comedy",title:"Birthday Comedy Night",reaction:"The audience laughs and gives you a standing ovation."},{id:"mystery",title:"The Midnight Mystery",reaction:"The audience gasps at the final revelation."},{id:"musical",title:"A Birthday Musical",reaction:"The audience sings along and applauds."}].map(show=>{const key="theatre-show:"+show.id;const done=(progress.friendshipMemories??[]).includes(key);return <div key={show.id}><button className={optionClass} disabled={done} onClick={()=>{setProgress(p=>!(p.friendshipMemories??[]).includes("theatre-debut")||(p.friendshipMemories??[]).includes(key)?p:{...p,coins:p.coins+50,friendshipMemories:[...(p.friendshipMemories??[]),key]});setMessage(show.reaction);}}>{show.title} — {done?"Completed":"+50 BC"}</button>{done&&<p>{show.reaction}</p>}</div>;})}<p>Shows completed: {(progress.friendshipMemories??[]).filter(k=>k.startsWith("theatre-show:")).length}/3</p></div>}
