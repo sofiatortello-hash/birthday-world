@@ -76,6 +76,14 @@ const animals = [
   { name: "Milo", image: "animals/milo", x: 740, y: 460 },
 ];
 
+const kingdomFavors: Record<string,{title:string;prompt:string;choices:[string,string];answer:number;success:string}> = {
+  Mina:{title:"A Picnic to Remember",prompt:"The picnic is ready, but a shy guest has no seat. What should we do?",choices:["Make room and invite them","Keep the best seats for ourselves"],answer:0,success:"Everyone has a place at our picnic!"},
+  Bruno:{title:"The Forest Trail",prompt:"A fallen branch blocks the trail. How should we guide visitors?",choices:["Send them through the thorns","Mark a safe detour"],answer:1,success:"The forest trail is safe again!"},
+  Pipo:{title:"The Acorn Collection",prompt:"Some acorns belong to another squirrel. Which should we collect?",choices:["Only the unclaimed acorns","Every acorn we can find"],answer:0,success:"Our collection is ready, and nobody lost their food."},
+  Nora:{title:"The Way Home",prompt:"The return spell requires a promise. What will you promise?",choices:["Forget the kingdom forever","Remember our friends in both worlds"],answer:1,success:"You have learned the secret of returning home."},
+  Milo:{title:"Invitations for Everyone",prompt:"One invitation is missing a name. What should we do?",choices:["Find the missing guest before the party","Throw the invitation away"],answer:0,success:"Every guest has an invitation!"}
+};
+
 type NPC = (typeof humans)[number] & { guest?: boolean; personality?: string; relationship?: string };
 const regionalResidents:Partial<Record<Room,NPC[]>>={
  beach:[{name:"Marina",image:"characters/marina",x:310,y:390}],
@@ -446,6 +454,7 @@ type Progress = {
   form: "human" | "cat";
   world: "town" | "animal";
   friends: string[];
+  kingdomFavorStarted?: string[];
   completedEndings: string[];
   magicMana?: number;
   magicTransformation?: string;
@@ -2644,7 +2653,6 @@ function usePotion(item: string) {
     dialogueOpen.current = true;
   }
 
-  const animalFavors: Record<string, string> = {"Mina":"Help Mina set up her birthday picnic","Bruno":"Help Bruno mark the forest trail","Pipo":"Help Pipo sort the acorns","Nora":"Ask Nora about the path back home","Milo":"Help Milo deliver invitations"};
 
   const animalGreetings: Record<string, string> = {
     Mina: "Hello! Would you like to join our birthday picnic?",
@@ -3474,19 +3482,13 @@ function usePotion(item: string) {
                     </button>
                   )}
 
-                  {world === "animal" &&
-                    activeNPC.name !== "King Leon" && (
-                    <button
-                      className={optionClass}
-                      onClick={() =>
-                        befriendAnimal(activeNPC.name)
-                      }
-                    >
-                      {friends.includes(activeNPC.name)
-                        ? "Talk to my friend"
-                        : animalFavors[activeNPC.name]}
-                    </button>
-                  )}
+                  {world === "animal" && kingdomFavors[activeNPC.name] && (() => {
+                    const name = activeNPC.name;
+                    const favor = kingdomFavors[name];
+                    if (friends.includes(name)) return <button className={optionClass} onClick={() => befriendAnimal(name)}>Talk to my friend</button>;
+                    if (!(progress.kingdomFavorStarted ?? []).includes(name)) return <button className={optionClass} onClick={() => {setProgress(p => ({...p, kingdomFavorStarted: Array.from(new Set([...(p.kingdomFavorStarted ?? []),name])), mission: favor.title}));setMessage(favor.prompt);}}>Accept quest: {favor.title}</button>;
+                    return <div className="grid gap-2 rounded-xl border p-3"><p className="font-bold">{favor.title}</p><p>{favor.prompt}</p>{favor.choices.map((choice,index) => <button key={choice} className={optionClass} onClick={() => {if(index !== favor.answer){setMessage("Think about what would help our friends. Try again!");return;}befriendAnimal(name);setMessage(favor.success+" We are friends now! You earned 50 Birthday Coins.");}}>{choice}</button>)}</div>;
+                  })()}
 
                   {!activeNPC.guest && activeNPC.name === "King Leon" && (
                     <>
