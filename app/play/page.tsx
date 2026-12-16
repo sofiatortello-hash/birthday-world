@@ -6,7 +6,7 @@ import Link from "next/link";
 import {renderIllustratedSprite} from "../character/renderSprite";
 import {normalizeAppearance} from "../character/profile";
 
-type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten" | "farm" | "academy" | "astral";
+type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten" | "farm" | "academy" | "astral" | "prehistoric";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
@@ -19,6 +19,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  prehistoric:[{name:"Return to Town",x:480,y:520},{name:"Fossil Grove",x:220,y:340},{name:"Hatchling Nest",x:740,y:340},{name:"Ancient Volcano",x:480,y:180}],
   astral:[{name:"Return to Academy",x:480,y:520},{name:"Star Fountain",x:220,y:340},{name:"Celestial Shrine",x:480,y:180},{name:"Moon Gate",x:740,y:340}],
   academy:[{name:"Exit",x:480,y:520},{name:"Astral Library",x:200,y:240},{name:"Meditation Circle",x:480,y:390},{name:"Star Observatory",x:760,y:240}],
   farm:[{name:"Return to Town",x:480,y:520},{name:"Garden Plot",x:240,y:320},{name:"Chicken Coop",x:740,y:320},{name:"Produce Stand",x:480,y:180}],
@@ -36,6 +37,7 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410},{name:"Hidden Grove",x:820,y:100}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
+  prehistoric:[[220,250,100,60],[740,250,100,60],[480,110,160,60]],
   astral:[[220,250,100,60],[740,250,100,60],[480,110,160,60]],
   academy:[[200,175,180,65],[760,175,180,65]],
   farm:[[740,210,140,90]],
@@ -2628,7 +2630,7 @@ function usePotion(item: string) {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "astral" ? "The Astral Kingdom" : room === "academy" ? "Astral Academy" : room === "hall" ? "Town Hall" : room==="farm" ? "Birthday Farm" : room==="forgotten" ? "The Forgotten Village" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "prehistoric" ? "Dinosaur Valley" : room === "astral" ? "The Astral Kingdom" : room === "academy" ? "Astral Academy" : room === "hall" ? "Town Hall" : room==="farm" ? "Birthday Farm" : room==="forgotten" ? "The Forgotten Village" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -2919,6 +2921,10 @@ function usePotion(item: string) {
                 {place.name === "Library" && <button className={optionClass} onClick={()=>enterRoom("library")}>Enter the library</button>}
                 {place.name === "Flower Shop" && <button className={optionClass} onClick={()=>enterRoom("florist")}>Enter the flower shop</button>}
                 {place.name === "Town Hall" && <button className={optionClass} onClick={()=>enterRoom("hall")}>Enter town hall</button>}
+                {place.name === "Story Archive" && progress.archiveRead && <button className={optionClass} onClick={()=>enterRoom("prehistoric")}>Follow the ancient fossil map to Dinosaur Valley</button>}
+                {place.name==="Fossil Grove" && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes("dino-fossil")} onClick={()=>setProgress(p=>(p.friendshipMemories??[]).includes("dino-fossil")?p:{...p,coins:p.coins+30,friendshipMemories:[...(p.friendshipMemories??[]),"dino-fossil"],mission:"Visit the Hatchling Nest"})}>Discover an ancient fossil (+30 BC)</button>}
+                {place.name==="Hatchling Nest" && <p>A tiny egg rests among the ferns. Its shell is warm.</p>}
+                {place.name==="Ancient Volcano" && <p>A gentle plume of steam rises above the valley.</p>}
                 {place.name === "Story Archive" && (progress.friendshipMemories??[]).includes("anime-training") && <button className={optionClass} onClick={()=>enterRoom("academy")}>Enter Astral Academy</button>}
                 {place.name==="Astral Library" && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes("astral-library")} onClick={()=>setProgress(p=>(p.friendshipMemories??[]).includes("astral-library")?p:{...p,coins:p.coins+30,friendshipMemories:[...(p.friendshipMemories??[]),"astral-library"]})}>Study the Star Codex (+30 BC)</button>}
                 {place.name==="Meditation Circle" && <button className={optionClass} onClick={()=>setProgress(p=>({...p,magicMana:magicRank(p.friendshipMemories).mana}))}>Restore mana</button>}
