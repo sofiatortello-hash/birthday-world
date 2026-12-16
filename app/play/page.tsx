@@ -6,7 +6,7 @@ import Link from "next/link";
 import {renderIllustratedSprite} from "../character/renderSprite";
 import {normalizeAppearance} from "../character/profile";
 
-type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten" | "farm" | "academy";
+type Room = "town" | "home" | "bakery" | "forest" | "magic" | "market" | "library" | "florist" | "hall" | "beach" | "mountain" | "mushroom" | "forgotten" | "farm" | "academy" | "astral";
 type Place = { name: string; x: number; y: number };
 const townPlaces: Place[] = [
   { name: "Home", x: 208, y: 476 }, { name: "Bakery", x: 380, y: 310 },
@@ -19,6 +19,7 @@ const townPlaces: Place[] = [
 ];
 const roomFeatures: Record<Room, Place[]> = {
   town: townPlaces,
+  astral:[{name:"Return to Academy",x:480,y:520},{name:"Star Fountain",x:220,y:340},{name:"Celestial Shrine",x:480,y:180},{name:"Moon Gate",x:740,y:340}],
   academy:[{name:"Exit",x:480,y:520},{name:"Astral Library",x:200,y:240},{name:"Meditation Circle",x:480,y:390},{name:"Star Observatory",x:760,y:240}],
   farm:[{name:"Return to Town",x:480,y:520},{name:"Garden Plot",x:240,y:320},{name:"Chicken Coop",x:740,y:320},{name:"Produce Stand",x:480,y:180}],
   forgotten:[{name:"Return to Forest",x:480,y:520},{name:"Dusty Album",x:180,y:330},{name:"Broken Clock",x:750,y:350},{name:"Forgotten Spirit",x:480,y:180}],
@@ -35,6 +36,7 @@ const roomFeatures: Record<Room, Place[]> = {
   forest: [{ name: "Return to Town", x: 480, y: 520 }, { name: "Lantern Hollow", x: 673, y: 194 }, {name:"Trail Sign",x:410,y:455},{name:"Old Roots",x:185,y:220},{name:"Mossy Stone",x:470,y:165},{name:"Quiet Clearing",x:800,y:410},{name:"Hidden Grove",x:820,y:100}],
 };
 const obstaclesByRoom: Record<Room, number[][]> = {
+  astral:[[220,250,100,60],[740,250,100,60],[480,110,160,60]],
   academy:[[200,175,180,65],[760,175,180,65]],
   farm:[[740,210,140,90]],
   forgotten:[[180,150,170,100],[780,150,170,100]],
@@ -2622,7 +2624,7 @@ function usePotion(item: string) {
         <p className="text-xs text-[#e0c5cc] sm:text-sm">
           {world === "animal"
             ? "The Animal Kingdom"
-            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "academy" ? "Astral Academy" : room === "hall" ? "Town Hall" : room==="farm" ? "Birthday Farm" : room==="forgotten" ? "The Forgotten Village" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
+            : room === "town" ? "Birthday Town" : room === "home" ? "Your Home" : room === "bakery" ? "Lily’s Bakery" : room === "magic" ? "The Enchanted Cauldron" : room === "market" ? "Birthday Market" : room === "library" ? "Village Library" : room === "florist" ? "Flower Shop" : room === "astral" ? "The Astral Kingdom" : room === "academy" ? "Astral Academy" : room === "hall" ? "Town Hall" : room==="farm" ? "Birthday Farm" : room==="forgotten" ? "The Forgotten Village" : room==="mushroom" ? "Mushroom Forest" : room==="mountain" ? "Crystal Mountain" : room==="beach" ? "Secret Beach" : "The Lantern Woods"}
           {world === "town" && <span className="ml-2 text-xs">· {night ? "Night" : "Day"}</span>}
         </p>
 
@@ -2916,6 +2918,11 @@ function usePotion(item: string) {
                 {place.name === "Story Archive" && (progress.friendshipMemories??[]).includes("anime-training") && <button className={optionClass} onClick={()=>enterRoom("academy")}>Enter Astral Academy</button>}
                 {place.name==="Astral Library" && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes("astral-library")} onClick={()=>setProgress(p=>(p.friendshipMemories??[]).includes("astral-library")?p:{...p,coins:p.coins+30,friendshipMemories:[...(p.friendshipMemories??[]),"astral-library"]})}>Study the Star Codex (+30 BC)</button>}
                 {place.name==="Meditation Circle" && <button className={optionClass} onClick={()=>setProgress(p=>({...p,magicMana:magicRank(p.friendshipMemories).mana}))}>Restore mana</button>}
+                {place.name==="Return to Academy" && <button className={optionClass} onClick={()=>enterRoom("academy")}>Return to Astral Academy</button>}
+                {place.name==="Star Observatory" && ["fire","water","nature","light","ice","shadow"].every(id=>(progress.friendshipMemories??[]).includes("guardian-victory:"+id)) && <button className={optionClass} onClick={()=>enterRoom("astral")}>Open the Astral Portal</button>}
+                {place.name==="Star Fountain" && <button className={optionClass} onClick={()=>setProgress(p=>({...p,magicMana:magicRank(p.friendshipMemories).mana}))}>Drink starlight — restore mana</button>}
+                {place.name==="Celestial Shrine" && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes("astral-blessing")} onClick={()=>setProgress(p=>(p.friendshipMemories??[]).includes("astral-blessing")?p:{...p,coins:p.coins+100,friendshipMemories:[...(p.friendshipMemories??[]),"astral-blessing"],mission:"Investigate the Moon Gate"})}>Receive the Astral Blessing (+100 BC)</button>}
+                {place.name==="Moon Gate" && <p>{(progress.friendshipMemories??[]).includes("astral-blessing")?"A mysterious presence waits beyond the gate.":"Seek the blessing of the Celestial Shrine first."}</p>}
                 {place.name==="Star Observatory" && <><p>Six elemental stars illuminate the path to a forgotten realm.</p><p>Guardians defeated: {(progress.friendshipMemories??[]).filter(k=>k.startsWith("guardian-victory:")).length}/6</p></>}
                 {place.name === "Story Archive" && <><button className={optionClass} disabled={progress.archiveRead} onClick={()=>setProgress(p=>p.archiveRead?p:{...p,archiveRead:true,coins:p.coins+25})}>{progress.archiveRead?"Archive discovered":"Read the forgotten stories (+25 BC)"}</button><p>The village archive holds stories about mysterious potions and forgotten birthday wishes.</p><p>Ask the witches about potions, or follow Theo’s lantern toward the forest to discover hidden stories.</p></>}
                 {place.name==="Theatre Stage" && <><p>Welcome to the Town Hall theatre. Rehearse with Hazel before your debut.</p><button className={optionClass} disabled={["comedy","mystery","musical"].some(id=>!(progress.friendshipMemories??[]).includes("theatre-rehearsal:"+id))||(progress.friendshipMemories??[]).includes("theatre-debut")} onClick={()=>{setProgress(p=>["comedy","mystery","musical"].some(id=>!(p.friendshipMemories??[]).includes("theatre-rehearsal:"+id))||(p.friendshipMemories??[]).includes("theatre-debut")?p:{...p,coins:p.coins+100,friendshipMemories:[...(p.friendshipMemories??[]),"theatre-debut"]});}}>Perform your debut (+100 BC)</button></>}
