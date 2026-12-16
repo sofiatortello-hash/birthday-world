@@ -26,7 +26,7 @@ const roomFeatures: Record<Room, Place[]> = {
   beach:[{name:"Return to Town",x:480,y:520},{name:"Pink Shell",x:180,y:340},{name:"Pearl Shell",x:730,y:300},{name:"Golden Shell",x:820,y:440},{name:"Message Bottle",x:480,y:270}],
   library: [{name:"Exit",x:480,y:520},{name:"Story Archive",x:480,y:240}],
   florist: [{name:"Exit",x:480,y:520},{name:"Flower Counter",x:480,y:240}],
-  hall: [{name:"Exit",x:480,y:520},{name:"Celebration Board",x:480,y:240}],
+  hall: [{name:"Exit",x:480,y:520},{name:"Celebration Board",x:480,y:240},{name:"Theatre Stage",x:480,y:365},{name:"Costume Chest",x:650,y:440}],
   market: [{name:"Exit",x:480,y:520},{name:"Gift Counter",x:220,y:250},{name:"Flower Counter",x:740,y:250},{name:"Cafe Corner",x:480,y:365},{name:"Clothing Counter",x:780,y:420}],
   magic: [{ name: "Exit", x: 480, y: 520 }, { name: "Cauldron", x: 480, y: 290 }],
   home: [{ name: "Exit", x: 480, y: 520 }, { name: "Bed", x: 285, y: 248 }, { name: "Birthday Album", x: 685, y: 310 }, { name: "Writing Desk", x: 170, y: 405 }, { name: "Wardrobe", x: 130, y: 260 }],
@@ -41,7 +41,7 @@ const obstaclesByRoom: Record<Room, number[][]> = {
   beach:[[480,100,960,240]],
   library: [[480,170,380,70]],
   florist: [[480,170,300,70]],
-  hall: [[480,170,340,70]],
+  hall: [[480,170,340,70],[480,302,250,65]],
   town: [[208, 419, 100, 72], [380, 253, 112, 72], [510, 326, 38, 25], [219, 216, 105, 60], [475, 105, 110, 68], [850, 390, 100, 70]],
   market: [[220,190,210,65],[740,190,210,65]],
   magic: [[480, 230, 100, 65], [180, 120, 160, 70], [780, 120, 160, 70]],
@@ -1477,6 +1477,13 @@ export default function PlayPage() {
               }
             }
             if(room==="hall"){
+              const stage=this.add.graphics().setDepth(310);
+              stage.fillStyle(0x523547).fillRoundedRect(355,270,250,65,8);
+              stage.fillStyle(0xb88a65).fillRect(365,280,230,45);
+              stage.fillStyle(0x9b4761).fillRect(355,270,28,65).fillRect(577,270,28,65);
+              stage.fillStyle(0xe7c38a).fillRect(355,270,250,6);
+            }
+            if(room==="hall"){
               const desk=this.add.graphics().setDepth(369);
               desk.fillStyle(0x48343b,.25).fillEllipse(240,369,130,18);
               desk.fillStyle(0x674839).fillRoundedRect(180,311,120,58,4);
@@ -2885,6 +2892,8 @@ export default function PlayPage() {
                 {place.name === "Flower Shop" && <button className={optionClass} onClick={()=>enterRoom("florist")}>Enter the flower shop</button>}
                 {place.name === "Town Hall" && <button className={optionClass} onClick={()=>enterRoom("hall")}>Enter town hall</button>}
                 {place.name === "Story Archive" && <><button className={optionClass} disabled={progress.archiveRead} onClick={()=>setProgress(p=>p.archiveRead?p:{...p,archiveRead:true,coins:p.coins+25})}>{progress.archiveRead?"Archive discovered":"Read the forgotten stories (+25 BC)"}</button><p>The village archive holds stories about mysterious potions and forgotten birthday wishes.</p><p>Ask the witches about potions, or follow Theo’s lantern toward the forest to discover hidden stories.</p></>}
+                {place.name==="Theatre Stage" && <><p>Welcome to the Town Hall theatre. Rehearse with Hazel before your debut.</p><button className={optionClass} disabled={["comedy","mystery","musical"].some(id=>!(progress.friendshipMemories??[]).includes("theatre-rehearsal:"+id))||(progress.friendshipMemories??[]).includes("theatre-debut")} onClick={()=>{setProgress(p=>["comedy","mystery","musical"].some(id=>!(p.friendshipMemories??[]).includes("theatre-rehearsal:"+id))||(p.friendshipMemories??[]).includes("theatre-debut")?p:{...p,coins:p.coins+100,friendshipMemories:[...(p.friendshipMemories??[]),"theatre-debut"]});}}>Perform your debut (+100 BC)</button></>}
+                {place.name==="Costume Chest" && <p>The theatre keeps its costumes here. New costumes will be available in a future update.</p>}
                 {place.name === "Celebration Board" && <><p>Welcome to Birthday World! Visit the fair, meet the residents and help prepare the celebration.</p><p>Completed endings: {progress.completedEndings.length}</p></>}
                 {place.name === "Birthday Market" && <button className={optionClass} onClick={() => enterRoom("market")}>Enter the birthday market</button>}
                 {Object.entries(progress.partnerDateLocations??{}).filter(([friend,destination])=>!(progress.friendshipMemories??[]).includes("destination-date:"+friend)&&((destination==="Secret Beach"&&room==="beach")||(destination==="Lantern Woods"&&room==="forest")||(destination==="Birthday Cafe"&&place.name==="Cafe Corner"))).map(([friend,destination])=><div key={friend} className="grid gap-2 rounded-xl border border-[#d9a4b9] bg-[#493044] p-3"><p className="font-bold">A date at {destination}</p><p>Share a birthday moment with {friend.split(":")[1]??"your partner"}.</p>{["Share a birthday wish","Talk about your dreams"].map(choice=><button key={choice} className={optionClass} onClick={()=>{const key="destination-date:"+friend;setProgress(p=>(p.friendshipMemories??[]).includes(key)||p.partnerDateLocations?.[friend]!==destination?p:{...p,friendshipMemories:[...(p.friendshipMemories??[]),key],relationships:{...p.relationships,[friend]:Math.min(100,(p.relationships?.[friend]??0)+15)}});setMessage(choice==="Share a birthday wish"?"May we celebrate many more birthdays together.":"I hope we can make those dreams come true together.");dismissPlace();}}>{choice}</button>)}</div>)}
