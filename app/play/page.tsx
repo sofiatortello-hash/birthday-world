@@ -322,6 +322,8 @@ type Ending = (typeof allEndings)[number];
 type TownStory = (typeof townStories)[number];
 
 const storyTasks: Record<string, [contact: string, action: string, result: string]> = {
+  "the-secret-director": ["Oliver", "Ask about the director's missing rehearsal notes", "Oliver reveals a note signed by Hazel: the missing candle was planned as a surprise."],
+  "the-second-chance": ["Luna", "Ask what happened between the actors", "Luna explains that the cast misunderstood a rehearsal instruction. You can help them reconcile."],
   "cake-for-everyone": [
     "Oliver",
     "Ask Oliver to bring the neighbors and their chairs",
