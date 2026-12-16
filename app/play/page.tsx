@@ -287,6 +287,8 @@ const townStories = [
     endings: [
       { id: "the-lost-twin", choice: "Accuse your long-lost twin", name: "El Gemelo Perdido", description: "Your twin confessed to hiding the candle so you could make the birthday wish together. The crowd demanded a second season." },
       { id: "the-confession", choice: "Read the unsigned letter aloud", name: "La Confesión", description: "The letter revealed that the baker had packed the candle with a wedding cake by mistake. The wedding guests came over to return it." },
+      { id: "the-secret-director", choice: "Question the mysterious stage director", name: "The Secret Director", description: "Hazel revealed that the missing candle was part of her elaborate surprise. You took the director's chair and turned the scandal into a birthday comedy." },
+      { id: "the-second-chance", choice: "Bring the cast together and forgive the misunderstanding", name: "A Second Chance", description: "The cast put aside their rivalries and shared the final candle. The audience applauded a birthday story about friendship and forgiveness." },
       { id: "the-grand-finale", choice: "End the show with a dance", name: "El Gran Final", description: "The actors forgot the candle and followed your lead. By the final bow, half the audience was up on stage." },
     ],
   },
