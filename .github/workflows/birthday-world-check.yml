@@ -14,10 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve patched development dependency
-        run: npm update minimatch --package-lock-only --ignore-scripts
-      - name: Export resolved lockfile changes
-        run: git diff -- package-lock.json
       - name: Install dependencies
         run: npm ci
       - name: Audit dependencies
