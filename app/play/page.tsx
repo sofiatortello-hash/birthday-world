@@ -423,6 +423,7 @@ type Progress = {
   completedEndings: string[];
   magicMana?: number;
   magicTransformation?: string;
+  dinosaurForm?: boolean;
   eclipseBattle?: {hp:number;enemy:number};
   magicCompanion?: string;
   magicBattle?: {hp:number;enemy:number;guardian?:string};
@@ -2389,6 +2390,7 @@ function usePotion(item: string) {
       setProgress((p) => ({
         ...p,
         form: "cat",
+        dinosaurForm: false,
         inventory: p.inventory.filter(
           (i) => i !== item
         ),
@@ -2665,7 +2667,7 @@ function usePotion(item: string) {
           <span className="font-bold">🪙 {coins} BC</span>
           <span title="Energy for optional activities" className="flex items-center gap-1"><span>Energy {energy}%</span><span className="h-2 w-12 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-[#a8d49b]" style={{width:`${energy}%`}} /></span></span>
 
-          <span className="hidden sm:inline">{form === "cat" ? "🐱 Cat" : "Human"}</span>
+          <span className="hidden sm:inline">{form === "cat" ? "🐱 Cat" : progress.dinosaurForm ? "🦕 Dinosaur" : "Human"}</span>
 
           <button className="rounded border border-[#d9ad83]/50 px-3 py-2" aria-expanded={showHudMenu} onClick={()=>setShowHudMenu(v=>!v)}>{showHudMenu?"Hide menu":"Menu"}</button>
           {showHudMenu && <div className="basis-full flex flex-wrap justify-end gap-1">
@@ -2923,7 +2925,8 @@ function usePotion(item: string) {
                 {place.name === "Town Hall" && <button className={optionClass} onClick={()=>enterRoom("hall")}>Enter town hall</button>}
                 {place.name === "Story Archive" && progress.archiveRead && <button className={optionClass} onClick={()=>enterRoom("prehistoric")}>Follow the ancient fossil map to Dinosaur Valley</button>}
                 {place.name==="Fossil Grove" && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes("dino-fossil")} onClick={()=>setProgress(p=>(p.friendshipMemories??[]).includes("dino-fossil")?p:{...p,coins:p.coins+30,friendshipMemories:[...(p.friendshipMemories??[]),"dino-fossil"],mission:"Visit the Hatchling Nest"})}>Discover an ancient fossil (+30 BC)</button>}
-                {place.name==="Hatchling Nest" && <p>A tiny egg rests among the ferns. Its shell is warm.</p>}
+                {place.name==="Hatchling Nest" && <><p>A tiny egg rests among the ferns. Its shell is warm.</p><button className={optionClass} disabled={!(progress.friendshipMemories??[]).includes("dino-fossil")||(progress.friendshipMemories??[]).includes("dino-elixir")} onClick={()=>setProgress(p=>!(p.friendshipMemories??[]).includes("dino-fossil")||(p.friendshipMemories??[]).includes("dino-elixir")?p:{...p,friendshipMemories:[...(p.friendshipMemories??[]),"dino-elixir"],mission:"Visit Ancient Volcano to awaken your dinosaur form"})}>Discover Dinosaur Elixir</button></>}
+                {place.name==="Ancient Volcano" && (progress.friendshipMemories??[]).includes("dino-elixir") && <><p>{progress.dinosaurForm?"Dinosaur form active":"Human form active"}</p><button className={optionClass} disabled={form!=="human"} onClick={()=>setProgress(p=>p.form!=="human"?p:{...p,dinosaurForm:!p.dinosaurForm})}>{progress.dinosaurForm?"Return to human appearance":"Drink Dinosaur Elixir and awaken dinosaur form"}</button></>}
                 {place.name==="Ancient Volcano" && <p>A gentle plume of steam rises above the valley.</p>}
                 {place.name === "Story Archive" && (progress.friendshipMemories??[]).includes("anime-training") && <button className={optionClass} onClick={()=>enterRoom("academy")}>Enter Astral Academy</button>}
                 {place.name==="Astral Library" && <button className={optionClass} disabled={(progress.friendshipMemories??[]).includes("astral-library")} onClick={()=>setProgress(p=>(p.friendshipMemories??[]).includes("astral-library")?p:{...p,coins:p.coins+30,friendshipMemories:[...(p.friendshipMemories??[]),"astral-library"]})}>Study the Star Codex (+30 BC)</button>}
