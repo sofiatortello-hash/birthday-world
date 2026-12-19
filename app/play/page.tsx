@@ -2930,6 +2930,20 @@ function usePotion(item: string) {
           <div className="absolute left-3 top-24 z-10 rounded-xl bg-[#21192e]/90 p-2 text-xs sm:left-5">
 
             Animal friendships: {friends.length}/5
+            <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
+              <summary className="cursor-pointer font-bold">Animal Quest Journal</summary>
+              <p className="my-1">{kingdomQuestSpots.filter(spot => friends.includes(spot.owner)).length}/5 completed</p>
+              {kingdomQuestSpots.map(spot => {
+                const done = friends.includes(spot.owner);
+                const collected = (progress.kingdomFavorCollected ?? []).includes(spot.owner);
+                const started = (progress.kingdomFavorStarted ?? []).includes(spot.owner);
+                return <div key={spot.owner} className="border-t border-[#d9ad83]/30 py-1">
+                  <p className="font-semibold">{kingdomFavors[spot.owner].title}</p>
+                  <p>{done ? "Completed" : collected ? "Return to " + spot.owner : started ? "Find " + spot.name : "Speak to " + spot.owner}</p>
+                  <p className="text-[#d9ad83]">{done ? "50 BC earned" : "Reward: 50 BC"}</p>
+                </div>;
+              })}
+            </details>
 
             <div className="mt-2 h-2 overflow-hidden rounded bg-[#211c30]">
 
