@@ -778,6 +778,7 @@ export default function PlayPage() {
 
   const [message, setMessage] = useState("");
   const [kingdomNotice,setKingdomNotice]=useState("");
+  const [pendingAnimalPurchase,setPendingAnimalPurchase]=useState<string|null>(null);
   useEffect(()=>{if(!kingdomNotice)return;const timer=window.setTimeout(()=>setKingdomNotice(""),3500);return ()=>window.clearTimeout(timer);},[kingdomNotice]);
   const [notice, setNotice] = useState("");
   const [nearby, setNearby] = useState("");
@@ -2969,9 +2970,9 @@ function usePotion(item: string) {
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Animal Boutique</summary>
               <div className="max-h-48 overflow-y-auto">
-              {animalBoutique.map(item=>{const owned=item.price===0||(progress.animalAccessories??[]).includes(item.id);const equipped=progress.animalAccessory===item.id;return <div key={item.id} className="border-t border-[#d9ad83]/30 py-2"><p>{item.name} · {item.price===0?"Free":item.price+" BC"}</p><button className={buttonClass} disabled={!owned&&progress.coins<item.price} onClick={()=>setProgress(p=>{const has=item.price===0||(p.animalAccessories??[]).includes(item.id);if(has)return {...p,animalAccessory:p.animalAccessory===item.id?undefined:item.id};if(p.coins<item.price)return p;return {...p,coins:p.coins-item.price,animalAccessories:[...(p.animalAccessories??[]),item.id],animalAccessory:item.id};})}>{equipped?"Remove":owned?"Equip":"Buy & equip"}</button></div>;})}
+              {animalBoutique.map((item,index)=>{const owned=item.price===0||(progress.animalAccessories??[]).includes(item.id);const equipped=progress.animalAccessory===item.id;return <div key={item.id} className="border-t border-[#d9ad83]/30 py-2"><div className="flex items-center gap-2"><img alt="" src={"data:image/png;base64,"+animalAccessorySprites[index]} className="h-9 w-9 object-contain [image-rendering:pixelated]"/><p>{item.name} · {item.price===0?"Free":item.price+" BC"}</p></div><button className={buttonClass} disabled={!owned&&progress.coins<item.price} onClick={()=>{if(!owned&&pendingAnimalPurchase!==item.id){setPendingAnimalPurchase(item.id);return;}setPendingAnimalPurchase(null);setProgress(p=>{const has=item.price===0||(p.animalAccessories??[]).includes(item.id);if(has)return {...p,animalAccessory:p.animalAccessory===item.id?undefined:item.id};if(p.coins<item.price)return p;return {...p,coins:p.coins-item.price,animalAccessories:[...(p.animalAccessories??[]),item.id],animalAccessory:item.id};});}}>{equipped?"Remove":owned?"Equip":pendingAnimalPurchase===item.id?"Confirm "+item.price+" BC":"Buy & equip"}</button>{!owned&&pendingAnimalPurchase===item.id&&<button className={buttonClass} onClick={()=>setPendingAnimalPurchase(null)}>Cancel</button>}</div>;})}
               </div>
-              <p>Selected: {animalBoutique.find(item=>item.id===progress.animalAccessory)?.name??"None"}</p>
+              <p>Balance: {progress.coins} BC</p><p>Selected: {animalBoutique.find(item=>item.id===progress.animalAccessory)?.name??"None"}</p>{progress.animalAccessory&&animalBoutique.some(item=>item.id===progress.animalAccessory)&&<img alt="Equipped accessory" src={"data:image/png;base64,"+animalAccessorySprites[animalBoutique.findIndex(item=>item.id===progress.animalAccessory)]} className="mx-auto h-12 w-12 object-contain [image-rendering:pixelated]"/>}
             </details>
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Kingdom Milestones</summary>
