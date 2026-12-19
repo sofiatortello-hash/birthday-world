@@ -59,3 +59,21 @@ console.log("Dinosaur Valley catalog checks passed.");
  assert.equal(royal.coins,100);
  assert.equal(a.equippedAnimal(a.equipAnimal(royal,"medal"),true),null);
  console.log("Animal Kingdom treasure and accessory regression checks passed.");
+
+ // Exploration catalog and passport sprite layout.
+ const exploration=new Map();
+ function explorationVisit(n){if(ts.isVariableDeclaration(n)&&["discoveryRegions","explorerMilestones"].includes(n.name.getText(ast)))exploration.set(n.name.getText(ast),n.initializer.getText(ast));ts.forEachChild(n,explorationVisit);}
+ explorationVisit(ast);
+ assert.equal(exploration.size,2);
+ const explorationJs=ts.transpileModule([...exploration].map(([name,value])=>"export const "+name+"="+value+";").join("\n"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+ const e=await import("data:text/javascript;base64,"+Buffer.from(explorationJs).toString("base64"));
+ assert.deepEqual(e.discoveryRegions.map(r=>r.id),["town","forest","mountain","beach","farm","mushroom","forgotten","animal","academy","astral","prehistoric"]);
+ assert.equal(new Set(e.discoveryRegions.map(r=>r.name)).size,11);
+ assert.deepEqual(e.explorerMilestones.map(m=>m.count),[3,6,9,11]);
+ assert.equal(e.explorerMilestones.reduce((sum,m)=>sum+m.reward,0),300);
+ const sheet=ast.getFullText().match(/backgroundImage:"url\(data:image\/png;base64,([A-Za-z0-9+/=]+)\)"/);
+ assert.ok(sheet,"Passport sheet missing");
+ const passportPng=Buffer.from(sheet[1],"base64");
+ assert.equal(passportPng.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+ assert.deepEqual([passportPng.readUInt32BE(16),passportPng.readUInt32BE(20)],[64,48]);
+ console.log("World exploration catalog and passport sprite header checks passed.");
