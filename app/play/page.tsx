@@ -876,6 +876,7 @@ export default function PlayPage() {
     const scalePlace = <T extends Place>(p: T): T => ({ ...p, x: p.x * factor, y: p.y * factor });
     const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : regionalResidents[room]??[]).map(scalePlace);
     const places = (world === "animal" ? kingdomQuestSpots : roomFeatures[room]).map(scalePlace);
+    const placeAvailable = (marker: Place) => { const spot = world === "animal" ? kingdomQuestSpots.find(s=>s.name===marker.name) : undefined; const p=kingdomProgressRef.current; return !spot || (!(p.kingdomFavorCollected ?? []).includes(spot.owner) && !p.friends.includes(spot.owner)); };
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall","academy"].includes(room);
     const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40],[190,350,100,50],[780,340,100,48],[330,455,70,50]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34],[240,340,120,58],[730,345,100,55]],magic:[[110,450,40,20],[850,450,40,20],[235,390,100,48],[755,460,96,44]]};
@@ -1918,16 +1919,17 @@ export default function PlayPage() {
           places.forEach((marker) => {
             const index = world === "animal" ? kingdomQuestSpots.findIndex(s=>s.name===marker.name) : -1;
             const spot = kingdomQuestSpots[index];
-            const visible = () => !spot || (!(kingdomProgressRef.current.kingdomFavorCollected ?? []).includes(spot.owner) && !kingdomProgressRef.current.friends.includes(spot.owner));
+            const visible = () => placeAvailable(marker);
             if (spot && this.textures.exists("kingdom-item-"+index)) {
               const art = this.add.image(marker.x,marker.y-20,"kingdom-item-"+index).setDepth(marker.y).setDisplaySize(40,40);
               art.setVisible(visible());
-              this.events.on("update",()=>art.setVisible(visible()));
+              const glow = this.add.circle(marker.x+15,marker.y-36,2,0xffe5a3).setDepth(marker.y+1);
+              this.events.on("update",(time:number)=>{const show=visible();art.setVisible(show);glow.setVisible(show);if(show){art.y=marker.y-20+Math.sin(time/550+index)*2;glow.setAlpha(0.35+0.3*(1+Math.sin(time/400+index)));}});
             }
-            this.add.text(marker.x, marker.y, marker.name, {
+            const markerLabel = this.add.text(marker.x, marker.y, marker.name, {
               fontSize: "14px", color: "#fff0be", backgroundColor: "#49304a", padding: { x: 7, y: 4 },
             }).setOrigin(0.5).setDepth(4000).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
-              if (dialogueOpen.current) return;
+              if (dialogueOpen.current || !visible()) return;
               if (Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) > 65) {
                 this.destinationNPC = null;
                 this.destinationPlace = marker;
@@ -1936,6 +1938,7 @@ export default function PlayPage() {
                 inspect(marker);
               }
             });
+            if(spot){markerLabel.setVisible(visible());this.events.on("update",()=>{const show=visible();markerLabel.setVisible(show);if(markerLabel.input)markerLabel.input.enabled=show;});}
           });
 
           currentNPCs.forEach((npc) => {
@@ -2228,7 +2231,7 @@ export default function PlayPage() {
               ? nearest.npc
               : undefined;
 
-          const nearbyPlace = places.find((marker) => Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) < 55);
+          const nearbyPlace = places.find((marker) => placeAvailable(marker) && Phaser.Math.Distance.Between(this.player.x, this.player.y, marker.x, marker.y) < 55);
           const hint = nearbyPlace ? `Interact: ${nearbyPlace.name}` : npc
             ? `Talk to ${npc.name}`
             : "";
