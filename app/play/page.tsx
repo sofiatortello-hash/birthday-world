@@ -168,6 +168,18 @@ function customAvatarUrl(c:CustomColors,style=0,outfit=0,accessory=0){
 <path fill="${accessoryColors[accessory]}" d="${avatarAccessories[accessory]??""}"/>
 </svg>`);
 }
+function birthdayDays(birthday:string,today:Date):number|null {
+  const match=/^\d{4}-(\d{2})-(\d{2})$/.exec(birthday);
+  if(!match)return null;
+  const month=Number(match[1]),day=Number(match[2]);
+  const valid=new Date(Date.UTC(2000,month-1,day));
+  if(valid.getUTCMonth()!==month-1||valid.getUTCDate()!==day)return null;
+  const now=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate());
+  let year=today.getFullYear();
+  let target=Date.UTC(year,month-1,day);
+  while(target<now||new Date(target).getUTCMonth()!==month-1){year++;target=Date.UTC(year,month-1,day);}
+  return Math.round((target-now)/86400000);
+}
 type Party = { illustratedSprite?:string; accessory?:number; outfit?:number; hairStyle?:number; customColors?: CustomColors; avatarTone: string; avatar: string; gameId?: string; name: string; birthday: string; guests: NPC[]; guestNames: string[] };
 
 function readParty(): Party | null {
@@ -802,9 +814,12 @@ export default function PlayPage() {
   const [loaded, setLoaded] = useState(false);
   const [party, setParty] = useState<Party | null>(null);
   const saveKey = progressKey(party);
-  const [birthdayYear, setBirthdayYear] = useState<number | null>(null);
+
   const [festivalDate,setFestivalDate]=useState<Date|null>(null);
-  useEffect(()=>{setFestivalDate(new Date());},[]);
+  useEffect(()=>{const refresh=()=>setFestivalDate(new Date());refresh();const timer=window.setInterval(refresh,30000);window.addEventListener("focus",refresh);return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh);};},[]);
+  const birthdayCountdown=party&&festivalDate?birthdayDays(party.birthday,festivalDate):null;
+  const birthdayYear=birthdayCountdown===0&&festivalDate?festivalDate.getFullYear():null;
+  useEffect(()=>{if(birthdayYear===null)setPartyOpen(false);},[birthdayYear]);
   const festivalMonth=festivalDate?festivalDate.getMonth()+1:12;
   const festivalSeason=festivalMonth>=3&&festivalMonth<=5?"spring":festivalMonth>=6&&festivalMonth<=8?"summer":festivalMonth>=9&&festivalMonth<=11?"autumn":"winter";
   const festivalYear=(festivalDate?.getFullYear()??0)-(festivalMonth<=2?1:0);
@@ -880,9 +895,7 @@ export default function PlayPage() {
           renderIllustratedSprite(normalizeAppearance(profile.illustratedAppearance).look).then(sprite=>setParty(current=>current===savedParty?{...current,illustratedSprite:sprite}:current)).catch(error=>console.warn("Illustrated character unavailable; using preset.",error));
         }
       }
-      const today = new Date();
-      const dateSuffix = `-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-      if (savedParty?.birthday.endsWith(dateSuffix)) setBirthdayYear(today.getFullYear());
+
       const saved = localStorage.getItem(progressKey(savedParty));
 
       if (saved) {
@@ -2809,6 +2822,7 @@ function usePotion(item: string) {
         </header>
         <div className="absolute left-3 top-16 z-20 flex flex-wrap items-center gap-2 max-sm:top-14 rounded-lg bg-[#21192e]/90 px-2 py-1 text-xs sm:left-5 sm:top-20"><button onClick={()=>void toggleAudio()} aria-pressed={audioOn} className="rounded border border-[#d9ad83]/50 px-2 py-1">{audioOn?"Sound on":"Sound off"}</button><button className="rounded border border-[#d9ad83]/50 px-2 py-1" onClick={()=>setShowAudio(v=>!v)}>Volume</button>{showAudio&&<div className="grid gap-2"><label>Music {musicVolume}% <input aria-label="Music volume" type="range" min="0" max="100" value={musicVolume} onChange={e=>setMusicVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label><label>Effects {volume}% <input aria-label="Effects volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label></div>}</div>
 
+        {party && birthdayCountdown !== null && birthdayYear === null && <div className="absolute bottom-16 left-3 z-10 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 px-3 py-2 text-xs shadow-lg"><p className="font-bold">Birthday countdown · {birthdayCountdown} {birthdayCountdown===1?"day":"days"}</p><p>{birthdayCountdown<=7?"Your birthday is almost here!":birthdayCountdown<=30?"The celebration is getting closer.":"Explore and enjoy Birthday World!"}</p></div>}
         {party && birthdayYear !== null && (
           <section className="absolute bottom-16 left-3 z-10 max-h-[50dvh] w-[calc(100%-1.5rem)] max-w-sm overflow-auto rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-3 text-sm shadow-lg">
             <p className="font-bold">{birthdayYear !== null ? `Happy birthday, ${party.name}!` : `Welcome, ${party.name}!`}</p>
