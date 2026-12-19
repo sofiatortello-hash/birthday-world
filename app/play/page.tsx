@@ -542,6 +542,7 @@ type Progress = {
   dramaReputation?: number;
   storyDecisions?: Record<string, { endingId: string; prepared: boolean }>;
   birthdayClaimedYear?: number;
+  birthdayPreparations?: Record<string,string[]>;
   lantern?: "found" | "lit";
   cafeShiftDone?: boolean;
   energy?: number;
@@ -825,6 +826,10 @@ export default function PlayPage() {
   const festivalYear=(festivalDate?.getFullYear()??0)-(festivalMonth<=2?1:0);
   const festivalKey=festivalYear+"-"+festivalSeason;
   const festival={spring:{name:"Blossom Festival",place:"Flower Shop",task:"Share a spring bouquet",reward:60},summer:{name:"Ocean Festival",place:"Lake Dock",task:"Celebrate by the water",reward:70},autumn:{name:"Harvest Festival",place:"Produce Stand",task:"Share the harvest",reward:80},winter:{name:"Festival of Lights",place:"Birthday Fair",task:"Light a winter lantern",reward:70}}[festivalSeason];
+  const preparationYear=festivalDate&&birthdayCountdown!==null?String(new Date(festivalDate.getFullYear(),festivalDate.getMonth(),festivalDate.getDate()+birthdayCountdown).getFullYear()):"";
+  const preparationOpen=birthdayCountdown!==null&&birthdayCountdown>=1&&birthdayCountdown<=7;
+  const preparationTasks=[{name:"Lily",task:"Plan the birthday cake",line:"I have a special cake recipe in mind!"},{name:"Oliver",task:"Plan the party decorations",line:"Let's make the town sparkle!"},{name:"Grandma Rose",task:"Plan a birthday wish",line:"Every birthday deserves a little magic."}];
+  const prepared=progress.birthdayPreparations?.[preparationYear]??[];
   const birthdayClaimed = progress.birthdayClaimedYear === birthdayYear;
   const [activeNPC, setActiveNPC] =
     useState<NPC | null>(null);
@@ -2729,6 +2734,7 @@ function usePotion(item: string) {
       ...initialProgress,
       completedEndings: p.completedEndings,
       birthdayClaimedYear: p.birthdayClaimedYear,
+      birthdayPreparations: p.birthdayPreparations,
       animalRoyalFestivalMemory: p.animalRoyalFestivalMemory||p.animalRoyalFestival,
       explorerClaims: p.explorerClaims,
       passportRegions: lifetimeRegions(p),
@@ -2822,7 +2828,7 @@ function usePotion(item: string) {
         </header>
         <div className="absolute left-3 top-16 z-20 flex flex-wrap items-center gap-2 max-sm:top-14 rounded-lg bg-[#21192e]/90 px-2 py-1 text-xs sm:left-5 sm:top-20"><button onClick={()=>void toggleAudio()} aria-pressed={audioOn} className="rounded border border-[#d9ad83]/50 px-2 py-1">{audioOn?"Sound on":"Sound off"}</button><button className="rounded border border-[#d9ad83]/50 px-2 py-1" onClick={()=>setShowAudio(v=>!v)}>Volume</button>{showAudio&&<div className="grid gap-2"><label>Music {musicVolume}% <input aria-label="Music volume" type="range" min="0" max="100" value={musicVolume} onChange={e=>setMusicVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label><label>Effects {volume}% <input aria-label="Effects volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))} className="w-24 accent-[#d9ad83]"/></label></div>}</div>
 
-        {party && birthdayCountdown !== null && birthdayYear === null && <div className="absolute bottom-16 left-3 z-10 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 px-3 py-2 text-xs shadow-lg"><p className="font-bold">Birthday countdown · {birthdayCountdown} {birthdayCountdown===1?"day":"days"}</p><p>{birthdayCountdown<=7?"Your birthday is almost here!":birthdayCountdown<=30?"The celebration is getting closer.":"Explore and enjoy Birthday World!"}</p></div>}
+        {party && birthdayCountdown !== null && birthdayYear === null && <div className="absolute bottom-16 left-3 z-10 rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 px-3 py-2 text-xs shadow-lg"><p className="font-bold">Birthday countdown · {birthdayCountdown} {birthdayCountdown===1?"day":"days"}</p><p>{birthdayCountdown<=7?"Your birthday is almost here!":birthdayCountdown<=30?"The celebration is getting closer.":"Explore and enjoy Birthday World!"}</p>{preparationOpen&&<details className="mt-1 max-w-56"><summary className="cursor-pointer font-bold">Party preparations · {preparationTasks.filter(t=>prepared.includes(t.name)).length}/3</summary>{preparationTasks.map(t=><p key={t.name}>{prepared.includes(t.name)?"✓ ":"○ "}{t.task} · {t.name}</p>)}</details>}</div>}
         {party && birthdayYear !== null && (
           <section className="absolute bottom-16 left-3 z-10 max-h-[50dvh] w-[calc(100%-1.5rem)] max-w-sm overflow-auto rounded-xl border border-[#d9ad83]/45 bg-[#21192e]/95 p-3 text-sm shadow-lg">
             <p className="font-bold">{birthdayYear !== null ? `Happy birthday, ${party.name}!` : `Welcome, ${party.name}!`}</p>
@@ -3358,6 +3364,7 @@ function usePotion(item: string) {
             <div className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
 
               <div className="max-h-full w-full max-w-3xl overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
+                {preparationOpen&&preparationTasks.filter(t=>t.name===activeNPC.name).map(t=><section key={t.name} className="mb-3 rounded-lg border border-[#d9ad83]/50 p-3"><p>{t.line}</p><button className={buttonClass} disabled={prepared.includes(t.name)} onClick={()=>setProgress(p=>{const done=p.birthdayPreparations?.[preparationYear]??[];return done.includes(t.name)?p:{...p,birthdayPreparations:{...p.birthdayPreparations,[preparationYear]:[...done,t.name]}};})}>{prepared.includes(t.name)?"Ready!":t.task}</button></section>)}
 
                 <div className="mb-4 flex items-center gap-4 rounded-xl border border-[#d9ad83]/40 bg-gradient-to-br from-[#48364e] to-[#25243b] p-3">
 
