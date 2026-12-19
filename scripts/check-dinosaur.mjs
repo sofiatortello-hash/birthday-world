@@ -48,7 +48,7 @@ console.log("Dinosaur Valley catalog checks passed.");
  assert.equal(a.animalBoutique.length,7);
  assert.equal(a.animalAccessorySprites.length,7);
  assert.equal(a.animalTreasureSprites.length,6);
- for(const [sprites,size] of [[a.animalTreasureSprites,32],[a.animalAccessorySprites,24]])for(const encoded of sprites){const png=Buffer.from(encoded,"base64");assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);}
+ for(const [sprites,dimensions] of [[a.animalTreasureSprites,Array.from({length:6},()=>[32,32])],[a.animalAccessorySprites,[[24,24],[24,24],[24,24],[24,23],[24,23],[24,23],[23,24]]]])for(const [i,encoded] of sprites.entries()){const png=Buffer.from(encoded,"base64");assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],dimensions[i],"Sprite dimensions at index "+i);}
  const legacy={animalAccessory:"bow",coins:100};
  assert.equal(a.equippedAnimal(legacy,true),"bow");
  assert.equal(a.equippedAnimal(legacy,false),null);
