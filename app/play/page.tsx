@@ -463,6 +463,7 @@ const explorerMilestones = [{count:3,title:"Little Wanderer",reward:30},{count:6
 
 type Progress = {
   discoveredRegions?: string[];
+  passportRegions?: string[];
   explorerClaims?: number[];
   seasonalClaims?: string[];
   archiveRead?: boolean;
@@ -835,6 +836,8 @@ export default function PlayPage() {
     completedEndings,
   } = progress;
   const currentDiscovery = world === "animal" ? "animal" : discoveryRegions.some(r=>r.id===room)?room:"town";
+  const passportRegions = new Set([...(progress.passportRegions??[]),...(progress.discoveredRegions??[])]);
+  const passportCount = discoveryRegions.filter(r=>passportRegions.has(r.id)).length;
   const discoveredCount = discoveryRegions.filter(r=>(progress.discoveredRegions??[]).includes(r.id)).length;
   useEffect(()=>{if(!loaded)return;setProgress(p=>(p.discoveredRegions??[]).includes(currentDiscovery)?p:{...p,discoveredRegions:[...(p.discoveredRegions??[]),currentDiscovery]});},[loaded,currentDiscovery]);
   const equippedOutfit = shopOutfits.find(o=>o.name===progress.equippedOutfit);
@@ -2692,6 +2695,7 @@ function usePotion(item: string) {
       birthdayClaimedYear: p.birthdayClaimedYear,
       animalRoyalFestivalMemory: p.animalRoyalFestivalMemory||p.animalRoyalFestival,
       explorerClaims: p.explorerClaims,
+      passportRegions: Array.from(new Set([...(p.passportRegions??[]),...(p.discoveredRegions??[])])),
     }));
   }
 
@@ -2881,6 +2885,7 @@ function usePotion(item: string) {
           ].map(q=><section key={q.title} className="mb-3 rounded-xl border border-[#d9ad83]/30 bg-[#40354c] p-3"><h3 className="font-bold">{q.title}</h3><p className="text-sm">{q.hint}</p><p>{q.choice?"Completed — "+q.choice:q.count===q.total?"Ready for your decision":q.count+" / "+q.total+" discoveries"}</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#a8d49b]" style={{width:(q.count/q.total*100)+"%"}}/></div></section>)}
           <section className="mb-3 rounded-xl border border-[#d9ad83]/30 bg-[#40354c] p-3"><h3 className="font-bold">World Discovery</h3><p>{discoveredCount} / {discoveryRegions.length} regions visited</p><progress className="my-2 w-full" value={discoveredCount} max={discoveryRegions.length}/><div className="grid gap-1 sm:grid-cols-2">{discoveryRegions.map(r=><button key={r.id} className={buttonClass} onClick={()=>{setShowJournal(false);setMapRegion(r.id);setShowMap(true);}}>{r.name} · {(progress.discoveredRegions??[]).includes(r.id)?"Visited":"Not visited"}</button>)}</div></section>
           <section className="mb-3 rounded-xl border border-[#d9ad83]/30 bg-[#40354c] p-3"><h3 className="font-bold">Explorer Achievements</h3><p className="text-xs">Titles are permanent. Each reward can be claimed once per profile.</p>{explorerMilestones.map(m=>{const claimed=(progress.explorerClaims??[]).includes(m.count);return <div key={m.count} className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#d9ad83]/30 pt-2"><div><p className="font-semibold">{m.title}</p><p className="text-xs">{m.count} regions · {m.reward} BC</p></div><button className={buttonClass} disabled={claimed||discoveredCount<m.count} onClick={()=>setProgress(p=>{if((p.explorerClaims??[]).includes(m.count)||discoveryRegions.filter(r=>(p.discoveredRegions??[]).includes(r.id)).length<m.count)return p;return {...p,coins:p.coins+m.reward,explorerClaims:[...(p.explorerClaims??[]),m.count]};})}>{claimed?"Collected":discoveredCount>=m.count?"Claim reward":"Locked"}</button></div>})}</section>
+          <details className="mb-3 rounded-xl border border-[#d9ad83]/60 bg-[#594337] p-3"><summary className="cursor-pointer font-serif text-lg">Explorer Passport · {passportCount}/{discoveryRegions.length}</summary><div className="mt-3 rounded-lg bg-[#f3dfb5] p-3 text-[#49362d]"><h3 className="text-center font-serif text-xl">Birthday World Passport</h3><p className="text-center text-xs">{Math.round(passportCount/discoveryRegions.length*100)}% of the world discovered · Lifetime collection</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{discoveryRegions.map((r,index)=>{const visited=passportRegions.has(r.id);return <div key={r.id} className={"flex min-h-24 flex-col items-center justify-center rounded-lg border-2 border-dashed p-2 text-center "+(visited?"border-[#92704e] bg-[#e9cfa0]":"border-[#c6b48f] opacity-60")}><span className="font-serif text-2xl" aria-hidden="true">{visited?["✿","♠","◆","≈","☀","♣","⌂","♥","✦","☾","▲"][index]:"?"}</span><p className="text-xs font-bold">{r.name}</p><p className="text-xs">{visited?"Stamped":"Not visited"}</p></div>})}</div><h4 className="mt-3 font-bold">Explorer Titles</h4>{explorerMilestones.filter(m=>(progress.explorerClaims??[]).includes(m.count)).map(m=><p key={m.count} className="text-sm">✦ {m.title}</p>)}{!(progress.explorerClaims??[]).length&&<p className="text-xs">Explore regions and claim achievements to earn titles.</p>}</div></details>
           <h3 className="mb-2 mt-4 font-serif text-lg">Alternative Adventures</h3>
           {[
             {id:"animal",title:"Animal Kingdom",unlocked:form==="cat"||world==="animal",count:kingdomQuestSpots.filter(t=>friends.includes(t.owner)).length,total:kingdomQuestSpots.length,unit:"friendships",hint:progress.animalRoyalFestival?"Royal Festival celebrated.":progress.animalRoyalChest?"Complete all five friendships and visit King Leon.":"Transform into a cat, explore the kingdom and collect its treasures.",extra:animalTreasures.filter(t=>(progress.animalTreasures??[]).includes(t.name)).length+" / "+animalTreasures.length+" treasures"},
