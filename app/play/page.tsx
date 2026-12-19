@@ -90,6 +90,7 @@ function equipAnimal(p:Progress,id:string){const neck=animalNeckIds.includes(id)
 const animalBoutique = [
 {id:"bow",name:"Classic Red Bow",price:0},{id:"bandana",name:"Forest Bandana",price:0},{id:"birthday",name:"Birthday Hat",price:25},{id:"flowers",name:"Flower Crown",price:35},{id:"scarf",name:"Cozy Scarf",price:40},{id:"witch",name:"Witch Hat",price:60},{id:"royal",name:"Royal Crown",price:100}
 ];
+const animalTreasureSprites = ["iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEX+/v76nBQtEw/lXgabNAv85p5YIw2iURNgWR6kpBX9yR7w6s7CPAl5mRL50GF+WENROSJXAAAAEHRSTlMA////////////////////wFCLQwAAAStJREFUeNq1kTFKA0EYhb+ZidksUZJGFEQzbGMXVrawsxDEQ2hg9QSCpRcQGytRrNIELFKIeIA0IhYJIlgFdExhmqATE4mJZtdigzfwb95ffA8e78E/3pWnk0clIhcyQ8cCSCBNpvC6Jbw/QpUa56td03EsIICdjYPvOdxP0QjLSKBywyk8SrhMiOwgpw1Sx/1iFQnMFqQJKEZiNA0SpLQaVLrlZssgwbGpyIefKO8kOebDqlL18Yp/OwmWzu/HqKCcRmiQ0NyLn+o+ehQlhMz5Lgpm7oOJ5TAcrAO4YEASHfftmxrDUZzzNAKk9ltjA4GtsGlSsLwdLq2BjIvXU4YUAPpjt/bSsydJH53a81m3Fr17vdKdRQHiK3PRHi62H5qxRUxK9ojM/034CyRvXpTLeol1AAAAAElFTkSuQmCC","iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEX39/crEBjg2tCeka2zr8ro2beWZ6D2oCRcJRxgL1fEucpoTG11YpTRrKqaVWvabSnul6WfAAAAEHRSTlMA////////////////////wFCLQwAAASlJREFUeNqdkT9Lw2AQh3+XFJIOtvcKtgVFmqAOgiJUd5F8A0FdFF3ETyCOcXWqixBXZwddHe0m+AdEOlVx0KLQvIKQV7R9XdIkHfW233PccTwH/KkIgJEFPAhILHC2Lc69k7NMdpxpr+GkI+LD8G0/3UGLrI93WykQqFXczapMgGk3v9aHwTHwie9P1WPnGUAOgN3kGVoLNpivARPAjyfuxl4vlOooBROAn39rB7XP3g1JIAeY0cEErRTbcHQIGEA3zyju5B24Yf/skeXW/JLrOogPE92XWS3RkwBgAhSpy6krGSoZSyKOrMmhp1AmYoI6xD7s20RFpT7+IODvJaoK5eBIszXXn9jeskYPKeO2JKhUXhVxNKC/Jd5R1ZlvFBiW5sGHEeH/9Qs+6lJePfn33AAAAABJRU5ErkJggg==","iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEX9/v0rEBZpLV7XqBr63avSYZywixnypJuKOHFtVx2vTY6Rah2qSHNPKyv0oWX90l4PcuqqAAAAEHRSTlMA////////////////////wFCLQwAAAU5JREFUeNqtkM8rg3Ecx1/Ps00r9DxfZin5sSVJZOvRjg4oaeTHxaJEonZSLsoc/BNOUrtQlst24+hiJaFYIkVsN/bE1IPZ4/A8kzuf4/vz+fR+vd/wh5FUAOQfoW5c/b33SNEbFcAJgKiavGxvU35epJBuGutLd6i2oLQWzy+G4kKULxzhVKbP2Krxl4XSdOa5NFZodwMOAON9rfnJqbvvdcPm8KZePuOE43rZJcBKg7Z7l7XQBNIwymqiQxVBkJFQG2OjbzGjhB4AGbSz5aPt4lTvxwgucMKJ71GeH608rChwDDImtGw0meQ+UGatIkRkL1FMd3bVRlUASZurT6ez/i5t387iuGbh4JbcTCRgcdRGkwM1ft+cz9NjxS/JD2Y3rgBf1RZ6fqc/yOKrrOqndp/e5KAQm1rI8gAkRZLbriYcCd0WAEFeYOr8z3wDV9pgU0quvqYAAAAASUVORK5CYII=","iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEX19fX3mhgvERjgbBVgHh+eLCWWOWezSBb90VTINjH965KoRGzRZkv9xzBeIkLxpF1dA9u9AAAAEHRSTlMA////////////////////wFCLQwAAAXFJREFUeNqdkTFPU1EcxX/vf28kJtTXVwgYSezldWkMDsCGEquJcbRhVBOJA4NfwIHFj2DiLh+gg34CgYkJS6MhhGB5Bo0dbHr7wPQW5T6GNiZuhLP8Tk5yhpMDF5YZUg0pQW9ohihn8l9Q7r0umn+VOOqMdjntFaLQokBWz6Zu7efdzOSjuXUEyifd6o9CmuqjngEFo7ONelaq3/l11l8bt4Isvy0uP2OEiadBHzS80bIh9GFTOEHImQpC/5UF9E00aWwJ2fpTv0/gQVFyrbzzevde17lW/qfG+3abypHaePCROECDSYDbqk2MZAjfjmcX53c+QyN6H15DYNteL8r0tkhc7XwarL3qswNzSDVpgsCY+fshjoI5asznEbxKlqD0EF4yBgpuqMcu9V+mvttd9dsKnMrK8xDJpmuFuyDIk68TL6yuWIly7yyKIA0XWntXEudyh0HmBMSAaQ7OMWg48A2IOgBYAojxyeCMmCaX0DnmcH2lyIExTQAAAABJRU5ErkJggg==","iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEX9/f0vEBj3mRjbZhJeHhiYMRv92VizSBD9yzP97pSTPGunRm/5rUrKOSpwMVfJaEo1ZCCqAAAAEHRSTlMA////////////////////wFCLQwAAAZNJREFUeNqVkb1uE0EUhb+ZWUggIvHkRyDLwutEiqjMxgQqilgIQYkEDVVAPAA8AEiUUCDxBvw0NCDZ6RJF9BQW4AKLKJHXQsIOkJ1ZEHghrIdiF3pOc67OLe53dCFXIXeZmRBaZJOX2bG08mP3X6Dhpy6UfoEBBeJqibVn48OaXAkTJIg3PL1DqA5XGtdAwZx34tXRrenowv753W7iQTrRcnVS8SK7BzMj4HozAmRqBcxUFaThArD3Ggkoemp2eYowJ40Dgon5dlmXxQpISOkt9DbP6tb36EnepfrSrp7sYvwRKGCr9u6mJw+eCbcHGXoxGh/7VHz/eXtymCBBByynAae8faVBIR7EJed3+oea6srpViIQNYNYbWIuNQpix0rQ/v27jbjM83tuEiSuGxwgVF/d74o9Z/HA31gfLsUO0Xl8CyS0F72Ho8h8c8UbfobevW1my1P1JHobgkBMH9ftehRXvuzNVR9ZCZeXXGDAqA+LMSiEGjvysW8vdgbF/sBkYCZ/4zw7VoDG2SzQ/F39l/4A8IaRRYWaNXYAAAAASUVORK5CYII=","iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEX+/v4tEBf5oxpeHSKhKCvVNTDhZBiNOFX83GD9xjZwK0SuTRfzq0/V0dPUvZ788JeYg80lAAAAEHRSTlMA////////////////////wFCLQwAAAWRJREFUeNqNUc1KAlEU/u6dKUoYvNfGVkUThJsipNqE0I8KUZv0BaJXqEcI3PQMta1Fi9y3cGhTFEIEpkFBpNJGZ+5k5ZCjt4UzQtCisziLj+/vcIC/hvBgARQA0dOTgJ7izAdYlyyBZEkm7gN0KqyyqO3dBxIgb0MKE3eBB7WgSUZJwGiyeczEPUMzg1ie0g/42DobxFLRVSO9dwIABCDRFdGtJ6qEXQhAAcgW7161y2+zMvwCKEDU+DD3lq/lK6OWCwp4JhOnKZ5poNj3gKIRHrFsW2/4KT2nMr6jZlkRABQACA+V8l/yeNX1ARJykovV5GHb9SUytk/OMNzigYRuWqyqtFRXAFABcGo2e8budoz1m2L0U25UnMhzouD2e0QyDzfGSKiNuuhLpPqdE955+lb4Kc6cOOpI8iQGxR7pmrZwadmufwt4rlSueXYheAPExEmtAxlHwADItNOzf72X49/zA4O/fG5IhAxDAAAAAElFTkSuQmCC"];
 const animalTreasures = [
 {name:"Amber Paw",x:240,y:360,reward:20,clue:"Search the western path."},
 {name:"Silver Feather",x:710,y:330,reward:25,clue:"Explore the eastern path."},
@@ -966,6 +967,7 @@ export default function PlayPage() {
 
         preload() {
           if(form === "cat") animalAccessorySprites.forEach((data,i)=>this.load.image("animal-accessory-"+i,"data:image/png;base64,"+data));
+          if (world === "animal") animalTreasureSprites.forEach((data,i)=>this.load.image("animal-treasure-"+i,"data:image/png;base64,"+data));
           if (world === "animal") kingdomSpriteData.forEach((data,i)=>this.load.image("kingdom-item-"+i,"data:image/png;base64,"+data));
           this.load.image(
             "map",
@@ -1952,6 +1954,14 @@ export default function PlayPage() {
             const index = world === "animal" ? kingdomQuestSpots.findIndex(s=>s.name===marker.name) : -1;
             const spot = kingdomQuestSpots[index];
             const visible = () => placeAvailable(marker);
+            if(world==="animal"){
+              const chest=marker.name==="Royal Treasure Chest";
+              const treasureIndex=animalTreasures.findIndex(t=>t.name===marker.name);
+              if(chest||treasureIndex>=0){
+                const art=this.add.image(marker.x,marker.y-24,"animal-treasure-"+(chest?3:treasureIndex)).setDepth(marker.y).setDisplaySize(chest?56:40,chest?56:40);
+                this.events.on("update",(time:number)=>{art.setVisible(visible());if(chest){const key="animal-treasure-"+(kingdomProgressRef.current.animalRoyalChest?4:3);if(art.texture.key!==key){art.setTexture(key).setDisplaySize(56,56);}}else art.y=marker.y-24+Math.sin(time/550+treasureIndex)*2;});
+              }
+            }
             if (spot && this.textures.exists("kingdom-item-"+index)) {
               const art = this.add.image(marker.x,marker.y-20,"kingdom-item-"+index).setDepth(marker.y).setDisplaySize(40,40);
               art.setVisible(visible());
@@ -2989,7 +2999,7 @@ function usePotion(item: string) {
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Secret Treasures ({animalTreasures.filter(t=>(progress.animalTreasures??[]).includes(t.name)).length}/3)</summary>
               {animalTreasures.map(t=><p key={t.name}>{(progress.animalTreasures??[]).includes(t.name)?t.name+" — Collected":t.clue}</p>)}
-              <p>{progress.animalRoyalChest?"Royal Treasure Medal earned":"Find all three treasures, then visit the Royal Treasure Chest."}</p>
+              <p>{progress.animalRoyalChest?"Royal Treasure Medal earned":"Find all three treasures, then visit the Royal Treasure Chest."}</p>{progress.animalRoyalChest&&<img alt="Royal Treasure Medal" src={"data:image/png;base64,"+animalTreasureSprites[5]} className="h-12 w-12 [image-rendering:pixelated]"/>}
             </details>
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Side Quest Board</summary>
