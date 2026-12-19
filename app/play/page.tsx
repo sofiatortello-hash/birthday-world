@@ -819,6 +819,9 @@ export default function PlayPage() {
   const [festivalDate,setFestivalDate]=useState<Date|null>(null);
   useEffect(()=>{const refresh=()=>setFestivalDate(new Date());refresh();const timer=window.setInterval(refresh,30000);window.addEventListener("focus",refresh);return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh);};},[]);
   const birthdayCountdown=party&&festivalDate?birthdayDays(party.birthday,festivalDate):null;
+  const birthdayDecorationStage=birthdayCountdown===null?0:birthdayCountdown===0?3:birthdayCountdown<=3?2:birthdayCountdown<=7?1:0;
+  const birthdayDecorationRef=useRef(birthdayDecorationStage);
+  useEffect(()=>{birthdayDecorationRef.current=birthdayDecorationStage;},[birthdayDecorationStage]);
   const birthdayYear=birthdayCountdown===0&&festivalDate?festivalDate.getFullYear():null;
   useEffect(()=>{if(birthdayYear===null)setPartyOpen(false);},[birthdayYear]);
   const festivalMonth=festivalDate?festivalDate.getMonth()+1:12;
@@ -2016,6 +2019,19 @@ export default function PlayPage() {
             festival.setVisible(!!kingdomProgressRef.current.animalRoyalFestival);
             let celebrated=!!kingdomProgressRef.current.animalRoyalFestival;
             this.events.on("update",()=>{const active=!!kingdomProgressRef.current.animalRoyalFestival;festival.setVisible(active);if(active&&!celebrated){for(let i=0;i<24;i++){const confetti=this.add.rectangle(cx+(i%8-4)*22,cy-20-Math.floor(i/8)*15,5,7,colors[i%4]).setDepth(3999);this.tweens.add({targets:confetti,y:cy+100,x:confetti.x+(i%2?30:-30),angle:180,alpha:0,duration:1000+i*25,onComplete:()=>confetti.destroy()});}}celebrated=active;});
+          }
+          if(world==="town"&&room==="town"){
+            const colors=[0xe6b75f,0xd989a0,0x92c5a1,0xb6a0dc];
+            const cx=mapWidth*.5,cy=mapHeight*.22;
+            const flags=this.add.graphics().setDepth(3998);
+            flags.lineStyle(2,0x775044);flags.beginPath();flags.moveTo(cx-100,cy);flags.lineTo(cx,cy+12);flags.lineTo(cx+100,cy);flags.strokePath();
+            for(let i=0;i<10;i++){const x=cx-95+i*20,y=cy+12*(1-Math.abs(x-cx)/100);flags.fillStyle(colors[i%4]);flags.fillTriangle(x,y,x+12,y,x+6,y+14);}
+            const balloons=this.add.graphics().setDepth(3998);
+            for(const side of [-1,1])for(let i=0;i<3;i++){const x=cx+side*(110+i*12),y=cy+30-i*12;balloons.lineStyle(1,0xcbb89a);balloons.lineBetween(x,y+7,cx+side*120,cy+60);balloons.fillStyle(colors[(i+(side===1?1:0))%4]);balloons.fillRect(x-5,y-7,10,14);balloons.fillRect(x-7,y-4,14,8);balloons.fillStyle(0xffeed4,.7);balloons.fillRect(x-4,y-5,2,4);}
+            const stars=this.add.graphics().setDepth(3999);
+            for(let i=0;i<12;i++){const x=cx-95+i*17,y=cy-12-(i%3)*9;stars.fillStyle(0xffdc83);stars.fillRect(x-1,y-4,3,9);stars.fillRect(x-4,y-1,9,3);}
+            const refresh=()=>{const stage=birthdayDecorationRef.current;flags.setVisible(stage>=1);balloons.setVisible(stage>=2);stars.setVisible(stage>=3);};
+            refresh();this.events.on("update",refresh);
           }
           places.forEach((marker) => {
             const index = world === "animal" ? kingdomQuestSpots.findIndex(s=>s.name===marker.name) : -1;
