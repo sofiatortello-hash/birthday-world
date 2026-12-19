@@ -77,3 +77,34 @@ console.log("Dinosaur Valley catalog checks passed.");
  assert.equal(passportPng.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
  assert.deepEqual([passportPng.readUInt32BE(16),passportPng.readUInt32BE(20)],[64,48]);
  console.log("World exploration catalog and passport sprite header checks passed.");
+
+ // Exercise the actual production helpers, not a duplicate implementation.
+ const passportHelpers=new Map();
+ function passportVisit(n){if(ts.isFunctionDeclaration(n)&&n.name&&["lifetimeRegions","claimExplorer"].includes(n.name.getText(ast)))passportHelpers.set(n.name.getText(ast),n.getText(ast));ts.forEachChild(n,passportVisit);}
+ passportVisit(ast);
+ assert.equal(passportHelpers.size,2);
+ const passportJs=ts.transpileModule([...exploration].map(([name,value])=>"const "+name+"="+value+";").concat([...passportHelpers.values()].map(v=>"export "+v)).join("\n"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+ const h=await import("data:text/javascript;base64,"+Buffer.from(passportJs).toString("base64"));
+ const legacySave={coins:100};
+ assert.deepEqual(h.lifetimeRegions(legacySave),[]);
+ assert.equal(h.claimExplorer(legacySave,3),legacySave);
+ const first={coins:100,discoveredRegions:["town","forest","mountain","town","unknown"]};
+ assert.deepEqual(h.lifetimeRegions(first),["town","forest","mountain"]);
+ const earned=h.claimExplorer(first,3);
+ assert.equal(earned.coins,130);
+ assert.deepEqual(earned.explorerClaims,[3]);
+ assert.equal(h.claimExplorer(earned,3),earned);
+ const restarted={coins:100,passportRegions:h.lifetimeRegions(earned),explorerClaims:earned.explorerClaims,discoveredRegions:["town","beach","farm","mushroom"]};
+ assert.equal(h.lifetimeRegions(restarted).length,6);
+ assert.equal(h.claimExplorer(restarted,3),restarted);
+ assert.equal(h.claimExplorer(restarted,9),restarted);
+ assert.equal(h.claimExplorer(restarted,4),restarted);
+ const second=h.claimExplorer(restarted,6);
+ assert.equal(second.coins,160);
+ assert.deepEqual(second.explorerClaims,[3,6]);
+ let full={coins:0,passportRegions:e.discoveryRegions.map(r=>r.id)};
+ for(const m of e.explorerMilestones)full=h.claimExplorer(full,m.count);
+ assert.equal(full.coins,300);
+ for(const m of e.explorerMilestones)assert.equal(h.claimExplorer(full,m.count),full);
+ assert.deepEqual(h.lifetimeRegions(JSON.parse(JSON.stringify(full))),h.lifetimeRegions(full));
+ console.log("Passport lifetime progress and reward idempotency checks passed.");
