@@ -17,3 +17,19 @@ for(const item of [...c.sanctuaryUpgrades,...c.prehistoricShop])assert.ok(Number
 assert.equal(c.dinosaurQuests.reduce((n,q)=>n+q.reward,0),450);
 assert.equal(c.sanctuaryUpgrades.reduce((n,u)=>n+u.price,0),425);
 console.log("Dinosaur Valley catalog checks passed.");
+
+ // Animal Kingdom catalog and embedded PNG integrity checks.
+ const animalDeclarations=new Map();
+ function animalVisit(n){if(ts.isVariableDeclaration(n)&&["kingdomQuestSpots","kingdomFavors","kingdomSpriteData"].includes(n.name.getText(ast)))animalDeclarations.set(n.name.getText(ast),n.initializer.getText(ast));ts.forEachChild(n,animalVisit);}
+ animalVisit(ast);
+ assert.equal(animalDeclarations.size,3);
+ const animalJs=ts.transpileModule([...animalDeclarations].map(([name,value])=>"export const "+name+"="+value+";").join("\n"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+ const animal=await import("data:text/javascript;base64,"+Buffer.from(animalJs).toString("base64"));
+ const owners=["Mina","Bruno","Pipo","Nora","Milo"];
+ assert.deepEqual(animal.kingdomQuestSpots.map(s=>s.owner),owners);
+ assert.deepEqual(Object.keys(animal.kingdomFavors),owners);
+ assert.equal(new Set(animal.kingdomQuestSpots.map(s=>s.name)).size,5);
+ assert.equal(animal.kingdomSpriteData.length,5);
+ for(const spot of animal.kingdomQuestSpots){assert.ok(Number.isFinite(spot.x)&&Number.isFinite(spot.y));const q=animal.kingdomFavors[spot.owner];assert.equal(q.choices.length,2);assert.ok([0,1].includes(q.answer));assert.ok(q.title&&q.success);}
+ for(const encoded of animal.kingdomSpriteData){const png=Buffer.from(encoded,"base64");assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),32);assert.equal(png.readUInt32BE(20),32);}
+ console.log("Animal Kingdom catalog and sprite header checks passed.");
