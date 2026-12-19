@@ -543,6 +543,7 @@ type Progress = {
   storyDecisions?: Record<string, { endingId: string; prepared: boolean }>;
   birthdayClaimedYear?: number;
   birthdayPreparations?: Record<string,string[]>;
+  birthdayKeepsakes?: Record<string,string[]>;
   lantern?: "found" | "lit";
   cafeShiftDone?: boolean;
   energy?: number;
@@ -833,6 +834,7 @@ export default function PlayPage() {
   const preparationOpen=birthdayCountdown!==null&&birthdayCountdown>=1&&birthdayCountdown<=7;
   const preparationTasks=[{name:"Lily",task:"Plan the birthday cake",line:"I have a special cake recipe in mind!"},{name:"Oliver",task:"Plan the party decorations",line:"Let's make the town sparkle!"},{name:"Grandma Rose",task:"Plan a birthday wish",line:"Every birthday deserves a little magic."}];
   const prepared=progress.birthdayPreparations?.[preparationYear]??[];
+  const birthdayGifts=[{name:"Lily",gift:"Birthday Recipe Card",line:"A little recipe to remember your special day."},{name:"Oliver",gift:"Handmade Party Lantern",line:"May your next adventure shine brightly!"},{name:"Grandma Rose",gift:"Lucky Birthday Charm",line:"Keep a little birthday magic with you."}];
   const birthdayClaimed = progress.birthdayClaimedYear === birthdayYear;
   const [activeNPC, setActiveNPC] =
     useState<NPC | null>(null);
@@ -2751,6 +2753,7 @@ function usePotion(item: string) {
       completedEndings: p.completedEndings,
       birthdayClaimedYear: p.birthdayClaimedYear,
       birthdayPreparations: p.birthdayPreparations,
+      birthdayKeepsakes: p.birthdayKeepsakes,
       animalRoyalFestivalMemory: p.animalRoyalFestivalMemory||p.animalRoyalFestival,
       explorerClaims: p.explorerClaims,
       passportRegions: lifetimeRegions(p),
@@ -3039,6 +3042,7 @@ function usePotion(item: string) {
 
             {(progress.animalRoyalFestivalMemory||progress.animalRoyalFestival)&&<div className="mb-4 rounded-xl border border-[#e5bd83] bg-[#49354b] p-3"><h3 className="font-bold">Royal Festival Memory</h3><p>King Leon honored your friendship and courage in the Animal Kingdom.</p></div>}
             {(progress.explorerClaims??[]).length>0&&<section className="mb-4 rounded-xl border border-[#d9ad83]/40 p-3"><h3 className="font-bold">Explorer Titles</h3>{explorerMilestones.filter(m=>(progress.explorerClaims??[]).includes(m.count)).map(m=><p key={m.count}>✦ {m.title}</p>)}</section>}
+            {Object.keys(progress.birthdayKeepsakes??{}).length>0&&<section className="mb-4 rounded-xl border border-[#d9ad83]/40 p-3"><h3 className="font-bold">Birthday Keepsakes</h3>{Object.entries(progress.birthdayKeepsakes??{}).sort(([a],[b])=>b.localeCompare(a)).map(([year,items])=><div key={year} className="mt-2"><p className="font-semibold">{year}</p>{items.map(item=><p key={item}>✦ {item}</p>)}</div>)}</section>}
             <div className="grid gap-3 sm:grid-cols-3">
 
               {allEndings.map((ending) => {
@@ -3380,6 +3384,7 @@ function usePotion(item: string) {
             <div className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
 
               <div className="max-h-full w-full max-w-3xl overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
+                {birthdayYear!==null&&birthdayGifts.filter(g=>g.name===activeNPC.name).map(g=>{const received=(progress.birthdayKeepsakes?.[String(birthdayYear)]??[]).includes(g.gift);return <section key={g.gift} className="mb-3 rounded-lg border border-[#e5bd83] bg-[#49354b] p-3"><p className="font-bold">Happy birthday!</p><p>{g.line}</p><button className={buttonClass} disabled={received} onClick={()=>{if(!party||birthdayDays(party.birthday,new Date())!==0)return;setProgress(p=>{const year=String(birthdayYear),items=p.birthdayKeepsakes?.[year]??[];return items.includes(g.gift)?p:{...p,birthdayKeepsakes:{...p.birthdayKeepsakes,[year]:[...items,g.gift]}};});}}>{received?"Gift received":"Accept "+g.gift}</button></section>;})}
                 {preparationOpen&&preparationTasks.filter(t=>t.name===activeNPC.name).map(t=><section key={t.name} className="mb-3 rounded-lg border border-[#d9ad83]/50 p-3"><p>{t.line}</p><button className={buttonClass} disabled={prepared.includes(t.name)} onClick={()=>setProgress(p=>{const done=p.birthdayPreparations?.[preparationYear]??[];return done.includes(t.name)?p:{...p,birthdayPreparations:{...p.birthdayPreparations,[preparationYear]:[...done,t.name]}};})}>{prepared.includes(t.name)?"Ready!":t.task}</button></section>)}
 
                 <div className="mb-4 flex items-center gap-4 rounded-xl border border-[#d9ad83]/40 bg-gradient-to-br from-[#48364e] to-[#25243b] p-3">
