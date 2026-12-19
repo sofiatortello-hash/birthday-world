@@ -1952,6 +1952,17 @@ export default function PlayPage() {
             tone(740,.16,.06,"triangle");
             setPlace(marker);
           };
+          if(world==="animal"){
+            const festival=this.add.graphics().setDepth(3998);
+            const colors=[0xe6b75f,0xd989a0,0x92c5a1,0xb6a0dc];
+            const cx=mapWidth*.5,cy=mapHeight*.29;
+            festival.lineStyle(2,0x775044);festival.beginPath();festival.moveTo(cx-110,cy);festival.lineTo(cx,cy+15);festival.lineTo(cx+110,cy);festival.strokePath();
+            for(let i=0;i<12;i++){const x=cx-105+i*19,y=cy+15*(1-Math.abs(x-cx)/110);festival.fillStyle(colors[i%4]);festival.fillTriangle(x,y,x+13,y,x+6,y+17);}
+            for(const x of [cx-115,cx+115]){festival.fillStyle(0x78513d);festival.fillRect(x-7,cy+25,14,20);festival.fillStyle(0xffdc83);festival.fillRect(x-4,cy+28,8,14);}
+            festival.setVisible(!!kingdomProgressRef.current.animalRoyalFestival);
+            let celebrated=!!kingdomProgressRef.current.animalRoyalFestival;
+            this.events.on("update",()=>{const active=!!kingdomProgressRef.current.animalRoyalFestival;festival.setVisible(active);if(active&&!celebrated){for(let i=0;i<24;i++){const confetti=this.add.rectangle(cx+(i%8-4)*22,cy-20-Math.floor(i/8)*15,5,7,colors[i%4]).setDepth(3999);this.tweens.add({targets:confetti,y:cy+100,x:confetti.x+(i%2?30:-30),angle:180,alpha:0,duration:1000+i*25,onComplete:()=>confetti.destroy()});}}celebrated=active;});
+          }
           places.forEach((marker) => {
             const index = world === "animal" ? kingdomQuestSpots.findIndex(s=>s.name===marker.name) : -1;
             const spot = kingdomQuestSpots[index];
@@ -3607,6 +3618,7 @@ function usePotion(item: string) {
                   )}
 
                   {world==="animal"&&activeNPC.name==="King Leon"&&<div className="grid gap-2 rounded-xl border border-[#e5bd83] bg-[#49354b] p-3"><p className="font-bold">Royal Festival</p><p>{progress.animalRoyalFestival?"Your kindness will always be remembered in our kingdom.":"Bring our five friends together and recover the royal treasures. Then we shall celebrate your kindness!"}</p><button className={optionClass} disabled={progress.animalRoyalFestival||!progress.animalRoyalChest||!kingdomQuestSpots.every(t=>friends.includes(t.owner))} onClick={()=>{setProgress(p=>p.animalRoyalFestival||!p.animalRoyalChest||!kingdomQuestSpots.every(t=>p.friends.includes(t.owner))?p:{...p,animalRoyalFestival:true,coins:p.coins+75});setMessage("King Leon: Today we celebrate you, our royal friend!");tone(880,.2,.08,"triangle");setKingdomNotice("Royal Festival · +75 BC");}}>{progress.animalRoyalFestival?"Celebrated":"Begin royal ceremony (+75 BC)"}</button></div>}
+                  {world==="animal"&&progress.animalRoyalFestival&&kingdomFavors[activeNPC.name]&&<p className="rounded-lg border border-[#e5bd83] p-2">{({Mina:"I baked a little cake for our royal friend!",Bruno:"The whole forest is celebrating your kindness.",Pipo:"Look at all those colorful flags!",Nora:"May the stars remember this joyful day.",Milo:"Three cheers for our wonderful friend!"} as Record<string,string>)[activeNPC.name]}</p>}
                   {world === "animal" && kingdomFavors[activeNPC.name] && (() => {
                     const name = activeNPC.name;
                     const favor = kingdomFavors[name];
