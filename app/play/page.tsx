@@ -2968,6 +2968,14 @@ function usePotion(item: string) {
 
             Animal friendships: {friends.length}/5
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
+              <summary className="cursor-pointer font-bold">Animal Wardrobe</summary>
+              <p className="my-1">{animalBoutique.filter(item=>item.price===0||(progress.animalAccessories??[]).includes(item.id)).length}/{animalBoutique.length} available</p>
+              <div className="grid max-h-48 grid-cols-2 gap-1 overflow-y-auto">
+              {animalBoutique.map((item,index)=>{if(item.price!==0&&!(progress.animalAccessories??[]).includes(item.id))return null;const equipped=progress.animalAccessory===item.id;return <button key={item.id} aria-pressed={equipped} className={buttonClass} onClick={()=>setProgress(p=>({...p,animalAccessory:p.animalAccessory===item.id?undefined:item.id}))}><img alt="" src={"data:image/png;base64,"+animalAccessorySprites[index]} className="mx-auto h-8 w-8 object-contain [image-rendering:pixelated]"/><span>{item.name}</span><span className="block">{equipped?"Equipped":"Equip"}</span></button>;})}
+              </div>
+              <button className={buttonClass} disabled={!progress.animalAccessory} onClick={()=>setProgress(p=>({...p,animalAccessory:undefined}))}>Remove accessory</button>
+            </details>
+            <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Animal Boutique</summary>
               <div className="max-h-48 overflow-y-auto">
               {animalBoutique.map((item,index)=>{const owned=item.price===0||(progress.animalAccessories??[]).includes(item.id);const equipped=progress.animalAccessory===item.id;return <div key={item.id} className="border-t border-[#d9ad83]/30 py-2"><div className="flex items-center gap-2"><img alt="" src={"data:image/png;base64,"+animalAccessorySprites[index]} className="h-9 w-9 object-contain [image-rendering:pixelated]"/><p>{item.name} · {item.price===0?"Free":item.price+" BC"}</p></div><button className={buttonClass} disabled={!owned&&progress.coins<item.price} onClick={()=>{if(!owned&&pendingAnimalPurchase!==item.id){setPendingAnimalPurchase(item.id);return;}setPendingAnimalPurchase(null);setProgress(p=>{const has=item.price===0||(p.animalAccessories??[]).includes(item.id);if(has)return {...p,animalAccessory:p.animalAccessory===item.id?undefined:item.id};if(p.coins<item.price)return p;return {...p,coins:p.coins-item.price,animalAccessories:[...(p.animalAccessories??[]),item.id],animalAccessory:item.id};});}}>{equipped?"Remove":owned?"Equip":pendingAnimalPurchase===item.id?"Confirm "+item.price+" BC":"Buy & equip"}</button>{!owned&&pendingAnimalPurchase===item.id&&<button className={buttonClass} onClick={()=>setPendingAnimalPurchase(null)}>Cancel</button>}</div>;})}
