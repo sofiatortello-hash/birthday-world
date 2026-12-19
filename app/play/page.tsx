@@ -457,7 +457,10 @@ const storyTasks: Record<string, [contact: string, action: string, result: strin
   ]
 };
 
+const discoveryRegions = [{id:"town",name:"Birthday Town"},{id:"forest",name:"Lantern Woods"},{id:"mountain",name:"Crystal Mountain"},{id:"beach",name:"Secret Beach"},{id:"farm",name:"Birthday Farm"},{id:"mushroom",name:"Mushroom Forest"},{id:"forgotten",name:"Lost Village"},{id:"animal",name:"Animal Kingdom"},{id:"academy",name:"Astral Academy"},{id:"astral",name:"Astral Kingdom"},{id:"prehistoric",name:"Dinosaur Valley"}];
+
 type Progress = {
+  discoveredRegions?: string[];
   seasonalClaims?: string[];
   archiveRead?: boolean;
   beachShells?: string[];
@@ -828,6 +831,9 @@ export default function PlayPage() {
     secretUnlocked,
     completedEndings,
   } = progress;
+  const currentDiscovery = world === "animal" ? "animal" : discoveryRegions.some(r=>r.id===room)?room:"town";
+  const discoveredCount = discoveryRegions.filter(r=>(progress.discoveredRegions??[]).includes(r.id)).length;
+  useEffect(()=>{if(!loaded)return;setProgress(p=>(p.discoveredRegions??[]).includes(currentDiscovery)?p:{...p,discoveredRegions:[...(p.discoveredRegions??[]),currentDiscovery]});},[loaded,currentDiscovery]);
   const equippedOutfit = shopOutfits.find(o=>o.name===progress.equippedOutfit);
   const accessoryRef = useRef(progress.accessory);
   const farmPlantRef=useRef(progress.farmPlantedAt);
@@ -2854,8 +2860,9 @@ function usePotion(item: string) {
             <g stroke="#d1b58a" strokeWidth="4" fill="none" strokeLinecap="round"><path d="M170 145L170 75L260 40M170 145L65 205M170 145L260 220M170 75L65 40L65 105M170 145L170 245M170 145L275 115L275 165M170 145L65 310"/></g>
             {[
               {id:"town",x:170,y:145,label:"Town"},{id:"forest",x:170,y:75,label:"Woods"},{id:"mountain",x:260,y:40,label:"Mountain"},{id:"beach",x:65,y:205,label:"Beach"},{id:"farm",x:260,y:220,label:"Farm"},{id:"mushroom",x:65,y:40,label:"Mushrooms"},{id:"forgotten",x:65,y:105,label:"Lost Village"},{id:"animal",x:170,y:245,label:"Animal Realm"},{id:"academy",x:275,y:115,label:"Academy"},{id:"astral",x:275,y:165,label:"Astral Realm"},{id:"prehistoric",x:65,y:310,label:"Dinosaur Valley"}
-            ].map(n=><g key={n.id}><circle cx={n.x} cy={n.y} r={mapRegion===n.id?15:11} fill={n.id==="forgotten"&&!progress.mushroomChoice?"#797980":"#c4a77d"} stroke={(world==="animal"? "animal":room)===n.id?"#e9f7a3":"#ead9bd"} strokeWidth="3"/><text x={n.x} y={n.y+26} textAnchor="middle" fontSize="10" fill="#fff1d5">{n.label}</text></g>)}
+            ].map(n=><g key={n.id}><circle cx={n.x} cy={n.y} r={mapRegion===n.id?15:11} fill={n.id==="forgotten"&&!progress.mushroomChoice?"#797980":"#c4a77d"} stroke={currentDiscovery===n.id?"#e9f7a3":(progress.discoveredRegions??[]).includes(n.id)?"#a8d49b":"#ead9bd"} strokeWidth="3"/><text x={n.x} y={n.y+26} textAnchor="middle" fontSize="10" fill="#fff1d5">{n.label}</text></g>)}
           </svg>
+          <p className="mt-2 text-xs">Regions discovered: {discoveredCount}/{discoveryRegions.length} · Green outline: visited · Bright outline: current region</p>
           <div className="my-3 flex flex-wrap gap-2">{["town","forest","mountain","beach","farm","mushroom","forgotten","animal","academy","astral","prehistoric"].map(id=><button key={id} className={buttonClass} aria-pressed={mapRegion===id} onClick={()=>setMapRegion(id)}>{({forgotten:"Lost Village",animal:"Animal Kingdom",academy:"Astral Academy",astral:"Astral Kingdom",prehistoric:"Dinosaur Valley"} as Record<string,string>)[id]??id}</button>)}</div>
           <div className="rounded-xl bg-[#40354c] p-3"><p className="font-bold capitalize">{({forgotten:"Lost Village",animal:"Animal Kingdom",academy:"Astral Academy",astral:"Astral Kingdom",prehistoric:"Dinosaur Valley"} as Record<string,string>)[mapRegion]??mapRegion}</p><p>{({town:"Explore the village and its shops.",forest:"Enter from Forest Trail in town.",mountain:"Follow the mountain trail at the forest sign.",beach:"Follow the coastal path at Lake Dock.",farm:"Visit from Birthday Market.",mushroom:"Follow the glowing trail at the forest sign.",forgotten:progress.mushroomChoice?"Enter through the Fairy Ring.":"Locked: complete the Fairy Ring quest.",animal:form==="cat"?"Find the secret kingdom entrance in animal form.":"Transform into a cat to enter the secret kingdom.",academy:(progress.friendshipMemories??[]).includes("anime-training")?"Enter through the Story Archive in the library.":"Locked: complete anime training first.",astral:["fire","water","nature","light","ice","shadow"].every(id=>(progress.friendshipMemories??[]).includes("guardian-victory:"+id))?"Open the portal at the Star Observatory.":"Locked: defeat all six elemental guardians.",prehistoric:progress.archiveRead?"Follow the ancient fossil map at the Story Archive.":"Locked: read the Story Archive first."} as Record<string,string>)[mapRegion]??"Return to town to explore the surrounding regions."}</p></div>
           </div>}
@@ -2868,6 +2875,7 @@ function usePotion(item: string) {
             {title:"The Forgotten Fairy Ring",hint:"Follow the glowing mushroom trail.",count:progress.mushroomFinds?.length??0,total:2,choice:progress.mushroomChoice},
             {title:"The Birthday That Never Happened",hint:"Complete the fairy ring to unlock the forgotten road.",count:progress.forgottenClues?.length??0,total:2,choice:progress.forgottenChoice}
           ].map(q=><section key={q.title} className="mb-3 rounded-xl border border-[#d9ad83]/30 bg-[#40354c] p-3"><h3 className="font-bold">{q.title}</h3><p className="text-sm">{q.hint}</p><p>{q.choice?"Completed — "+q.choice:q.count===q.total?"Ready for your decision":q.count+" / "+q.total+" discoveries"}</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#a8d49b]" style={{width:(q.count/q.total*100)+"%"}}/></div></section>)}
+          <section className="mb-3 rounded-xl border border-[#d9ad83]/30 bg-[#40354c] p-3"><h3 className="font-bold">World Discovery</h3><p>{discoveredCount} / {discoveryRegions.length} regions visited</p><progress className="my-2 w-full" value={discoveredCount} max={discoveryRegions.length}/><div className="grid gap-1 sm:grid-cols-2">{discoveryRegions.map(r=><button key={r.id} className={buttonClass} onClick={()=>{setShowJournal(false);setMapRegion(r.id);setShowMap(true);}}>{r.name} · {(progress.discoveredRegions??[]).includes(r.id)?"Visited":"Not visited"}</button>)}</div></section>
           <h3 className="mb-2 mt-4 font-serif text-lg">Alternative Adventures</h3>
           {[
             {id:"animal",title:"Animal Kingdom",unlocked:form==="cat"||world==="animal",count:kingdomQuestSpots.filter(t=>friends.includes(t.owner)).length,total:kingdomQuestSpots.length,unit:"friendships",hint:progress.animalRoyalFestival?"Royal Festival celebrated.":progress.animalRoyalChest?"Complete all five friendships and visit King Leon.":"Transform into a cat, explore the kingdom and collect its treasures.",extra:animalTreasures.filter(t=>(progress.animalTreasures??[]).includes(t.name)).length+" / "+animalTreasures.length+" treasures"},
