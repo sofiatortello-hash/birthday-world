@@ -84,9 +84,9 @@ const animalSideQuests = [
 {id:"community",title:"A Kingdom of Friends",description:"Befriend all five animal residents.",reward:50}
 ];
 function animalSideReady(p:Progress,id:string){return id==="festival-style"?!!equippedAnimal(p,false)&&!!equippedAnimal(p,true):id==="collector"?animalBoutique.filter(item=>item.price>0&&(p.animalAccessories??[]).includes(item.id)).length>=3:id==="community"?kingdomQuestSpots.every(spot=>p.friends.includes(spot.owner)):false;}
-const animalNeckIds = ["bow","bandana","scarf"];
+const animalNeckIds = ["bow","bandana","scarf","medal"];
 function equippedAnimal(p:Progress,neck:boolean){const slot=neck?p.animalNeck:p.animalHead;return slot!==undefined?slot:(p.animalAccessory&&animalNeckIds.includes(p.animalAccessory)===neck?p.animalAccessory:null);}
-function equipAnimal(p:Progress,id:string){const neck=animalNeckIds.includes(id);return {...p,[neck?"animalNeck":"animalHead"]:equippedAnimal(p,neck)===id?null:id};}
+function equipAnimal(p:Progress,id:string){if(id==="medal"&&!p.animalRoyalChest)return p;const neck=animalNeckIds.includes(id);return {...p,[neck?"animalNeck":"animalHead"]:equippedAnimal(p,neck)===id?null:id};}
 const animalBoutique = [
 {id:"bow",name:"Classic Red Bow",price:0},{id:"bandana",name:"Forest Bandana",price:0},{id:"birthday",name:"Birthday Hat",price:25},{id:"flowers",name:"Flower Crown",price:35},{id:"scarf",name:"Cozy Scarf",price:40},{id:"witch",name:"Witch Hat",price:60},{id:"royal",name:"Royal Crown",price:100}
 ];
@@ -967,6 +967,7 @@ export default function PlayPage() {
 
         preload() {
           if(form === "cat") animalAccessorySprites.forEach((data,i)=>this.load.image("animal-accessory-"+i,"data:image/png;base64,"+data));
+          if(form==="cat") this.load.image("animal-accessory-7","data:image/png;base64,"+animalTreasureSprites[5]);
           if (world === "animal") animalTreasureSprites.forEach((data,i)=>this.load.image("animal-treasure-"+i,"data:image/png;base64,"+data));
           if (world === "animal") kingdomSpriteData.forEach((data,i)=>this.load.image("kingdom-item-"+i,"data:image/png;base64,"+data));
           this.load.image(
@@ -2259,7 +2260,7 @@ export default function PlayPage() {
           for(const neck of [false,true]){
             const adornment=neck?this.animalNeckAdornment:this.animalAdornment;
             if(!adornment)continue;
-            const index=animalBoutique.findIndex(item=>item.id===equippedAnimal(kingdomProgressRef.current,neck));
+            const selected=equippedAnimal(kingdomProgressRef.current,neck);const index=selected==="medal"?7:animalBoutique.findIndex(item=>item.id===selected);
             adornment.setVisible(index>=0);
             if(index>=0)adornment.setTexture("animal-accessory-"+index).setDisplaySize(neck?20:27,neck?20:27).setPosition(this.player.x,this.player.y-this.player.displayHeight*(neck?.48:.91)).setDepth(this.player.depth+(neck?.02:.01)).setFlipX(this.player.flipX).setAngle(this.player.angle);
           }
@@ -3007,10 +3008,11 @@ function usePotion(item: string) {
             </details>
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Animal Wardrobe</summary>
-              <p className="my-1">{animalBoutique.filter(item=>item.price===0||(progress.animalAccessories??[]).includes(item.id)).length}/{animalBoutique.length} available</p>
+              <p className="my-1">{animalBoutique.filter(item=>item.price===0||(progress.animalAccessories??[]).includes(item.id)).length+(progress.animalRoyalChest?1:0)}/{animalBoutique.length+1} available</p>
               <div className="grid max-h-48 grid-cols-2 gap-1 overflow-y-auto">
               {animalBoutique.map((item,index)=>{if(item.price!==0&&!(progress.animalAccessories??[]).includes(item.id))return null;const equipped=equippedAnimal(progress,animalNeckIds.includes(item.id))===item.id;return <button key={item.id} aria-pressed={equipped} className={buttonClass} onClick={()=>setProgress(p=>equipAnimal(p,item.id))}><img alt="" src={"data:image/png;base64,"+animalAccessorySprites[index]} className="mx-auto h-8 w-8 object-contain [image-rendering:pixelated]"/><span>{item.name}</span><span className="block">{equipped?"Equipped":"Equip"}</span></button>;})}
               </div>
+              {progress.animalRoyalChest&&<button className={buttonClass} aria-pressed={equippedAnimal(progress,true)==="medal"} onClick={()=>setProgress(p=>equipAnimal(p,"medal"))}><img alt="" src={"data:image/png;base64,"+animalTreasureSprites[5]} className="mx-auto h-8 w-8 [image-rendering:pixelated]"/>Royal Treasure Medal · Exclusive · {equippedAnimal(progress,true)==="medal"?"Equipped":"Equip"}</button>}
               <button className={buttonClass} disabled={!equippedAnimal(progress,false)&&!equippedAnimal(progress,true)} onClick={()=>setProgress(p=>({...p,animalAccessory:undefined,animalHead:null,animalNeck:null}))}>Remove all accessories</button>
             </details>
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
@@ -3018,7 +3020,7 @@ function usePotion(item: string) {
               <div className="max-h-48 overflow-y-auto">
               {animalBoutique.map((item,index)=>{const owned=item.price===0||(progress.animalAccessories??[]).includes(item.id);const equipped=equippedAnimal(progress,animalNeckIds.includes(item.id))===item.id;return <div key={item.id} className="border-t border-[#d9ad83]/30 py-2"><div className="flex items-center gap-2"><img alt="" src={"data:image/png;base64,"+animalAccessorySprites[index]} className="h-9 w-9 object-contain [image-rendering:pixelated]"/><p>{item.name} · {item.price===0?"Free":item.price+" BC"}</p></div><button className={buttonClass} disabled={!owned&&progress.coins<item.price} onClick={()=>{if(!owned&&pendingAnimalPurchase!==item.id){setPendingAnimalPurchase(item.id);return;}setPendingAnimalPurchase(null);setProgress(p=>{const has=item.price===0||(p.animalAccessories??[]).includes(item.id);if(has)return equipAnimal(p,item.id);if(p.coins<item.price)return p;return equipAnimal({...p,coins:p.coins-item.price,animalAccessories:[...(p.animalAccessories??[]),item.id]},item.id);});}}>{equipped?"Remove":owned?"Equip":pendingAnimalPurchase===item.id?"Confirm "+item.price+" BC":"Buy & equip"}</button>{!owned&&pendingAnimalPurchase===item.id&&<button className={buttonClass} onClick={()=>setPendingAnimalPurchase(null)}>Cancel</button>}</div>;})}
               </div>
-              <p>Balance: {progress.coins} BC</p>{[false,true].map(neck=>{const index=animalBoutique.findIndex(item=>item.id===equippedAnimal(progress,neck));return <div key={String(neck)}><p>{neck?"Neck":"Head"}: {animalBoutique[index]?.name??"None"}</p>{index>=0&&<img alt="Equipped accessory" src={"data:image/png;base64,"+animalAccessorySprites[index]} className="mx-auto h-12 w-12 object-contain [image-rendering:pixelated]"/>}</div>;})}
+              <p>Balance: {progress.coins} BC</p>{[false,true].map(neck=>{const selected=equippedAnimal(progress,neck);const index=animalBoutique.findIndex(item=>item.id===selected);if(selected==="medal")return <div key={String(neck)}><p>Neck: Royal Treasure Medal</p><img alt="Equipped medal" src={"data:image/png;base64,"+animalTreasureSprites[5]} className="h-12 w-12 [image-rendering:pixelated]"/></div>;return <div key={String(neck)}><p>{neck?"Neck":"Head"}: {animalBoutique[index]?.name??"None"}</p>{index>=0&&<img alt="Equipped accessory" src={"data:image/png;base64,"+animalAccessorySprites[index]} className="mx-auto h-12 w-12 object-contain [image-rendering:pixelated]"/>}</div>;})}
             </details>
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Kingdom Milestones</summary>
