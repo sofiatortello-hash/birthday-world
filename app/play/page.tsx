@@ -770,6 +770,8 @@ export default function PlayPage() {
     useState<NPC | null>(null);
 
   const [message, setMessage] = useState("");
+  const [kingdomNotice,setKingdomNotice]=useState("");
+  useEffect(()=>{if(!kingdomNotice)return;const timer=window.setTimeout(()=>setKingdomNotice(""),3500);return ()=>window.clearTimeout(timer);},[kingdomNotice]);
   const [notice, setNotice] = useState("");
   const [nearby, setNearby] = useState("");
   const [showInventory, setShowInventory] = useState(false);
@@ -2941,6 +2943,7 @@ function usePotion(item: string) {
           </div>
         )}
 
+        {world === "animal" && kingdomNotice && <div role="status" className="pointer-events-none absolute inset-x-0 top-16 z-50 flex justify-center px-3"><div className="motion-safe:animate-pulse rounded-xl border border-[#e5c29a] bg-[#29283d] px-4 py-2 text-center text-sm font-bold text-[#ffe2b0] shadow-lg">✦ {kingdomNotice} ✦</div></div>}
         {world === "animal" && (
           <div className="absolute left-3 top-24 z-10 rounded-xl bg-[#21192e]/90 p-2 text-xs sm:left-5">
 
@@ -2989,7 +2992,7 @@ function usePotion(item: string) {
             <section className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
               <div className="grid max-h-full w-full gap-2 overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
                 <h2 className="text-xl font-bold">{place.name}</h2>
-                {world === "animal" && kingdomQuestSpots.filter(spot => spot.name === place.name).map(spot => { const started = (progress.kingdomFavorStarted ?? []).includes(spot.owner); const collected = (progress.kingdomFavorCollected ?? []).includes(spot.owner); const done = friends.includes(spot.owner); return <div key={spot.name} className="grid gap-2"><p>{done ? "Quest completed." : collected ? "Return to " + spot.owner + "." : started ? "You found the quest item!" : "Speak to " + spot.owner + " first."}</p><button className={optionClass} disabled={!started || collected || done} onClick={() => setProgress(p => !(p.kingdomFavorStarted ?? []).includes(spot.owner) || (p.kingdomFavorCollected ?? []).includes(spot.owner) || p.friends.includes(spot.owner) ? p : {...p, kingdomFavorCollected: [...(p.kingdomFavorCollected ?? []), spot.owner], mission: "Return to " + spot.owner})}>Collect {spot.name}</button></div>; })}
+                {world === "animal" && kingdomQuestSpots.filter(spot => spot.name === place.name).map(spot => { const started = (progress.kingdomFavorStarted ?? []).includes(spot.owner); const collected = (progress.kingdomFavorCollected ?? []).includes(spot.owner); const done = friends.includes(spot.owner); return <div key={spot.name} className="grid gap-2"><p>{done ? "Quest completed." : collected ? "Return to " + spot.owner + "." : started ? "You found the quest item!" : "Speak to " + spot.owner + " first."}</p><button className={optionClass} disabled={!started || collected || done} onClick={() => {if(!started || collected || done)return;setProgress(p => !(p.kingdomFavorStarted ?? []).includes(spot.owner) || (p.kingdomFavorCollected ?? []).includes(spot.owner) || p.friends.includes(spot.owner) ? p : {...p, kingdomFavorCollected: [...(p.kingdomFavorCollected ?? []), spot.owner], mission: "Return to " + spot.owner});tone(880,.22,.07,"triangle");setKingdomNotice("Collected: "+spot.name+" · Return to "+spot.owner);dismissPlace();}}>Collect {spot.name}</button></div>; })}
                 {place.name === "The Enchanted Cauldron" && <><p>Four witches keep their curious remedies and secrets inside.</p><button className={optionClass} onClick={() => enterRoom("magic")}>Enter the magic shop</button></>}
                 {place.name === "Cauldron" && <div className="grid gap-3 rounded-xl border border-[#a998ce] bg-[#39304e] p-4">
                   <h3 className="font-bold">Cauldron Alchemy</h3>
@@ -3528,7 +3531,7 @@ function usePotion(item: string) {
                     if (friends.includes(name)) return <button className={optionClass} onClick={() => befriendAnimal(name)}>Talk to my friend</button>;
                     if (!(progress.kingdomFavorStarted ?? []).includes(name)) return <button className={optionClass} onClick={() => {setProgress(p => ({...p, kingdomFavorStarted: Array.from(new Set([...(p.kingdomFavorStarted ?? []),name])), mission: "Find " + (spot?.name ?? "the quest item")}));setMessage("Find " + (spot?.name ?? "the quest item") + " and return to me.");}}>Accept quest: {favor.title}</button>;
                     if (!(progress.kingdomFavorCollected ?? []).includes(name)) return <p>Explore the kingdom and find {spot?.name}. Then return here.</p>;
-                    return <div className="grid gap-2 rounded-xl border p-3"><p className="font-bold">{favor.title}</p><p>Item delivered: {spot?.name}</p><p>{favor.prompt}</p>{favor.choices.map((choice,index) => <button key={choice} className={optionClass} onClick={() => {if(index !== favor.answer){setMessage("Think about what would help our friends. Try again!");return;}befriendAnimal(name);setMessage(favor.success+" We are friends now! You earned 50 Birthday Coins.");}}>{choice}</button>)}</div>;
+                    return <div className="grid gap-2 rounded-xl border p-3"><p className="font-bold">{favor.title}</p><p>Item delivered: {spot?.name}</p><p>{favor.prompt}</p>{favor.choices.map((choice,index) => <button key={choice} className={optionClass} onClick={() => {if(index !== favor.answer){setMessage("Think about what would help our friends. Try again!");return;}befriendAnimal(name);tone(1046,.28,.07,"triangle");setKingdomNotice(friends.length===4?"All five friendships completed! Speak to King Leon.":"Friendship unlocked: "+name+" · +50 BC");setMessage(favor.success+" We are friends now! You earned 50 Birthday Coins.");}}>{choice}</button>)}</div>;
                   })()}
 
                   {!activeNPC.guest && activeNPC.name === "King Leon" && (
