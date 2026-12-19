@@ -76,6 +76,14 @@ const animals = [
   { name: "Milo", image: "animals/milo", x: 740, y: 460 },
 ];
 
+const kingdomQuestSpots = [
+  { name: "Picnic Basket", x: 340, y: 270, owner: "Mina" },
+  { name: "Trail Sign", x: 610, y: 245, owner: "Bruno" },
+  { name: "Acorn Cache", x: 300, y: 475, owner: "Pipo" },
+  { name: "Moonstone", x: 620, y: 145, owner: "Nora" },
+  { name: "Invitation Bundle", x: 590, y: 480, owner: "Milo" },
+];
+
 const kingdomFavors: Record<string,{title:string;prompt:string;choices:[string,string];answer:number;success:string}> = {
   Mina:{title:"A Picnic to Remember",prompt:"The picnic is ready, but a shy guest has no seat. What should we do?",choices:["Make room and invite them","Keep the best seats for ourselves"],answer:0,success:"Everyone has a place at our picnic!"},
   Bruno:{title:"The Forest Trail",prompt:"A fallen branch blocks the trail. How should we guide visitors?",choices:["Send them through the thorns","Mark a safe detour"],answer:1,success:"The forest trail is safe again!"},
@@ -455,6 +463,7 @@ type Progress = {
   world: "town" | "animal";
   friends: string[];
   kingdomFavorStarted?: string[];
+  kingdomFavorCollected?: string[];
   completedEndings: string[];
   magicMana?: number;
   magicTransformation?: string;
@@ -863,7 +872,7 @@ export default function PlayPage() {
     const mapWidth = 960 * factor, mapHeight = 600 * factor;
     const scalePlace = <T extends Place>(p: T): T => ({ ...p, x: p.x * factor, y: p.y * factor });
     const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : regionalResidents[room]??[]).map(scalePlace);
-    const places = (world === "animal" ? [] : roomFeatures[room]).map(scalePlace);
+    const places = (world === "animal" ? kingdomQuestSpots : roomFeatures[room]).map(scalePlace);
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall","academy"].includes(room);
     const decorativeObstacles: Partial<Record<Room,number[][]>> = {library:[[175,350,78,65],[785,350,78,65],[260,450,84,48],[700,450,84,48]],home:[[735,415,130,55],[130,205,76,42],[480,165,80,32]],market:[[110,453,36,22],[850,453,36,22],[480,330,94,40],[190,350,100,50],[780,340,100,48],[330,455,70,50]],bakery:[[145,467,48,24],[815,467,48,24],[155,205,88,60],[300,410,100,76],[650,455,100,76]],florist:[[110,459,26,22],[850,459,26,22],[235,340,110,58],[725,390,100,60]],hall:[[115,447,38,34],[845,447,38,34],[240,340,120,58],[730,345,100,55]],magic:[[110,450,40,20],[850,450,40,20],[235,390,100,48],[755,460,96,44]]};
@@ -2951,6 +2960,7 @@ function usePotion(item: string) {
             <section className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
               <div className="grid max-h-full w-full gap-2 overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
                 <h2 className="text-xl font-bold">{place.name}</h2>
+                {world === "animal" && kingdomQuestSpots.filter(spot => spot.name === place.name).map(spot => { const started = (progress.kingdomFavorStarted ?? []).includes(spot.owner); const collected = (progress.kingdomFavorCollected ?? []).includes(spot.owner); const done = friends.includes(spot.owner); return <div key={spot.name} className="grid gap-2"><p>{done ? "Quest completed." : collected ? "Return to " + spot.owner + "." : started ? "You found the quest item!" : "Speak to " + spot.owner + " first."}</p><button className={optionClass} disabled={!started || collected || done} onClick={() => setProgress(p => !(p.kingdomFavorStarted ?? []).includes(spot.owner) || (p.kingdomFavorCollected ?? []).includes(spot.owner) || p.friends.includes(spot.owner) ? p : {...p, kingdomFavorCollected: [...(p.kingdomFavorCollected ?? []), spot.owner], mission: "Return to " + spot.owner})}>Collect {spot.name}</button></div>; })}
                 {place.name === "The Enchanted Cauldron" && <><p>Four witches keep their curious remedies and secrets inside.</p><button className={optionClass} onClick={() => enterRoom("magic")}>Enter the magic shop</button></>}
                 {place.name === "Cauldron" && <div className="grid gap-3 rounded-xl border border-[#a998ce] bg-[#39304e] p-4">
                   <h3 className="font-bold">Cauldron Alchemy</h3>
@@ -3485,9 +3495,11 @@ function usePotion(item: string) {
                   {world === "animal" && kingdomFavors[activeNPC.name] && (() => {
                     const name = activeNPC.name;
                     const favor = kingdomFavors[name];
+                    const spot = kingdomQuestSpots.find(s => s.owner === name);
                     if (friends.includes(name)) return <button className={optionClass} onClick={() => befriendAnimal(name)}>Talk to my friend</button>;
-                    if (!(progress.kingdomFavorStarted ?? []).includes(name)) return <button className={optionClass} onClick={() => {setProgress(p => ({...p, kingdomFavorStarted: Array.from(new Set([...(p.kingdomFavorStarted ?? []),name])), mission: favor.title}));setMessage(favor.prompt);}}>Accept quest: {favor.title}</button>;
-                    return <div className="grid gap-2 rounded-xl border p-3"><p className="font-bold">{favor.title}</p><p>{favor.prompt}</p>{favor.choices.map((choice,index) => <button key={choice} className={optionClass} onClick={() => {if(index !== favor.answer){setMessage("Think about what would help our friends. Try again!");return;}befriendAnimal(name);setMessage(favor.success+" We are friends now! You earned 50 Birthday Coins.");}}>{choice}</button>)}</div>;
+                    if (!(progress.kingdomFavorStarted ?? []).includes(name)) return <button className={optionClass} onClick={() => {setProgress(p => ({...p, kingdomFavorStarted: Array.from(new Set([...(p.kingdomFavorStarted ?? []),name])), mission: "Find " + (spot?.name ?? "the quest item")}));setMessage("Find " + (spot?.name ?? "the quest item") + " and return to me.");}}>Accept quest: {favor.title}</button>;
+                    if (!(progress.kingdomFavorCollected ?? []).includes(name)) return <p>Explore the kingdom and find {spot?.name}. Then return here.</p>;
+                    return <div className="grid gap-2 rounded-xl border p-3"><p className="font-bold">{favor.title}</p><p>Item delivered: {spot?.name}</p><p>{favor.prompt}</p>{favor.choices.map((choice,index) => <button key={choice} className={optionClass} onClick={() => {if(index !== favor.answer){setMessage("Think about what would help our friends. Try again!");return;}befriendAnimal(name);setMessage(favor.success+" We are friends now! You earned 50 Birthday Coins.");}}>{choice}</button>)}</div>;
                   })()}
 
                   {!activeNPC.guest && activeNPC.name === "King Leon" && (
