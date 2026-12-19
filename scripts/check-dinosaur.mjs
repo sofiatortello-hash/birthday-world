@@ -33,3 +33,29 @@ console.log("Dinosaur Valley catalog checks passed.");
  for(const spot of animal.kingdomQuestSpots){assert.ok(Number.isFinite(spot.x)&&Number.isFinite(spot.y));const q=animal.kingdomFavors[spot.owner];assert.equal(q.choices.length,2);assert.ok([0,1].includes(q.answer));assert.ok(q.title&&q.success);}
  for(const encoded of animal.kingdomSpriteData){const png=Buffer.from(encoded,"base64");assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),32);assert.equal(png.readUInt32BE(20),32);}
  console.log("Animal Kingdom catalog and sprite header checks passed.");
+
+ // Verify treasure economy, accessory slots and legacy save migration.
+ const extraNames=["animalTreasures","animalTreasureSprites","animalBoutique","animalNeckIds","animalAccessorySprites","equippedAnimal","equipAnimal"];
+ const extra=new Map();
+ function extraVisit(n){if(ts.isVariableDeclaration(n)&&extraNames.includes(n.name.getText(ast)))extra.set(n.name.getText(ast),"export const "+n.name.getText(ast)+"="+n.initializer.getText(ast)+";");if(ts.isFunctionDeclaration(n)&&n.name&&extraNames.includes(n.name.getText(ast)))extra.set(n.name.getText(ast),"export "+n.getText(ast));ts.forEachChild(n,extraVisit);}
+ extraVisit(ast);
+ assert.equal(extra.size,extraNames.length);
+ const extraJs=ts.transpileModule([...extra.values()].join("\n"),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+ const a=await import("data:text/javascript;base64,"+Buffer.from(extraJs).toString("base64"));
+ assert.equal(a.animalTreasures.length,3);
+ assert.equal(new Set(a.animalTreasures.map(t=>t.name)).size,3);
+ assert.equal(a.animalTreasures.reduce((n,t)=>n+t.reward,0),75);
+ assert.equal(a.animalBoutique.length,7);
+ assert.equal(a.animalAccessorySprites.length,7);
+ assert.equal(a.animalTreasureSprites.length,6);
+ for(const [sprites,size] of [[a.animalTreasureSprites,32],[a.animalAccessorySprites,24]])for(const encoded of sprites){const png=Buffer.from(encoded,"base64");assert.equal(png.subarray(0,8).toString("hex"),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);}
+ const legacy={animalAccessory:"bow",coins:100};
+ assert.equal(a.equippedAnimal(legacy,true),"bow");
+ assert.equal(a.equippedAnimal(legacy,false),null);
+ assert.deepEqual(a.equipAnimal(legacy,"medal"),legacy);
+ const royal=a.equipAnimal(a.equipAnimal({...legacy,animalRoyalChest:true},"medal"),"royal");
+ assert.equal(a.equippedAnimal(royal,true),"medal");
+ assert.equal(a.equippedAnimal(royal,false),"royal");
+ assert.equal(royal.coins,100);
+ assert.equal(a.equippedAnimal(a.equipAnimal(royal,"medal"),true),null);
+ console.log("Animal Kingdom treasure and accessory regression checks passed.");
