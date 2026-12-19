@@ -76,6 +76,7 @@ const animals = [
   { name: "Milo", image: "animals/milo", x: 740, y: 460 },
 ];
 
+const kingdomSpriteData = ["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"];
 const kingdomQuestSpots = [
   { name: "Picnic Basket", x: 340, y: 270, owner: "Mina" },
   { name: "Trail Sign", x: 610, y: 245, owner: "Bruno" },
@@ -751,6 +752,8 @@ export default function PlayPage() {
   const [progress, setProgress] =
     useState<Progress>(initialProgress);
 
+  const kingdomProgressRef = useRef(progress);
+  useEffect(()=>{kingdomProgressRef.current=progress;},[progress]);
   const [loaded, setLoaded] = useState(false);
   const [party, setParty] = useState<Party | null>(null);
   const saveKey = progressKey(party);
@@ -930,6 +933,7 @@ export default function PlayPage() {
         }
 
         preload() {
+          if (world === "animal") kingdomSpriteData.forEach((data,i)=>this.load.image("kingdom-item-"+i,"data:image/png;base64,"+data));
           this.load.image(
             "map",
             world === "animal"
@@ -1912,6 +1916,14 @@ export default function PlayPage() {
             setPlace(marker);
           };
           places.forEach((marker) => {
+            const index = world === "animal" ? kingdomQuestSpots.findIndex(s=>s.name===marker.name) : -1;
+            const spot = kingdomQuestSpots[index];
+            const visible = () => !spot || (!(kingdomProgressRef.current.kingdomFavorCollected ?? []).includes(spot.owner) && !kingdomProgressRef.current.friends.includes(spot.owner));
+            if (spot && this.textures.exists("kingdom-item-"+index)) {
+              const art = this.add.image(marker.x,marker.y-20,"kingdom-item-"+index).setDepth(marker.y).setDisplaySize(40,40);
+              art.setVisible(visible());
+              this.events.on("update",()=>art.setVisible(visible()));
+            }
             this.add.text(marker.x, marker.y, marker.name, {
               fontSize: "14px", color: "#fff0be", backgroundColor: "#49304a", padding: { x: 7, y: 4 },
             }).setOrigin(0.5).setDepth(4000).setInteractive({ useHandCursor: true }).on("pointerdown", () => {
