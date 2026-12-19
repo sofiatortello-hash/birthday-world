@@ -488,6 +488,7 @@ type Progress = {
   animalHead?: string | null;
   animalSideCompleted?: string[];
   animalTreasures?: string[];
+  animalRoyalChest?: boolean;
   animalNeck?: string | null;
   kingdomFavorCollected?: string[];
   completedEndings: string[];
@@ -903,7 +904,7 @@ export default function PlayPage() {
     const mapWidth = 960 * factor, mapHeight = 600 * factor;
     const scalePlace = <T extends Place>(p: T): T => ({ ...p, x: p.x * factor, y: p.y * factor });
     const currentNPCs = (world === "animal" ? animals : room === "town" ? [...humans.filter(npc => !witches.includes(npc.name)), ...(party?.guests ?? [])] : room === "magic" ? humans.filter(npc => witches.includes(npc.name)).map((npc,i) => ({...npc,x:[220,350,610,740][i],y:[310,400,400,310][i]})) : regionalResidents[room]??[]).map(scalePlace);
-    const places = (world === "animal" ? [...kingdomQuestSpots,...animalTreasures] : roomFeatures[room]).map(scalePlace);
+    const places = (world === "animal" ? [...kingdomQuestSpots,...animalTreasures,{name:"Royal Treasure Chest",x:450,y:210}] : roomFeatures[room]).map(scalePlace);
     const placeAvailable = (marker: Place) => { const spot = world === "animal" ? kingdomQuestSpots.find(s=>s.name===marker.name) : undefined; const p=kingdomProgressRef.current; if(world==="animal"&&animalTreasures.some(t=>t.name===marker.name))return !(p.animalTreasures??[]).includes(marker.name); return !spot || (!(p.kingdomFavorCollected ?? []).includes(spot.owner) && !p.friends.includes(spot.owner)); };
     const obstacles = world === "animal" ? [] : obstaclesByRoom[room].map(([x,y,w,h]) => [x*factor,y*factor,w*factor,h*factor]);
     const fixedInterior = world === "town" && ["home","bakery","market","magic","library","florist","hall","academy"].includes(room);
@@ -2988,6 +2989,7 @@ function usePotion(item: string) {
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Secret Treasures ({animalTreasures.filter(t=>(progress.animalTreasures??[]).includes(t.name)).length}/3)</summary>
               {animalTreasures.map(t=><p key={t.name}>{(progress.animalTreasures??[]).includes(t.name)?t.name+" — Collected":t.clue}</p>)}
+              <p>{progress.animalRoyalChest?"Royal Treasure Medal earned":"Find all three treasures, then visit the Royal Treasure Chest."}</p>
             </details>
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Side Quest Board</summary>
@@ -3056,6 +3058,7 @@ function usePotion(item: string) {
             <section className="absolute inset-0 z-30 flex items-end justify-center overflow-y-auto bg-black/40 px-3 pb-16 pt-24 sm:px-6">
               <div className="grid max-h-full w-full gap-2 overflow-y-auto rounded-xl border-2 border-[#d9ad83] bg-[#29283d] p-4">
                 <h2 className="text-xl font-bold">{place.name}</h2>
+                {world==="animal"&&place.name==="Royal Treasure Chest"&&<div className="grid gap-2"><p>Three ancient treasures unlock the royal chest.</p><p>{animalTreasures.filter(t=>(progress.animalTreasures??[]).includes(t.name)).length}/3 treasures</p><button className={optionClass} disabled={progress.animalRoyalChest||!animalTreasures.every(t=>(progress.animalTreasures??[]).includes(t.name))} onClick={()=>{setProgress(p=>p.animalRoyalChest||!animalTreasures.every(t=>(p.animalTreasures??[]).includes(t.name))?p:{...p,animalRoyalChest:true,coins:p.coins+100,inventory:p.inventory.includes("Royal Treasure Medal")?p.inventory:[...p.inventory,"Royal Treasure Medal"]});setKingdomNotice("Royal Treasure Medal · +100 BC");dismissPlace();}}>{progress.animalRoyalChest?"Chest opened":"Unlock royal chest (+100 BC)"}</button></div>}
                 {world==="animal"&&animalTreasures.filter(t=>t.name===place.name).map(t=><div key={t.name}><p>A forgotten kingdom treasure glimmers here.</p><button className={optionClass} disabled={(progress.animalTreasures??[]).includes(t.name)} onClick={()=>{setProgress(p=>(p.animalTreasures??[]).includes(t.name)?p:{...p,animalTreasures:[...(p.animalTreasures??[]),t.name],coins:p.coins+t.reward});setKingdomNotice(t.name+" · +"+t.reward+" BC");dismissPlace();}}>Collect treasure (+{t.reward} BC)</button></div>)}
                 {world === "animal" && kingdomQuestSpots.filter(spot => spot.name === place.name).map(spot => { const started = (progress.kingdomFavorStarted ?? []).includes(spot.owner); const collected = (progress.kingdomFavorCollected ?? []).includes(spot.owner); const done = friends.includes(spot.owner); return <div key={spot.name} className="grid gap-2"><p>{done ? "Quest completed." : collected ? "Return to " + spot.owner + "." : started ? "You found the quest item!" : "Speak to " + spot.owner + " first."}</p><button className={optionClass} disabled={!started || collected || done} onClick={() => {if(!started || collected || done)return;setProgress(p => !(p.kingdomFavorStarted ?? []).includes(spot.owner) || (p.kingdomFavorCollected ?? []).includes(spot.owner) || p.friends.includes(spot.owner) ? p : {...p, kingdomFavorCollected: [...(p.kingdomFavorCollected ?? []), spot.owner], mission: "Return to " + spot.owner});tone(880,.22,.07,"triangle");setKingdomNotice("Collected: "+spot.name+" · Return to "+spot.owner);dismissPlace();}}>Collect {spot.name}</button></div>; })}
                 {place.name === "The Enchanted Cauldron" && <><p>Four witches keep their curious remedies and secrets inside.</p><button className={optionClass} onClick={() => enterRoom("magic")}>Enter the magic shop</button></>}
