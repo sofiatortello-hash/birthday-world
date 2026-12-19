@@ -464,6 +464,7 @@ type Progress = {
   world: "town" | "animal";
   friends: string[];
   kingdomFavorStarted?: string[];
+  kingdomBonusClaimed?: string[];
   kingdomFavorCollected?: string[];
   completedEndings: string[];
   magicMana?: number;
@@ -2948,6 +2949,10 @@ function usePotion(item: string) {
           <div className="absolute left-3 top-24 z-10 rounded-xl bg-[#21192e]/90 p-2 text-xs sm:left-5">
 
             Animal friendships: {friends.length}/5
+            <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
+              <summary className="cursor-pointer font-bold">Kingdom Milestones</summary>
+              {[{id:"welcome",title:"A Friendly Welcome",count:1,reward:20},{id:"circle",title:"Forest Friendship Circle",count:3,reward:40},{id:"community",title:"Kingdom Community",count:5,reward:60}].map(m=>{const count=kingdomQuestSpots.filter(s=>friends.includes(s.owner)).length;const claimed=(progress.kingdomBonusClaimed??[]).includes(m.id);return <div key={m.id} className="border-t border-[#d9ad83]/30 py-2"><p className="font-semibold">{m.title}</p><p>{Math.min(count,m.count)}/{m.count} friendships · {m.reward} BC</p><button className={buttonClass} disabled={claimed||count<m.count} onClick={()=>{if(claimed||count<m.count)return;setProgress(p=>{if((p.kingdomBonusClaimed??[]).includes(m.id)||kingdomQuestSpots.filter(s=>p.friends.includes(s.owner)).length<m.count)return p;return {...p,coins:p.coins+m.reward,kingdomBonusClaimed:[...(p.kingdomBonusClaimed??[]),m.id]};});tone(880,.2,.06,"triangle");setKingdomNotice(m.title+" · +"+m.reward+" BC");}}>{claimed?"Claimed":"Claim reward"}</button></div>;})}
+            </details>
             <details className="mt-2 max-w-56 rounded-lg border border-[#d9ad83]/40 p-2">
               <summary className="cursor-pointer font-bold">Animal Quest Journal</summary>
               <p className="my-1">{kingdomQuestSpots.filter(spot => friends.includes(spot.owner)).length}/5 completed</p>
