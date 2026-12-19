@@ -490,6 +490,7 @@ type Progress = {
   animalSideCompleted?: string[];
   animalTreasures?: string[];
   animalRoyalChest?: boolean;
+  animalRoyalFestival?: boolean;
   animalNeck?: string | null;
   kingdomFavorCollected?: string[];
   completedEndings: string[];
@@ -2939,6 +2940,7 @@ function usePotion(item: string) {
 
             <div className="mb-4 flex items-center justify-between gap-4"><h2 className="font-serif text-2xl">Ending Collection</h2><button className={buttonClass} onClick={() => setShowAlbum(false)}>Close collection</button></div>
 
+            {progress.animalRoyalFestival&&<div className="mb-4 rounded-xl border border-[#e5bd83] bg-[#49354b] p-3"><h3 className="font-bold">Royal Festival Memory</h3><p>King Leon honored your friendship and courage in the Animal Kingdom.</p></div>}
             <div className="grid gap-3 sm:grid-cols-3">
 
               {allEndings.map((ending) => {
@@ -3604,6 +3606,7 @@ function usePotion(item: string) {
                     </button>
                   )}
 
+                  {world==="animal"&&activeNPC.name==="King Leon"&&<div className="grid gap-2 rounded-xl border border-[#e5bd83] bg-[#49354b] p-3"><p className="font-bold">Royal Festival</p><p>{progress.animalRoyalFestival?"Your kindness will always be remembered in our kingdom.":"Bring our five friends together and recover the royal treasures. Then we shall celebrate your kindness!"}</p><button className={optionClass} disabled={progress.animalRoyalFestival||!progress.animalRoyalChest||!kingdomQuestSpots.every(t=>friends.includes(t.owner))} onClick={()=>{setProgress(p=>p.animalRoyalFestival||!p.animalRoyalChest||!kingdomQuestSpots.every(t=>p.friends.includes(t.owner))?p:{...p,animalRoyalFestival:true,coins:p.coins+75});setMessage("King Leon: Today we celebrate you, our royal friend!");tone(880,.2,.08,"triangle");setKingdomNotice("Royal Festival · +75 BC");}}>{progress.animalRoyalFestival?"Celebrated":"Begin royal ceremony (+75 BC)"}</button></div>}
                   {world === "animal" && kingdomFavors[activeNPC.name] && (() => {
                     const name = activeNPC.name;
                     const favor = kingdomFavors[name];
