@@ -858,6 +858,8 @@ export default function PlayPage() {
   const [mapRegion,setMapRegion]=useState("town");
   const [transforming, setTransforming] = useState(false);
   const [partyOpen, setPartyOpen] = useState(false);
+  const [birthdayScene,setBirthdayScene]=useState<number|null>(null);
+  useEffect(()=>{if(birthdayYear===null||!partyOpen)setBirthdayScene(null);},[birthdayYear,partyOpen]);
   const [storyOpen, setStoryOpen] = useState(false);
   const [activeEnding, setActiveEnding] =
     useState<Ending | null>(null);
@@ -2864,6 +2866,15 @@ function usePotion(item: string) {
                 {partyOpen && <div className="mt-3 space-y-2 rounded bg-[#40354c] p-4">
                   {surpriseReady&&!surpriseSeen&&<div className="rounded-lg border border-[#e5bd83] p-3"><p>Someone left a mysterious invitation for you. Your friends are waiting!</p><button className={buttonClass} onClick={()=>{const now=new Date();if(!party||birthdayYear!==now.getFullYear()||birthdayDays(party.birthday,now)!==0)return;setProgress(p=>{if((p.birthdaySurpriseYears??[]).includes(birthdayYear)||!preparationTasks.every(t=>(p.birthdayPreparations?.[String(birthdayYear)]??[]).includes(t.name)))return p;return {...p,birthdaySurpriseYears:[...(p.birthdaySurpriseYears??[]),birthdayYear]};});tone(880,.2,.08);}}>Open the mysterious invitation</button></div>}
                   {surpriseSeen&&<div role="status" className="rounded-lg border border-[#e5bd83] bg-[#654867] p-3 motion-safe:animate-pulse"><h2 className="text-xl font-bold">Surprise!</h2><p>Lily, Oliver and Grandma Rose planned a special celebration just for you. Happy birthday!</p></div>}
+                  <button className={buttonClass} onClick={()=>{setBirthdayScene(0);tone(523,.2,.06);}}>Watch birthday celebration</button>
+                  {birthdayScene!==null&&<section aria-label="Birthday celebration" className="relative overflow-hidden rounded-xl border border-[#e5bd83] bg-gradient-to-b from-[#49354b] to-[#21192e] p-4 text-center">
+                    <button className="mb-2 text-xs underline" onClick={()=>setBirthdayScene(null)}>Skip celebration</button>
+                    <p className="text-xs text-[#e5bd83]">Birthday celebration · {birthdayScene+1}/4</p>
+                    <div aria-hidden="true" className="my-3 text-5xl motion-safe:animate-pulse">{["✦","🎂","🕯️","✧"][birthdayScene]}</div>
+                    <h3 className="font-serif text-xl">{["Your friends are here!","A cake made for you","Close your eyes","Happy birthday, "+party.name+"!"][birthdayScene]}</h3>
+                    <p className="my-2">{[party.guestNames.length?party.guestNames.join(", ")+" are here to celebrate.":"Birthday Town is celebrating with you.","Lily brings a beautiful birthday cake.","Take a moment to make your wish.","May your next adventure be filled with joy."][birthdayScene]}</p>
+                    <button className={buttonClass} onClick={()=>{if(birthdayScene===3){setBirthdayScene(null);return;}setBirthdayScene(birthdayScene+1);tone([659,784,1047][birthdayScene],.3,.07);}}>{["Continue","Make a wish","Blow out the candles","Finish celebration"][birthdayScene]}</button>
+                  </section>}
                   <h2 className="text-xl font-bold">The candles are lit!</h2>
                   <p>Birthday Town has baked a cake just for you. Close your eyes and make a wish.</p>
                   {party.guestNames.length > 0 && <p>{party.guestNames.join(", ")} came to celebrate with you.</p>}
